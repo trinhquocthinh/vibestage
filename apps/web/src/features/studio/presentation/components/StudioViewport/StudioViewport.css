@@ -1,0 +1,121 @@
+.vs-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 360px;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.vs-viewport__canvas-host {
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+}
+
+.vs-viewport__overlay,
+.vs-viewport__fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background-color: var(--color-bg);
+  text-align: center;
+}
+
+.vs-viewport__spinner {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 2px solid var(--color-border-strong);
+  border-top-color: var(--color-accent);
+  animation: vs-spin 0.8s linear infinite;
+}
+
+.vs-viewport__status-text {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.vs-viewport__fallback-banner {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface-1);
+  color: var(--color-warning-text);
+  font-size: 13px;
+  max-width: 440px;
+}
+
+.vs-viewport__fallback-poster {
+  max-width: min(320px, 75%);
+  max-height: 65%;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  object-fit: contain;
+}
+
+.vs-viewport__fallback-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.vs-viewport__hud {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.vs-viewport__chip {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background-color: rgba(17, 17, 20, 0.86);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+@keyframes vs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 767px) {
+  .vs-viewport {
+    position: sticky;
+    top: 64px;
+    z-index: 5;
+    flex: 0 0 auto;
+    height: 45vh;
+    min-height: 240px;
+    max-height: 45vh;
+    border-radius: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-viewport__spinner {
+    animation: none;
+  }
+}
