@@ -17,6 +17,19 @@ export {
   TILT_CARD_SWATCHES,
 } from './presets/tiltCard/tiltCardPreset.js';
 export { TILT_CARD_FRAGMENT_SHADER, TILT_CARD_VERTEX_SHADER } from './presets/tiltCard/tiltCardShader.js';
+export {
+  createBrowserTiltSensorEnvironment,
+  createTiltController,
+  DEFAULT_MAX_TILT_DEG,
+  type CreateTiltControllerOptions,
+  type EnableTiltResult,
+  type TiltController,
+  type TiltFallbackReason,
+  type TiltOrientationReading,
+  type TiltPointerBounds,
+  type TiltSensorEnvironment,
+} from './sensor/createTiltController.js';
+export { SCENE_INPUT_MODE, type SceneInputMode } from './sensor/sceneInputMode.js';
 export type {
   Canvas2dContextLike,
   CanvasSurfaceLike,
