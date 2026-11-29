@@ -1,0 +1,104 @@
+import type { ErrorCode, HeroKeyframe, ParameterGroups } from '@vibestage/contracts';
+import type * as THREE from 'three';
+
+export interface TiltCardParams {
+  readonly headline: string;
+  readonly roleTag: string;
+  readonly accentColor: string;
+  readonly lightIntensity: number;
+  readonly tiltDepth: number;
+}
+
+export interface Canvas2dContextLike {
+  fillStyle: string | CanvasGradient | CanvasPattern;
+  strokeStyle: string | CanvasGradient | CanvasPattern;
+  lineWidth: number;
+  font: string;
+  textBaseline: CanvasTextBaseline;
+  createLinearGradient(x0: number, y0: number, x1: number, y1: number): CanvasGradient;
+  createRadialGradient(
+    x0: number,
+    y0: number,
+    r0: number,
+    x1: number,
+    y1: number,
+    r1: number,
+  ): CanvasGradient;
+  fillRect(x: number, y: number, w: number, h: number): void;
+  beginPath(): void;
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  arc(x: number, y: number, radius: number, startAngle: number, endAngle: number): void;
+  stroke(): void;
+  fill(): void;
+  measureText(text: string): { readonly width: number };
+  fillText(text: string, x: number, y: number): void;
+  drawImage(
+    image: CanvasImageSource | CanvasSurfaceLike,
+    dx: number,
+    dy: number,
+    dw: number,
+    dh: number,
+  ): void;
+}
+
+export interface CanvasSurfaceLike {
+  width: number;
+  height: number;
+  style?: { width: string; height: string; display: string };
+  getContext(contextId: '2d'): Canvas2dContextLike | null;
+  toBlob?: (callback: (blob: Blob | null) => void, type?: string, quality?: number) => void;
+  remove?: () => void;
+}
+
+export interface SceneContainerLike {
+  readonly clientWidth: number;
+  readonly clientHeight: number;
+  appendChild(node: unknown): unknown;
+}
+
+export interface WebGLRendererLike {
+  readonly domElement: CanvasSurfaceLike;
+  setPixelRatio(value: number): void;
+  getPixelRatio(): number;
+  setSize(width: number, height: number, updateStyle?: boolean): void;
+  setAnimationLoop(callback: ((time: number) => void) | null): void;
+  render(scene: THREE.Object3D, camera: THREE.Camera): void;
+  dispose(): void;
+  forceContextLoss(): void;
+}
+
+export type SceneParamUpdateResult<TParams> =
+  | { readonly ok: true; readonly params: TParams }
+  | {
+      readonly ok: false;
+      readonly errorCode: ErrorCode;
+      readonly fieldErrors: Record<string, string>;
+      readonly params: TParams;
+    };
+
+export interface HeroKeyframeRenderer {
+  renderAtHeroKeyframe(targetWidth: number, targetHeight: number): CanvasSurfaceLike;
+}
+
+export interface SceneEngineController<TParams> extends HeroKeyframeRenderer {
+  readonly presetId: string;
+  readonly slug: string;
+  readonly parameterGroups: ParameterGroups;
+  readonly defaultParams: TParams;
+  readonly heroKeyframe: HeroKeyframe;
+  getParams(): TParams;
+  updateParams(patch: Partial<TParams> | Record<string, unknown>): SceneParamUpdateResult<TParams>;
+  setPointerTilt(nx: number, ny: number): void;
+  setReducedMotion(reduced: boolean): void;
+  resize(width: number, height: number): void;
+  dispose(): void;
+}
+
+export interface CreateTiltCardSceneOptions {
+  readonly initialParams?: Partial<TiltCardParams> | Record<string, unknown>;
+  readonly reducedMotion?: boolean;
+  readonly devicePixelRatio?: number;
+  readonly createRenderer?: () => WebGLRendererLike;
+  readonly createCanvas?: () => CanvasSurfaceLike;
+}

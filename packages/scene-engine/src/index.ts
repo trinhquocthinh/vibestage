@@ -1,1 +1,32 @@
+export {
+  DEFAULT_POSTER_HEIGHT,
+  DEFAULT_POSTER_QUALITY,
+  DEFAULT_POSTER_WIDTH,
+  renderHeroPoster,
+  type RenderHeroPosterOptions,
+} from './canvas2d/renderHeroPoster.js';
+export { createTiltCardScene } from './presets/tiltCard/createTiltCardScene.js';
+export { paintTiltCardSurface } from './presets/tiltCard/paintTiltCardSurface.js';
+export {
+  DEFAULT_TILT_CARD_PARAMS,
+  resolveTiltCardParams,
+  TILT_CARD_HERO_KEYFRAME,
+  TILT_CARD_PARAMETER_GROUPS,
+  TILT_CARD_PRESET_ID,
+  TILT_CARD_SLUG,
+  TILT_CARD_SWATCHES,
+} from './presets/tiltCard/tiltCardPreset.js';
+export { TILT_CARD_FRAGMENT_SHADER, TILT_CARD_VERTEX_SHADER } from './presets/tiltCard/tiltCardShader.js';
+export type {
+  Canvas2dContextLike,
+  CanvasSurfaceLike,
+  CreateTiltCardSceneOptions,
+  HeroKeyframeRenderer,
+  SceneContainerLike,
+  SceneEngineController,
+  SceneParamUpdateResult,
+  TiltCardParams,
+  WebGLRendererLike,
+} from './types/sceneEngineTypes.js';
 export { clampFrameDelta } from './webgl/clampFrameDelta.js';
+export { disposeObjectSubtree, disposeThreeRenderer } from './webgl/disposeThreeScene.js';

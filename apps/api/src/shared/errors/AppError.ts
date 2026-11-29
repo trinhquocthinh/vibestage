@@ -1,4 +1,7 @@
-import type { ErrorCode } from '@vibestage/contracts';
+import { ERROR_CODE, type ErrorCode } from '@vibestage/contracts';
+
+// Tái xuất mã lỗi chuẩn cho tầng Domain dùng qua alias @api (tránh import package ngoài trong domain/).
+export { ERROR_CODE };
 
 // Lớp lỗi miền chuẩn hóa dùng chung cho tầng Domain & Application phía API.
 export class AppError extends Error {

@@ -1,10 +1,9 @@
 import type { HealthResponseDto } from '@vibestage/contracts';
-import type { paths } from '@vibestage/contracts/openapi';
-import createClient from 'openapi-fetch';
+import { createApiClient } from '@web/shared/api/createApiClient.js';
 import type { SystemHealthPort } from '../application/ports/systemHealthPort.js';
 
 export function createHttpSystemHealthAdapter(baseUrl = ''): SystemHealthPort {
-  const client = createClient<paths>({ baseUrl });
+  const client = createApiClient(baseUrl);
 
   return {
     async fetchHealth(): Promise<HealthResponseDto> {

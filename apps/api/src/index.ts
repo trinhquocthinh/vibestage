@@ -5,7 +5,7 @@ const apiApp = createApiApp();
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/api/')) {
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) {
       return apiApp.fetch(request, env, ctx);
     }
 

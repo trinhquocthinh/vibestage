@@ -1,10 +1,28 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { ERROR_CODE } from '@vibestage/contracts';
 import { registerHealthRoutes, type ApiBindings } from './features/health/presentation/healthRoutes.js';
+import { registerMediaRoutes } from './features/scenes/presentation/mediaRoutes.js';
+import { registerSceneRoutes } from './features/scenes/presentation/sceneRoutes.js';
+import { registerDevSeedSessionRoute } from './shared/auth/registerDevSeedSessionRoute.js';
 import { apiErrorHandler } from './shared/middleware/errorHandler.js';
 
 export function createApiApp(): OpenAPIHono<ApiBindings> {
-  const app = new OpenAPIHono<ApiBindings>();
+  const app = new OpenAPIHono<ApiBindings>({
+    defaultHook: (result, c) => {
+      if (!result.success) {
+        return c.json(
+          {
+            error: {
+              code: ERROR_CODE.ERR_BAD_REQUEST,
+              message: 'Malformed request payload.',
+            },
+          },
+          400,
+        );
+      }
+      return undefined;
+    },
+  });
 
   app.onError(apiErrorHandler);
 
@@ -18,6 +36,9 @@ export function createApiApp(): OpenAPIHono<ApiBindings> {
   });
 
   registerHealthRoutes(app);
+  registerSceneRoutes(app);
+  registerMediaRoutes(app);
+  registerDevSeedSessionRoute(app);
 
   app.notFound((c) =>
     c.json(
