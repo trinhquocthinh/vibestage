@@ -40,6 +40,10 @@ export interface Canvas2dContextLike {
     dw: number,
     dh: number,
   ): void;
+  save?(): void;
+  restore?(): void;
+  closePath?(): void;
+  quadraticCurveTo?(cpx: number, cpy: number, x: number, y: number): void;
 }
 
 export interface CanvasSurfaceLike {

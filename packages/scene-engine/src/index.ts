@@ -1,10 +1,37 @@
 export {
+  CornerSignatureValidationError,
+  drawCornerSignature,
+  MAX_CUSTOM_HANDLE_LENGTH,
+  PLATFORM_SIGNATURE_LABEL,
+  validateCustomSignatureHandle,
+  type CornerSignatureBounds,
+  type CornerSignatureDrawResult,
+  type CornerSignatureRenderConfig,
+  type SignatureValidationResult,
+} from './canvas2d/drawCornerSignature.js';
+export {
   DEFAULT_POSTER_HEIGHT,
   DEFAULT_POSTER_QUALITY,
   DEFAULT_POSTER_WIDTH,
+  MAX_EXPORT_DIMENSION,
   renderHeroPoster,
   type RenderHeroPosterOptions,
 } from './canvas2d/renderHeroPoster.js';
+export {
+  composeSocialSlideCanvas,
+  DEFAULT_SOCIAL_MIME_TYPE,
+  DEFAULT_SOCIAL_QUALITY,
+  renderSocialSlide,
+  resolveSocialSlideResolution,
+  SOCIAL_SLIDE_BACKGROUND,
+  type ComposeSocialSlideOptions,
+  type ComposeSocialSlideResult,
+  type RenderSocialSlideOptions,
+  type RenderSocialSlideResult,
+  type SocialSlideController,
+  type SocialSlideOverrides,
+  type SocialSlideResolution,
+} from './canvas2d/renderSocialSlide.js';
 export { createTiltCardScene } from './presets/tiltCard/createTiltCardScene.js';
 export { paintTiltCardSurface } from './presets/tiltCard/paintTiltCardSurface.js';
 export {

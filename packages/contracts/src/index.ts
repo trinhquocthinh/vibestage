@@ -3,6 +3,8 @@ export { ERROR_CODE, type ErrorCode } from './enums/errorCode.js';
 export { SCENE_PRESET_STATUS, type ScenePresetStatus } from './enums/presetStatus.js';
 export { SCENE_PRESET_TIER, type ScenePresetTier } from './enums/presetTier.js';
 export { SCENE_STATUS, type SceneStatus } from './enums/sceneStatus.js';
+export { SOCIAL_ASPECT_RATIO, type SocialAspectRatio } from './enums/socialAspectRatio.js';
+export { SOCIAL_EXPORT_SCALE, type SocialExportScale } from './enums/socialExportScale.js';
 export { SUBSCRIPTION_PLAN, type SubscriptionPlan } from './enums/subscriptionPlan.js';
 export {
   ErrorEnvelopeSchema,
