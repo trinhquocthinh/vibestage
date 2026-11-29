@@ -1,0 +1,15 @@
+{
+  "threshold": 3,
+  "minTokens": 50,
+  "absolute": true,
+  "pattern": "{apps,packages}/**/src/**/*.{ts,tsx}",
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/*.gen.ts",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.itest.ts"
+  ],
+  "reporters": ["console"]
+}

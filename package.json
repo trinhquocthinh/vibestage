@@ -1,0 +1,55 @@
+{
+  "name": "vibestage",
+  "private": true,
+  "type": "module",
+  "packageManager": "yarn@4.18.1",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "yarn build:packages && yarn workspace @vibestage/web dev",
+    "build:packages": "yarn workspace @vibestage/contracts build && yarn workspace @vibestage/scene-engine build",
+    "build": "yarn build:packages && yarn workspace @vibestage/web build && yarn workspace @vibestage/api build",
+    "generate:api": "yarn build:packages && yarn workspace @vibestage/api generate:openapi && yarn workspace @vibestage/contracts generate:api",
+    "check:api": "yarn generate:api && git diff --exit-code -- packages/contracts/openapi.json packages/contracts/src/generated/",
+    "check:wrangler-types": "yarn workspace @vibestage/api types:check",
+    "typecheck": "yarn build:packages && yarn workspaces foreach -A --exclude vibestage run typecheck && tsc -p tsconfig.tooling.json",
+    "lint": "eslint --cache --cache-location node_modules/.cache/eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "dup": "jscpd",
+    "knip": "knip --production",
+    "test:unit": "vitest run --project \"unit*\"",
+    "test:integration": "yarn build:packages && yarn workspace @vibestage/web build && yarn workspace @vibestage/api test:int",
+    "test:coverage": "yarn build:packages && vitest run --project \"unit*\" --coverage",
+    "verify:fast": "yarn typecheck && vitest run --project \"unit*\" --changed",
+    "verify": "yarn generate:api && yarn check:wrangler-types && yarn typecheck && yarn lint && yarn format:check && yarn dup && yarn knip && yarn test:coverage && yarn test:integration && yarn build",
+    "postinstall": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.2.3",
+    "@commitlint/config-conventional": "21.2.3",
+    "@eslint/js": "9.39.5",
+    "@types/node": "22.20.4",
+    "@vitest/coverage-v8": "5.0.1",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-import-resolver-typescript": "4.4.5",
+    "eslint-plugin-import": "2.32.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.12.0",
+    "husky": "9.1.7",
+    "jscpd": "5.3.2",
+    "knip": "6.38.0",
+    "lint-staged": "17.5.1",
+    "prettier": "3.9.9",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.70.1",
+    "vitest": "5.0.1"
+  }
+}

@@ -1,6 +1,6 @@
 # VibeStage
 
-Xưởng dựng cảnh tương tác 2D/3D tham số hóa (*Preset-Driven Visual Scene Studio*) dành cho Freelancer, Designer/Developer & Vibecoder.
+Xưởng dựng cảnh tương tác 2D/3D tham số hóa (_Preset-Driven Visual Scene Studio_) dành cho Freelancer, Designer/Developer & Vibecoder.
 
 ## Giai đoạn hiện tại: Epic G0 (Kiểm chứng Trước khi Xây)
 

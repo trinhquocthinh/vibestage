@@ -1,0 +1,29 @@
+{
+  "name": "@vibestage/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./openapi": {
+      "types": "./src/generated/openapi.gen.ts",
+      "import": "./src/generated/openapi.gen.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "generate:api": "openapi-typescript ./openapi.json -o ./src/generated/openapi.gen.ts && prettier --write ./openapi.json ./src/generated/openapi.gen.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.9.9",
+    "typescript": "5.9.3"
+  }
+}

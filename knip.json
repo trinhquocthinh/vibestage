@@ -1,0 +1,29 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": ["**/*.gen.ts", "prototypes/**", "apps/api/worker-configuration.d.ts"],
+  "workspaces": {
+    ".": {
+      "entry": ["tooling/**/*.test.ts", "vitest.config.ts"],
+      "project": ["tooling/**/*.ts"]
+    },
+    "apps/api": {
+      "entry": ["src/index.ts!", "scripts/generateOpenApi.ts", "vitest.config.ts", "drizzle.config.ts"],
+      "project": ["src/**/*.ts!", "!src/**/*.test.ts!", "scripts/**/*.ts", "tests/**/*.ts"],
+      "ignoreDependencies": ["@hono/zod-openapi"]
+    },
+    "apps/web": {
+      "entry": ["src/main.tsx!", "vite.config.ts"],
+      "project": ["src/**/*.{ts,tsx,css}!"],
+      "ignoreDependencies": ["@vibestage/scene-engine", "tailwindcss", "wrangler", "zod"]
+    },
+    "packages/contracts": {
+      "entry": ["src/index.ts!", "src/generated/openapi.gen.ts!"],
+      "project": ["src/**/*.ts!"]
+    },
+    "packages/scene-engine": {
+      "entry": ["src/index.ts!"],
+      "project": ["src/**/*.ts!"],
+      "ignoreDependencies": ["three", "@vibestage/contracts"]
+    }
+  }
+}

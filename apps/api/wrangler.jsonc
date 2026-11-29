@@ -1,0 +1,101 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "vibestage-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "vars": {
+    "ENVIRONMENT": "local",
+    "APP_PUBLIC_ORIGIN": "http://localhost:5173",
+    "CF_ACCESS_TEAM_DOMAIN": "https://toniboy.cloudflareaccess.com",
+    "CF_ACCESS_AUD": "local-dev-aud",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vibestage-sit-db",
+      "database_id": "7c1a336f-317a-4bbe-ba7a-010db454238d",
+      "migrations_dir": "drizzle",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "vibestage-sit-media",
+    },
+  ],
+  "env": {
+    "sit": {
+      "name": "vibestage-sit",
+      "routes": [
+        {
+          "pattern": "vibestage-sit.toniboy.io.vn",
+          "custom_domain": true,
+        },
+      ],
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+      },
+      "vars": {
+        "ENVIRONMENT": "sit",
+        "APP_PUBLIC_ORIGIN": "https://vibestage-sit.toniboy.io.vn",
+        "CF_ACCESS_TEAM_DOMAIN": "https://toniboy.cloudflareaccess.com",
+        "CF_ACCESS_AUD": "sit-pending-access-aud",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vibestage-sit-db",
+          "database_id": "7c1a336f-317a-4bbe-ba7a-010db454238d",
+          "migrations_dir": "drizzle",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "MEDIA_BUCKET",
+          "bucket_name": "vibestage-sit-media",
+        },
+      ],
+    },
+    "prod": {
+      "name": "vibestage-prod",
+      "routes": [
+        {
+          "pattern": "vibestage.toniboy.io.vn",
+          "custom_domain": true,
+        },
+      ],
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 0.2,
+      },
+      "vars": {
+        "ENVIRONMENT": "production",
+        "APP_PUBLIC_ORIGIN": "https://vibestage.toniboy.io.vn",
+        "CF_ACCESS_TEAM_DOMAIN": "https://toniboy.cloudflareaccess.com",
+        "CF_ACCESS_AUD": "prod-pending-access-aud",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vibestage-prod-db",
+          "database_id": "63bfcb89-a337-49b2-beba-27316fd56cbb",
+          "migrations_dir": "drizzle",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "MEDIA_BUCKET",
+          "bucket_name": "vibestage-prod-media",
+        },
+      ],
+    },
+  },
+}

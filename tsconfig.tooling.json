@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["tooling/**/*.ts", "packages/*/src/**/*.test.ts", "eslint.config.mjs", "vitest.config.ts"]
+}
