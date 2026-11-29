@@ -1,0 +1,33 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "vibestage-prod",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../showcase/dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "routes": [
+    {
+      "pattern": "vibestage.toniboy.io.vn",
+      "custom_domain": true
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "APP_PUBLIC_ORIGIN": "https://vibestage.toniboy.io.vn"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vibestage-prod-db",
+      "database_id": "PENDING_CREATE"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+# Apple / macOS
+._*
+.DS_Store
+
+# Dependencies
+node_modules/
+
+# Build & tooling caches
+dist/
+*.tsbuildinfo
+coverage/
+.wrangler/
+.vitest/
+
+# Local secrets & env
+.dev.vars
+**/.dev.vars
+.env
+.env.*
+!.env.example
+
+# Playwright & Lighthouse
+.playwright/
+test-results/
+playwright-report/
+.lighthouseci/

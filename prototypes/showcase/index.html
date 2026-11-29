@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09090B" />
+    <meta
+      name="description"
+      content="VibeStage: tune a 2D/3D WebGL scene in under 60 seconds and export synchronized 4:5 launch cards, interactive bio tiles, and clean web code."
+    />
+    <title>VibeStage — One Visual Scene, Three Synchronized Outputs</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>VibeStage</span>
+        </a>
+        <a class="btn-primary" href="#waitlist-form">Join Early Access</a>
+      </div>
+    </header>
+
+    <div class="page-wrap">
+      <section class="hero-section" aria-labelledby="hero-heading">
+        <div class="hero-copy">
+          <div class="eyebrow tabular">GATE G0 PROTOTYPE · CLIENT-SIDE WEBGL2</div>
+          <h1 id="hero-heading" class="hero-title">
+            Tune one 3D scene in 60s. Ship social cards, bio &amp; code.
+          </h1>
+          <p class="hero-subtext">
+            Built for Freelance Designers, Creative Developers, and Vibecoders. Pick a curated
+            WebGL preset, adjust 3–5 controls, and export crisp 1080×1350 launch visuals right from
+            your browser—no Blender, no 4-tool juggling.
+          </p>
+
+          <form id="waitlist-form" class="waitlist-card" novalidate>
+            <div>
+              <label class="field-label" for="waitlist-email">Work or personal email</label>
+              <div class="input-row">
+                <input
+                  id="waitlist-email"
+                  class="text-input"
+                  type="email"
+                  name="email"
+                  autocomplete="email"
+                  placeholder="you@studio.dev"
+                  required
+                />
+                <button id="waitlist-submit" class="btn-primary" type="submit">
+                  Get Beta Invite
+                </button>
+              </div>
+            </div>
+
+            <label class="consent-label">
+              <input id="waitlist-consent" class="consent-checkbox" type="checkbox" required />
+              <span>
+                I agree to receive an early-access Beta invitation email and accept the
+                <button id="open-privacy-btn" class="inline-link" type="button">
+                  G0 Privacy Notice
+                </button>.
+              </span>
+            </label>
+
+            <div id="waitlist-status" class="status-banner" hidden role="status"></div>
+          </form>
+        </div>
+
+        <div class="studio-card" aria-label="Interactive WebGL prototype workbench">
+          <div class="preset-tabs" role="group" aria-label="Select prototype scene">
+            <button class="preset-tab" type="button" data-preset-tab="tilt-card" aria-pressed="true">
+              3D Tilt Card
+            </button>
+            <button class="preset-tab" type="button" data-preset-tab="glitch-type" aria-pressed="false">
+              Glitch Type
+            </button>
+            <button class="preset-tab" type="button" data-preset-tab="polaroid" aria-pressed="false">
+              Polaroid Film
+            </button>
+          </div>
+
+          <div class="viewport-frame">
+            <span id="viewport-badge" class="viewport-badge tabular">LOADING POSTER...</span>
+            <img
+              id="poster-fallback"
+              class="poster-fallback"
+              src="/posters/tilt-card.webp"
+              alt="Static preview poster for selected VibeStage scene"
+            />
+            <div id="webgl-mount" class="webgl-mount" role="img" aria-label="Live 3D WebGL scene preview"></div>
+          </div>
+
+          <div id="controls-grid" class="controls-grid"></div>
+
+          <div class="studio-actions">
+            <span class="tabular" style="font-size:12px;color:var(--color-text-secondary);">
+              HERO KEYFRAME · 1080×1350 (4:5)
+            </span>
+            <button id="export-4x5-btn" class="btn-primary" type="button">
+              Export 4:5 Card
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="outputs-section" aria-labelledby="outputs-heading">
+        <h2 id="outputs-heading" class="section-title">1 Visual Scene → 3 Synchronized Outputs</h2>
+        <p class="section-sub">
+          Every 4:5 card below was rendered directly from the live WebGL prototypes above at their
+          deterministic HeroKeyframe—pairing with your Interactive Stage Profile (MVP) and Clean
+          React/HTML Bundle (v1.1).
+        </p>
+
+        <div class="gallery-grid">
+          <article class="gallery-card">
+            <img
+              class="gallery-img"
+              src="/exports/tilt-card-4x5.png"
+              alt="3D Glass Tilt Card exported 4:5 social launch card"
+              loading="lazy"
+            />
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>01 · 3D Glass Tilt Card</strong>
+              <span class="tabular" style="font-size:12px;color:var(--color-text-secondary);">1080×1350</span>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <img
+              class="gallery-img"
+              src="/exports/glitch-type-4x5.png"
+              alt="Glitch Kinetic Type exported 4:5 social launch card"
+              loading="lazy"
+            />
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>02 · Glitch Kinetic Type</strong>
+              <span class="tabular" style="font-size:12px;color:var(--color-text-secondary);">1080×1350</span>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <img
+              class="gallery-img"
+              src="/exports/polaroid-4x5.png"
+              alt="Polaroid Retro Film exported 4:5 social launch card"
+              loading="lazy"
+            />
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>03 · Polaroid Retro Film</strong>
+              <span class="tabular" style="font-size:12px;color:var(--color-text-secondary);">1080×1350</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <span>VibeStage — Gate G0 Validation Build (0 external font/tracker requests)</span>
+          <span>Privacy inquiries: vibestage-privacy@toniboy.io.vn</span>
+        </div>
+      </footer>
+    </div>
+
+    <div
+      id="privacy-dialog"
+      class="dialog-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="privacy-title"
+      hidden
+    >
+      <div class="dialog-panel">
+        <h2 id="privacy-title" style="margin:0 0 12px;font-family:var(--font-display);font-size:20px;">
+          G0 Waitlist Privacy Notice
+        </h2>
+        <p style="margin:0 0 10px;color:var(--color-text-secondary);">
+          We store only your email address, consent timestamp, and referral channel tag (<code>ref</code>)
+          to send one Beta launch invitation. No third-party trackers or raw IP logs are kept.
+        </p>
+        <p style="margin:0 0 18px;color:var(--color-text-secondary);">
+          You can unsubscribe anytime via the signed link in the invite or by emailing
+          <strong>vibestage-privacy@toniboy.io.vn</strong>. All waitlist entries are purged within 6
+          months after public Beta opens.
+        </p>
+        <button id="close-privacy-btn" class="btn-secondary" type="button">Close</button>
+      </div>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VibeStage G0 Prototype — 3D Glass Tilt Card</title>
+  </head>
+  <body style="margin:0;background:#09090B;color:#FAFAFA;font-family:'Inter Variable',sans-serif;">
+    <main style="min-height:100dvh;display:grid;grid-template-columns:1fr 320px;gap:24px;padding:24px;box-sizing:border-box;">
+      <div id="stage-canvas" style="width:100%;min-height:540px;border:1px solid #27272A;border-radius:16px;overflow:hidden;"></div>
+      <aside id="controls" style="display:flex;flex-direction:column;gap:16px;padding:20px;background:#111114;border:1px solid #27272A;border-radius:16px;">
+        <h1 style="margin:0;font-size:18px;font-family:'Plus Jakarta Sans Variable',sans-serif;">3D Glass Tilt Card</h1>
+        <button id="export-btn" type="button" style="height:44px;border:none;border-radius:10px;background:#FF5500;color:#09090B;font-weight:600;cursor:pointer;">
+          Export 4:5 (1080×1350)
+        </button>
+      </aside>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
