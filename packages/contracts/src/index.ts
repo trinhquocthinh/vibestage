@@ -1,3 +1,4 @@
+export { CORNER_SIGNATURE_MODE, type CornerSignatureMode } from './enums/cornerSignatureMode.js';
 export { ERROR_CODE, type ErrorCode } from './enums/errorCode.js';
 export { SCENE_PRESET_STATUS, type ScenePresetStatus } from './enums/presetStatus.js';
 export { SCENE_PRESET_TIER, type ScenePresetTier } from './enums/presetTier.js';
@@ -9,6 +10,20 @@ export {
   type ErrorEnvelopeDto,
   type HealthResponseDto,
 } from './schemas/health.js';
+export {
+  CornerSignatureModeSchema,
+  CreateSceneBodySchema,
+  MAX_SCENE_POSTER_BYTES,
+  SceneDtoSchema,
+  ScenePosterDtoSchema,
+  UpdateSceneJsonBodySchema,
+  UpdateSceneTargetStatusSchema,
+  type CreateSceneBodyDto,
+  type SceneDto,
+  type ScenePosterDto,
+  type UpdateSceneJsonBodyDto,
+  type UpdateSceneTargetStatus,
+} from './schemas/scene.js';
 export {
   extractDefaultSceneParameters,
   HexColorSchema,

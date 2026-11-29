@@ -1,0 +1,149 @@
+import { createRoute, z, type OpenAPIHono } from '@hono/zod-openapi';
+import {
+  CreateSceneBodySchema,
+  ErrorEnvelopeSchema,
+  ListScenePresetsQuerySchema,
+  ListScenePresetsResponseSchema,
+  SceneDtoSchema,
+  UpdateSceneJsonBodySchema,
+} from '@vibestage/contracts';
+import type { ApiBindings } from '@api/features/health/presentation/healthRoutes.js';
+import { resolveAuthenticatedActor } from '@api/shared/auth/resolveAuthenticatedActor.js';
+import { listActiveScenePresets } from '../application/listActiveScenePresets.js';
+import { saveAndPublishScene } from '../application/saveAndPublishScene.js';
+import { createDrizzleScenePresetRepository } from '../infrastructure/drizzleScenePresetRepository.js';
+import { createDrizzleSceneRepository } from '../infrastructure/drizzleSceneRepository.js';
+import { createR2MediaStorage } from '../infrastructure/r2MediaStorage.js';
+import {
+  parseJsonPatchPayload,
+  parseMultipartPatchPayload,
+  UpdateSceneMultipartSchema,
+} from './parseScenePatchPayload.js';
+
+const SceneIdParamSchema = z.object({
+  sceneId: z.string().min(1),
+});
+
+const ERROR_RESPONSE = {
+  description: 'Standard API error envelope',
+  content: { 'application/json': { schema: ErrorEnvelopeSchema } },
+};
+
+const listPresetsRoute = createRoute({
+  method: 'get',
+  path: '/api/v1/scene-presets',
+  request: { query: ListScenePresetsQuerySchema },
+  responses: {
+    200: {
+      description: 'Active, license-verified scene presets',
+      content: { 'application/json': { schema: ListScenePresetsResponseSchema } },
+    },
+    400: ERROR_RESPONSE,
+    500: ERROR_RESPONSE,
+  },
+});
+
+const createSceneRoute = createRoute({
+  method: 'post',
+  path: '/api/v1/scenes',
+  request: {
+    body: {
+      required: true,
+      content: { 'application/json': { schema: CreateSceneBodySchema } },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Created draft scene',
+      content: { 'application/json': { schema: SceneDtoSchema } },
+    },
+    400: ERROR_RESPONSE,
+    401: ERROR_RESPONSE,
+    403: ERROR_RESPONSE,
+    404: ERROR_RESPONSE,
+    409: ERROR_RESPONSE,
+    422: ERROR_RESPONSE,
+  },
+});
+
+const updateSceneRoute = createRoute({
+  method: 'patch',
+  path: '/api/v1/scenes/{sceneId}',
+  request: {
+    params: SceneIdParamSchema,
+    body: {
+      content: {
+        'application/json': { schema: UpdateSceneJsonBodySchema },
+        'multipart/form-data': { schema: UpdateSceneMultipartSchema },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Updated or published scene',
+      content: { 'application/json': { schema: SceneDtoSchema } },
+    },
+    400: ERROR_RESPONSE,
+    401: ERROR_RESPONSE,
+    403: ERROR_RESPONSE,
+    404: ERROR_RESPONSE,
+    413: ERROR_RESPONSE,
+    415: ERROR_RESPONSE,
+    422: ERROR_RESPONSE,
+  },
+});
+
+function createSceneDeps(env: Env) {
+  return {
+    presetRepository: createDrizzleScenePresetRepository(env.DB),
+    sceneRepository: createDrizzleSceneRepository(env.DB),
+    mediaStorage: createR2MediaStorage(env.MEDIA_BUCKET),
+  };
+}
+
+// Đăng ký bộ route OpenAPI cho kho mẫu cảnh và lưu/công bố Scene (SPEC-001, SPEC-006).
+export function registerSceneRoutes(app: OpenAPIHono<ApiBindings>): void {
+  app.openapi(listPresetsRoute, async (c) => {
+    const query = c.req.valid('query');
+    const repository = createDrizzleScenePresetRepository(c.env.DB);
+    return c.json(await listActiveScenePresets(query, repository), 200);
+  });
+
+  app.openapi(createSceneRoute, async (c) => {
+    const actor = await resolveAuthenticatedActor(c.env.DB, c.req.header('cookie'));
+    const body = c.req.valid('json');
+    const scene = await saveAndPublishScene(
+      {
+        actor,
+        presetId: body.presetId,
+        title: body.title,
+        parameters: body.parameters,
+        targetStatus: 'draft',
+      },
+      createSceneDeps(c.env),
+    );
+    return c.json(scene, 201);
+  });
+
+  app.openapi(updateSceneRoute, async (c) => {
+    const actor = await resolveAuthenticatedActor(c.env.DB, c.req.header('cookie'));
+    const { sceneId } = c.req.valid('param');
+    const contentType = c.req.header('content-type') ?? '';
+    const payload = contentType.includes('multipart/form-data')
+      ? await parseMultipartPatchPayload(c.req.valid('form'))
+      : parseJsonPatchPayload(c.req.valid('json'));
+
+    const scene = await saveAndPublishScene(
+      {
+        actor,
+        sceneId,
+        title: payload.title,
+        parameters: payload.parameters,
+        targetStatus: payload.targetStatus,
+        posterBytes: payload.posterBytes,
+      },
+      createSceneDeps(c.env),
+    );
+    return c.json(scene, 200);
+  });
+}

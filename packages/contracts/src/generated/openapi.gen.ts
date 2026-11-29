@@ -58,6 +58,477 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/scene-presets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          category?: string;
+          tier?: 'free' | 'pro';
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Active, license-verified scene presets */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: {
+                id: string;
+                slug: string;
+                name: string;
+                category: string;
+                /** @enum {string} */
+                tier: 'free' | 'pro';
+                /** @enum {string} */
+                status: 'draft' | 'active' | 'deprecated';
+                schemaVersion: number;
+                thumbnailUrl: string | null;
+                parameterGroups: {
+                  key: string;
+                  label: string;
+                  parameters: (
+                    | {
+                        key: string;
+                        label: string;
+                        /** @enum {string} */
+                        type: 'string';
+                        defaultValue: string;
+                        minLength?: number;
+                        maxLength: number;
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @enum {string} */
+                        type: 'color';
+                        defaultValue: string;
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @enum {string} */
+                        type: 'number';
+                        defaultValue: number;
+                        min: number;
+                        max: number;
+                        step?: number;
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @enum {string} */
+                        type: 'boolean';
+                        defaultValue: boolean;
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @enum {string} */
+                        type: 'media_asset';
+                        defaultValue: string;
+                        acceptedMimeTypes?: ('image/png' | 'image/jpeg' | 'image/webp')[];
+                        maxBytes?: number;
+                      }
+                  )[];
+                }[];
+                heroKeyframe: {
+                  cameraPosition: number[];
+                  cameraTarget: number[];
+                  fovDeg: number;
+                  presetPose?: {
+                    [key: string]: number;
+                  };
+                };
+              }[];
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/scenes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            presetId: string;
+            title: string;
+            parameters: {
+              [key: string]: string | number | boolean;
+            };
+          };
+        };
+      };
+      responses: {
+        /** @description Created draft scene */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              id: string;
+              ownerId: string;
+              presetId: string;
+              schemaVersion: number;
+              title: string;
+              parameters: {
+                [key: string]: string | number | boolean;
+              };
+              /** @enum {string} */
+              cornerSignatureMode: 'platform_badge' | 'custom_handle' | 'none';
+              customSignatureHandle: string | null;
+              allowRemix: boolean;
+              /** @enum {string} */
+              status: 'draft' | 'published' | 'archived_by_downgrade' | 'suspended';
+              remixCount: number;
+              poster: {
+                url: string;
+                r2Key: string;
+                contentHash: string;
+                width: number;
+                height: number;
+                updatedAt: string;
+              } | null;
+              createdAt: string;
+              updatedAt: string;
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/scenes/{sceneId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          sceneId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            title?: string;
+            parameters?: {
+              [key: string]: string | number | boolean;
+            };
+            /** @enum {string} */
+            targetStatus?: 'draft' | 'published';
+            posterBase64?: string;
+          };
+          'multipart/form-data': {
+            title?: string;
+            parameters?: string;
+            /** @enum {string} */
+            targetStatus?: 'draft' | 'published';
+            /** Format: binary */
+            poster?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Updated or published scene */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              id: string;
+              ownerId: string;
+              presetId: string;
+              schemaVersion: number;
+              title: string;
+              parameters: {
+                [key: string]: string | number | boolean;
+              };
+              /** @enum {string} */
+              cornerSignatureMode: 'platform_badge' | 'custom_handle' | 'none';
+              customSignatureHandle: string | null;
+              allowRemix: boolean;
+              /** @enum {string} */
+              status: 'draft' | 'published' | 'archived_by_downgrade' | 'suspended';
+              remixCount: number;
+              poster: {
+                url: string;
+                r2Key: string;
+                contentHash: string;
+                width: number;
+                height: number;
+                updatedAt: string;
+              } | null;
+              createdAt: string;
+              updatedAt: string;
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        413: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {

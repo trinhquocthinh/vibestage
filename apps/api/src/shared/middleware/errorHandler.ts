@@ -1,5 +1,6 @@
 import { ERROR_CODE } from '@vibestage/contracts';
 import type { ErrorHandler } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { AppError } from '../errors/AppError.js';
 
@@ -10,6 +11,26 @@ export const apiErrorHandler: ErrorHandler = (err, c) => {
       { error: { code: err.code, message: err.message } },
       err.httpStatus as ContentfulStatusCode,
     );
+  }
+
+  if (err instanceof HTTPException) {
+    if (err.status === 400) {
+      return c.json(
+        { error: { code: ERROR_CODE.ERR_BAD_REQUEST, message: 'Malformed request payload.' } },
+        400,
+      );
+    }
+    if (err.status === 415) {
+      return c.json(
+        {
+          error: {
+            code: ERROR_CODE.ERR_UNSUPPORTED_MEDIA_TYPE,
+            message: 'Unsupported request content type.',
+          },
+        },
+        415,
+      );
+    }
   }
 
   return c.json(

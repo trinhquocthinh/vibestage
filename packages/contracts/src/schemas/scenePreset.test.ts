@@ -105,7 +105,8 @@ describe('ScenePresetSchema & DTO kho mẫu (BR-004, BR-005, BR-049)', () => {
     expect(ListScenePresetsQuerySchema.safeParse({ tier: 'free', category: 'profile-card' }).success).toBe(
       true,
     );
-    expect(ListScenePresetsResponseSchema.safeParse({ presets: [summary] }).success).toBe(true);
+    expect(ListScenePresetsQuerySchema.safeParse({ tier: 'invalid' }).success).toBe(false);
+    expect(ListScenePresetsResponseSchema.safeParse({ items: [summary] }).success).toBe(true);
     expect(Object.values(SCENE_STATUS)).toEqual(['draft', 'published', 'archived_by_downgrade', 'suspended']);
   });
 });

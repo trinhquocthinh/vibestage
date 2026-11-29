@@ -78,15 +78,14 @@ export const ScenePresetSummarySchema = z.object({
 export type ScenePresetSummaryDto = z.infer<typeof ScenePresetSummarySchema>;
 
 export const ListScenePresetsQuerySchema = z.object({
-  tier: ScenePresetTierSchema.optional(),
-  status: ScenePresetStatusSchema.optional(),
   category: z.string().min(1).optional(),
+  tier: ScenePresetTierSchema.optional(),
 });
 
 export type ListScenePresetsQueryDto = z.infer<typeof ListScenePresetsQuerySchema>;
 
 export const ListScenePresetsResponseSchema = z.object({
-  presets: z.array(ScenePresetSummarySchema),
+  items: z.array(ScenePresetSummarySchema),
 });
 
 export type ListScenePresetsResponseDto = z.infer<typeof ListScenePresetsResponseSchema>;
