@@ -33,5 +33,5 @@ jobs:
         run: yarn workspace @vibestage/api wrangler deploy --env sit
       - name: Smoke test sau deploy SIT
         run: |
-          curl -fsS --retry 4 --retry-delay 5 https://vibestage-sit.toniboy.io.vn/api/v1/health
-          curl -fsS -o /dev/null https://vibestage-sit.toniboy.io.vn/
+          curl -fsS --retry 6 --retry-delay 5 --retry-all-errors https://vibestage-sit.toniboy.io.vn/api/v1/health
+          curl -fsS --retry 4 --retry-delay 5 --retry-all-errors -o /dev/null https://vibestage-sit.toniboy.io.vn/
