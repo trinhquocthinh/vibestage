@@ -29,4 +29,21 @@ export type {
   WebGLRendererLike,
 } from './types/sceneEngineTypes.js';
 export { clampFrameDelta } from './webgl/clampFrameDelta.js';
+export {
+  disposeSceneResources,
+  type DisposedResourceStats,
+  type DisposeSceneResourcesOptions,
+} from './webgl/disposeSceneResources.js';
 export { disposeObjectSubtree, disposeThreeRenderer } from './webgl/disposeThreeScene.js';
+export {
+  createWebGLContextManager,
+  MAX_ACTIVE_WEBGL_CONTEXTS,
+  type WebGLAcquireOptions,
+  type WebGLContextLostEvent,
+  type WebGLContextManager,
+  type WebGLContextManagerOptions,
+  type WebGLContextMetrics,
+  type WebGLEvictionReason,
+  type WebGLLease,
+  type WebGLMountContext,
+} from './webgl/webGLContextManager.js';

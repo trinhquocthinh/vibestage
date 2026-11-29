@@ -49,6 +49,8 @@ export interface CanvasSurfaceLike {
   getContext(contextId: '2d'): Canvas2dContextLike | null;
   toBlob?: (callback: (blob: Blob | null) => void, type?: string, quality?: number) => void;
   remove?: () => void;
+  addEventListener?: (type: string, listener: (event: Event) => void) => void;
+  removeEventListener?: (type: string, listener: (event: Event) => void) => void;
 }
 
 export interface SceneContainerLike {
@@ -66,6 +68,7 @@ export interface WebGLRendererLike {
   render(scene: THREE.Object3D, camera: THREE.Camera): void;
   dispose(): void;
   forceContextLoss(): void;
+  renderLists?: { dispose(): void };
 }
 
 export type SceneParamUpdateResult<TParams> =
@@ -99,6 +102,8 @@ export interface CreateTiltCardSceneOptions {
   readonly initialParams?: Partial<TiltCardParams> | Record<string, unknown>;
   readonly reducedMotion?: boolean;
   readonly devicePixelRatio?: number;
+  readonly renderer?: WebGLRendererLike;
+  readonly keepRendererAliveOnDispose?: boolean;
   readonly createRenderer?: () => WebGLRendererLike;
   readonly createCanvas?: () => CanvasSurfaceLike;
 }

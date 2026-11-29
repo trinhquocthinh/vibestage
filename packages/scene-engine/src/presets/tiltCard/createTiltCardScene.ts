@@ -8,6 +8,7 @@ import type {
   WebGLRendererLike,
 } from '../../types/sceneEngineTypes.js';
 import { clampFrameDelta } from '../../webgl/clampFrameDelta.js';
+import { disposeSceneResources } from '../../webgl/disposeSceneResources.js';
 import { disposeThreeRenderer } from '../../webgl/disposeThreeScene.js';
 import { buildTiltCardStage, TILT_CARD_HERO_POSE, type TiltCardStage } from './buildTiltCardStage.js';
 import { paintTiltCardSurface } from './paintTiltCardSurface.js';
@@ -134,13 +135,28 @@ function stepLiveFrame(
   });
 }
 
+function disposeTiltCardResources(
+  timer: THREE.Timer,
+  renderer: WebGLRendererLike,
+  scene: THREE.Scene,
+  keepRendererAlive: boolean,
+): void {
+  timer.dispose();
+  if (keepRendererAlive) {
+    disposeSceneResources(scene, { renderer, clearRoot: true });
+  } else {
+    disposeThreeRenderer(renderer, scene, true);
+  }
+  renderer.domElement.remove?.();
+}
+
 // Khởi tạo bộ điều khiển cảnh 3D Glass Tilt Card độc lập hoàn toàn khỏi React và Hono.
 export function createTiltCardScene(
   container: SceneContainerLike,
   options?: CreateTiltCardSceneOptions,
 ): SceneEngineController<TiltCardParams> {
   const createCanvas = options?.createCanvas ?? defaultCreateCanvas;
-  const renderer = (options?.createRenderer ?? defaultCreateRenderer)();
+  const renderer = options?.renderer ?? (options?.createRenderer ?? defaultCreateRenderer)();
   const dpr = options?.devicePixelRatio ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   const { width, height } = mountRenderer(container, renderer, dpr);
 
@@ -190,9 +206,7 @@ export function createTiltCardScene(
     },
     renderAtHeroKeyframe: (w, h) => captureHeroKeyframeSnapshot(stage, renderer, createCanvas, w, h),
     dispose() {
-      timer.dispose();
-      disposeThreeRenderer(renderer, stage.scene, true);
-      renderer.domElement.remove?.();
+      disposeTiltCardResources(timer, renderer, stage.scene, options?.keepRendererAliveOnDispose === true);
     },
   };
 }
