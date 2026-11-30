@@ -1,4 +1,4 @@
-import type { HeroKeyframe, ParameterGroups } from '@vibestage/contracts';
+import type { HeroKeyframe, ParameterGroups, SceneParameterValue } from '@vibestage/contracts';
 import * as THREE from 'three';
 import { MAX_EXPORT_DIMENSION } from '../../canvas2d/renderHeroPoster.js';
 import type {
@@ -12,6 +12,7 @@ import type {
 import { clampFrameDelta } from '../../webgl/clampFrameDelta.js';
 import { disposeSceneResources } from '../../webgl/disposeSceneResources.js';
 import { disposeThreeRenderer } from '../../webgl/disposeThreeScene.js';
+import { arePresetParamsEqual } from './resolvePresetParams.js';
 
 interface ThreePresetStageBase {
   readonly scene: THREE.Scene;
@@ -42,7 +43,7 @@ interface ThreePresetDefinition<TParams, TStage extends ThreePresetStageBase, TS
     params: TParams,
     createCanvas: () => CanvasSurfaceLike,
   ) => TStage;
-  readonly applyParams: (stage: TStage, params: TParams) => void;
+  readonly applyParams: (stage: TStage, params: TParams, previous?: TParams) => void;
   readonly renderHeroPose: (stage: TStage, renderer: WebGLRendererLike) => void;
   readonly renderLiveFrame: (
     stage: TStage,
@@ -84,14 +85,8 @@ function captureHeroKeyframeSnapshot<TParams, TStage extends ThreePresetStageBas
   targetWidth: number,
   targetHeight: number,
 ): CanvasSurfaceLike {
-  if (
-    !Number.isFinite(targetWidth) ||
-    !Number.isFinite(targetHeight) ||
-    targetWidth <= 0 ||
-    targetHeight <= 0 ||
-    targetWidth > MAX_EXPORT_DIMENSION ||
-    targetHeight > MAX_EXPORT_DIMENSION
-  ) {
+  const validDim = (n: number) => Number.isFinite(n) && n > 0 && n <= MAX_EXPORT_DIMENSION;
+  if (!validDim(targetWidth) || !validDim(targetHeight)) {
     throw new RangeError(
       `Kích thước chụp HeroKeyframe phải dương hữu hạn và không vượt quá ${MAX_EXPORT_DIMENSION}.`,
     );
@@ -114,10 +109,7 @@ function captureHeroKeyframeSnapshot<TParams, TStage extends ThreePresetStageBas
     camera.updateProjectionMatrix();
     renderer.setSize(targetWidth, targetHeight, false);
     def.renderHeroPose(stage, renderer);
-
-    const snapshot = createCanvas();
-    snapshot.width = targetWidth;
-    snapshot.height = targetHeight;
+    const snapshot = Object.assign(createCanvas(), { width: targetWidth, height: targetHeight });
     snapshot.getContext('2d')?.drawImage(renderer.domElement, 0, 0, targetWidth, targetHeight);
     return snapshot;
   } finally {
@@ -139,18 +131,9 @@ function disposePresetResources(
   keepRendererAlive: boolean,
 ): void {
   timer.dispose();
-  if (keepRendererAlive) {
-    disposeSceneResources(scene, { renderer, clearRoot: true });
-  } else {
-    disposeThreeRenderer(renderer, scene, true);
-  }
+  if (keepRendererAlive) disposeSceneResources(scene, { renderer, clearRoot: true });
+  else disposeThreeRenderer(renderer, scene, true);
   renderer.domElement.remove?.();
-}
-
-function connectSceneTimer(): THREE.Timer {
-  const timer = new THREE.Timer();
-  if (typeof document !== 'undefined') timer.connect(document);
-  return timer;
 }
 
 function resizeStageViewport(
@@ -160,9 +143,7 @@ function resizeStageViewport(
   nextWidth: number,
   nextHeight: number,
 ): void {
-  if (!Number.isFinite(nextWidth) || !Number.isFinite(nextHeight) || nextWidth < 1 || nextHeight < 1) {
-    return;
-  }
+  if (!Number.isFinite(nextWidth) || !Number.isFinite(nextHeight) || nextWidth < 1 || nextHeight < 1) return;
   viewport.width = nextWidth;
   viewport.height = nextHeight;
   stage.camera.aspect = nextWidth / nextHeight;
@@ -170,34 +151,55 @@ function resizeStageViewport(
   renderer.setSize(nextWidth, nextHeight, false);
 }
 
-// Dựng bộ điều khiển vòng đời Three.js dùng chung cho mọi mẫu cảnh WebGL (NFR-2 / BR-005).
-export function createThreePresetController<TParams, TStage extends ThreePresetStageBase, TSnapshotState>(
+function startPresetRuntime<
+  TParams extends Record<string, SceneParameterValue>,
+  TStage extends ThreePresetStageBase,
+  TSnapshotState,
+>(
   container: SceneContainerLike,
   options: CreateSceneOptions<TParams> | undefined,
   def: ThreePresetDefinition<TParams, TStage, TSnapshotState>,
-): SceneEngineController<TParams> {
+) {
   const createCanvas = options?.createCanvas ?? defaultCreateCanvas;
   const renderer = options?.renderer ?? (options?.createRenderer ?? defaultCreateRenderer)();
   const dpr = options?.devicePixelRatio ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   const viewport = mountRenderer(container, renderer, dpr);
-
-  let params = def.resolveParams(options?.initialParams, def.defaultParams).params;
-  let reducedMotion = options?.reducedMotion ?? false;
-  let pointerTarget = { x: 0, y: 0 };
-  const pointerCurrent = { x: 0, y: 0 };
-  let elapsedSec = 0;
-  let disposed = false;
-
-  const stage = def.buildStage(viewport.width, viewport.height, params, createCanvas);
-  const timer = connectSceneTimer();
-
+  const state = {
+    params: def.resolveParams(options?.initialParams, def.defaultParams).params,
+    reducedMotion: options?.reducedMotion ?? false,
+    pointerTarget: { x: 0, y: 0 },
+    pointerCurrent: { x: 0, y: 0 },
+    elapsedSec: 0,
+    disposed: false,
+  };
+  const stage = def.buildStage(viewport.width, viewport.height, state.params, createCanvas);
+  const timer = new THREE.Timer();
+  if (typeof document !== 'undefined') timer.connect(document);
   renderer.setAnimationLoop((timestampMs) => {
     timer.update(timestampMs);
-    elapsedSec += clampFrameDelta(timer.getDelta());
-    if (reducedMotion) return def.renderHeroPose(stage, renderer);
-    def.renderLiveFrame(stage, renderer, { elapsedSec, pointerCurrent, pointerTarget, params });
+    state.elapsedSec += clampFrameDelta(timer.getDelta());
+    if (state.reducedMotion) return def.renderHeroPose(stage, renderer);
+    def.renderLiveFrame(stage, renderer, state);
   });
+  return { createCanvas, renderer, viewport, state, stage, timer };
+}
 
+// Dựng bộ điều khiển vòng đời Three.js dùng chung cho mọi mẫu cảnh WebGL (NFR-2 / BR-005).
+export function createThreePresetController<
+  TParams extends Record<string, SceneParameterValue>,
+  TStage extends ThreePresetStageBase,
+  TSnapshotState,
+>(
+  container: SceneContainerLike,
+  options: CreateSceneOptions<TParams> | undefined,
+  def: ThreePresetDefinition<TParams, TStage, TSnapshotState>,
+): SceneEngineController<TParams> {
+  const { createCanvas, renderer, viewport, state, stage, timer } = startPresetRuntime(
+    container,
+    options,
+    def,
+  );
+  const keepAlive = options?.keepRendererAliveOnDispose === true;
   return {
     presetId: def.presetId,
     slug: def.slug,
@@ -205,31 +207,34 @@ export function createThreePresetController<TParams, TStage extends ThreePresetS
     parameterGroups: def.parameterGroups,
     defaultParams: def.defaultParams,
     heroKeyframe: def.heroKeyframe,
-    getParams: () => ({ ...params }),
+    getParams: () => ({ ...state.params }),
     updateParams(patch) {
-      const resolved = def.resolveParams(patch, params);
+      const previousParams = state.params;
+      const resolved = def.resolveParams(patch, previousParams);
       if (resolved.ok) {
-        params = resolved.params;
-        if (!disposed) def.applyParams(stage, params);
+        state.params = resolved.params;
+        if (!state.disposed && !arePresetParamsEqual(previousParams, state.params)) {
+          def.applyParams(stage, state.params, previousParams);
+        }
       }
       return resolved;
     },
     setPointerTilt(nx, ny) {
-      if (disposed || !Number.isFinite(nx) || !Number.isFinite(ny)) return;
-      pointerTarget = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) };
+      if (state.disposed || !Number.isFinite(nx) || !Number.isFinite(ny)) return;
+      state.pointerTarget = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) };
     },
-    setReducedMotion(reduced) {
-      if (!disposed) reducedMotion = reduced;
+    setReducedMotion: (reduced) => {
+      if (!state.disposed) state.reducedMotion = reduced;
     },
-    resize(nextWidth, nextHeight) {
-      if (!disposed) resizeStageViewport(stage, renderer, viewport, nextWidth, nextHeight);
+    resize: (w, h) => {
+      if (!state.disposed) resizeStageViewport(stage, renderer, viewport, w, h);
     },
     renderAtHeroKeyframe: (w, h) =>
       captureHeroKeyframeSnapshot(def, stage, renderer, createCanvas, viewport, w, h),
     dispose() {
-      if (disposed) return;
-      disposed = true;
-      disposePresetResources(timer, renderer, stage.scene, options?.keepRendererAliveOnDispose === true);
+      if (state.disposed) return;
+      state.disposed = true;
+      disposePresetResources(timer, renderer, stage.scene, keepAlive);
     },
   };
 }

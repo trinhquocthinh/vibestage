@@ -102,7 +102,10 @@ async function setupStudioPage(page: Page): Promise<{ readonly externalRequests:
   page.on('request', (req) => {
     const url = req.url();
     const isAllowed =
-      url.startsWith('http://127.0.0.1:4174/') || url.startsWith('data:') || url.startsWith('blob:');
+      url.startsWith('http://127.0.0.1:4174/') ||
+      (process.env.PLAYWRIGHT_BASE_URL ? url.startsWith(process.env.PLAYWRIGHT_BASE_URL) : false) ||
+      url.startsWith('data:') ||
+      url.startsWith('blob:');
     if (!isAllowed) externalRequests.push(url);
   });
   await page.route('**/api/v1/scene-presets', async (route) => {

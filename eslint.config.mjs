@@ -67,6 +67,7 @@ export default defineConfig(
       '**/dist/**',
       '**/coverage/**',
       '**/test-results/**',
+      '**/.wrangler/**',
       '.yarn/**',
       'prototypes/**',
       '**/._*',

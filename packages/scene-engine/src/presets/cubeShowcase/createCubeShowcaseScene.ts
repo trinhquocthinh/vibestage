@@ -30,17 +30,30 @@ import {
 
 const HERO_RING_ROTATION = { x: 0.36, y: -0.28, z: 0.14 } as const;
 
-function applyStageParams(stage: CubeShowcaseStage, params: CubeShowcaseParams): void {
+function applyStageParams(
+  stage: CubeShowcaseStage,
+  params: CubeShowcaseParams,
+  previous?: CubeShowcaseParams,
+): void {
   const { front, right, top, structural } = stage.faces;
-  paintCubeFrontFace(front.surface, params);
-  paintCubeRightFace(right.surface, params);
-  paintCubeTopFace(top.surface, params);
-  paintCubeStructuralFace(structural.surface, params.accentColor);
+  const accentChanged = !previous || previous.accentColor !== params.accentColor;
 
-  front.texture.needsUpdate = true;
-  right.texture.needsUpdate = true;
-  top.texture.needsUpdate = true;
-  structural.texture.needsUpdate = true;
+  if (accentChanged || previous.primaryTitle !== params.primaryTitle) {
+    paintCubeFrontFace(front.surface, params);
+    front.texture.needsUpdate = true;
+  }
+  if (accentChanged || previous.secondaryMetric !== params.secondaryMetric) {
+    paintCubeRightFace(right.surface, params);
+    right.texture.needsUpdate = true;
+  }
+  if (accentChanged || previous.topBadge !== params.topBadge) {
+    paintCubeTopFace(top.surface, params);
+    top.texture.needsUpdate = true;
+  }
+  if (accentChanged) {
+    paintCubeStructuralFace(structural.surface, params.accentColor);
+    structural.texture.needsUpdate = true;
+  }
 
   for (const material of stage.faceMaterials) {
     if (material.uniforms.uAccentColor) {

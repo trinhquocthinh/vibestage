@@ -57,3 +57,14 @@ export function resolvePresetParams<TParams extends Record<string, SceneParamete
     params: { ...validation.value } as TParams,
   };
 }
+
+// So sánh nông hai bộ tham số mẫu cảnh để tránh vẽ lại texture dư thừa khi không thay đổi (TC-056).
+export function arePresetParamsEqual<TParams extends Record<string, SceneParameterValue>>(
+  left: TParams,
+  right: TParams,
+): boolean {
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  if (leftKeys.length !== rightKeys.length) return false;
+  return leftKeys.every((key) => Object.hasOwn(right, key) && Object.is(left[key], right[key]));
+}
