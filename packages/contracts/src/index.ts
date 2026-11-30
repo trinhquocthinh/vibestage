@@ -1,4 +1,14 @@
 export { CORNER_SIGNATURE_MODE, type CornerSignatureMode } from './enums/cornerSignatureMode.js';
+export {
+  OAUTH_PROVIDER,
+  OAuthProviderParamSchema,
+  OAuthProviderSchema,
+  StartOAuthLoginBodySchema,
+  StartOAuthLoginResponseSchema,
+  type OAuthProvider,
+  type StartOAuthLoginBodyDto,
+  type StartOAuthLoginResponseDto,
+} from './schemas/auth.js';
 export { ERROR_CODE, type ErrorCode } from './enums/errorCode.js';
 export { PRODUCT_EVENT_NAME, type ProductEventName } from './enums/productEventName.js';
 export { SCENE_PRESET_STATUS, type ScenePresetStatus } from './enums/presetStatus.js';

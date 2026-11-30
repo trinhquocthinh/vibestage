@@ -5,7 +5,7 @@ import type { ApiBindings } from '../../features/health/presentation/healthRoute
 import { createDbClient } from '../db/createDbClient.js';
 import { sessions, users } from '../db/schema/users.js';
 import { AppError } from '../errors/AppError.js';
-import { hashSessionToken, SESSION_COOKIE_NAME } from './hashSessionToken.js';
+import { generateRandomHexToken, hashSessionToken, SESSION_COOKIE_NAME } from './hashSessionToken.js';
 
 const DEV_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -16,12 +16,6 @@ const DevSeedSessionBodySchema = z.object({
     .default('dev'),
   plan: z.enum(['free', 'pro']).default('free'),
 });
-
-function generateRandomHexToken(): string {
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
 
 async function parseOptionalSeedBody(request: Request): Promise<z.infer<typeof DevSeedSessionBodySchema>> {
   const rawText = await request.text();

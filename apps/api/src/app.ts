@@ -1,6 +1,7 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { ERROR_CODE } from '@vibestage/contracts';
 import { registerAnalyticsRoutes } from './features/analytics/presentation/analyticsRoutes.js';
+import { registerAuthRoutes } from './features/auth/presentation/authRoutes.js';
 import { registerHealthRoutes, type ApiBindings } from './features/health/presentation/healthRoutes.js';
 import { registerMediaRoutes } from './features/scenes/presentation/mediaRoutes.js';
 import { registerSceneRoutes } from './features/scenes/presentation/sceneRoutes.js';
@@ -38,6 +39,7 @@ export function createApiApp(): OpenAPIHono<ApiBindings> {
   });
 
   registerHealthRoutes(app);
+  registerAuthRoutes(app);
   registerAnalyticsRoutes(app);
   registerSceneRoutes(app);
   registerMediaRoutes(app);

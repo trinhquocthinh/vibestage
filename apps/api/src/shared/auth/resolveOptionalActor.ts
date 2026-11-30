@@ -15,7 +15,10 @@ const GUEST_ACTOR: OptionalActor = {
   userId: null,
 };
 
-// Giải mã danh tính tùy chọn từ cookie vs_session: trả guest khi thiếu/hết hạn phiên, ném 403 nếu tài khoản bị khóa.
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_SLIDING_THRESHOLD_MS = 15 * 24 * 60 * 60 * 1000;
+
+// Giải mã danh tính tùy chọn từ cookie vs_session: gia hạn trượt 30 ngày khi còn < 15 ngày, ném 403 nếu bị khóa.
 export async function resolveOptionalActor(
   dbBinding: D1Database,
   cookieHeader: string | undefined,
@@ -28,10 +31,13 @@ export async function resolveOptionalActor(
 
   const tokenHash = await hashSessionToken(rawToken);
   const db = createDbClient(dbBinding);
+  const nowMs = now.getTime();
   const nowIso = now.toISOString();
 
   const rows = await db
     .select({
+      sessionId: sessions.id,
+      expiresAt: sessions.expiresAt,
       userId: users.id,
       subscriptionPlan: users.subscriptionPlan,
       accountStatus: users.accountStatus,
@@ -52,6 +58,14 @@ export async function resolveOptionalActor(
       403,
       'This account has been suspended for policy violations.',
     );
+  }
+
+  const expiresAtMs = Date.parse(match.expiresAt);
+  if (Number.isFinite(expiresAtMs) && expiresAtMs - nowMs < SESSION_SLIDING_THRESHOLD_MS) {
+    await db
+      .update(sessions)
+      .set({ expiresAt: new Date(nowMs + SESSION_TTL_MS).toISOString() })
+      .where(eq(sessions.id, match.sessionId));
   }
 
   return {
