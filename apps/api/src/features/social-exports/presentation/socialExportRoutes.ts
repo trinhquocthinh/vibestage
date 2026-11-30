@@ -8,8 +8,7 @@ import {
 } from '@vibestage/contracts';
 import type { ApiBindings } from '@api/features/health/presentation/healthRoutes.js';
 import { createDrizzleScenePresetRepository } from '@api/features/scenes/infrastructure/drizzleScenePresetRepository.js';
-import { resolveOptionalActor } from '@api/shared/auth/resolveOptionalActor.js';
-import { resolveQuotaSecret } from '@api/shared/env/resolveQuotaSecret.js';
+import { resolveOptionalQuotaRequestContext } from '@api/shared/auth/resolveOptionalQuotaRequestContext.js';
 import { authorizeSocialExport } from '../application/authorizeSocialExport.js';
 import { commitSocialExport } from '../application/commitSocialExport.js';
 import { createDrizzleSocialExportQuotaRepository } from '../infrastructure/drizzleSocialExportQuotaRepository.js';
@@ -64,20 +63,10 @@ const commitSocialExportRoute = createRoute({
   },
 });
 
-async function resolveRequestContext(c: {
-  req: { header: (name: string) => string | undefined };
-  env: ApiBindings['Bindings'];
-}) {
-  const cookieHeader = c.req.header('cookie');
-  const actor = await resolveOptionalActor(c.env.DB, cookieHeader);
-  const quotaSecret = resolveQuotaSecret(c.env);
-  return { cookieHeader, actor, quotaSecret };
-}
-
 // Đăng ký cặp endpoint OpenAPI cấp quyền và chốt hạn mức SocialExport (SPEC-005, BR-025, BR-026).
 export function registerSocialExportRoutes(app: OpenAPIHono<ApiBindings>): void {
   app.openapi(authorizeSocialExportRoute, async (c) => {
-    const ctx = await resolveRequestContext(c);
+    const ctx = await resolveOptionalQuotaRequestContext(c);
     const result = await authorizeSocialExport(
       {
         ...ctx,
@@ -97,7 +86,7 @@ export function registerSocialExportRoutes(app: OpenAPIHono<ApiBindings>): void 
   });
 
   app.openapi(commitSocialExportRoute, async (c) => {
-    const ctx = await resolveRequestContext(c);
+    const ctx = await resolveOptionalQuotaRequestContext(c);
     const result = await commitSocialExport(
       { ...ctx, body: c.req.valid('json') },
       { quotaRepository: createDrizzleSocialExportQuotaRepository(c.env.DB) },
