@@ -65,10 +65,13 @@ const PUBLISHED_SCENE: PublishedSceneSnapshot = {
 };
 
 describe('studioState domain', () => {
-  it('selectDefaultStudioPreset ưu tiên 3d-tilt-card, fallback mẫu đầu tiên và trả null khi rỗng', () => {
+  it('selectDefaultStudioPreset ưu tiên preferredPresetRef (id/slug), rồi 3d-tilt-card, fallback mẫu đầu và trả null khi rỗng', () => {
     expect(selectDefaultStudioPreset([])).toBeNull();
     expect(selectDefaultStudioPreset([ALT_PRESET])).toEqual(ALT_PRESET);
     expect(selectDefaultStudioPreset([ALT_PRESET, TILT_PRESET])).toEqual(TILT_PRESET);
+    expect(selectDefaultStudioPreset([ALT_PRESET, TILT_PRESET], 'glass-orbit')).toEqual(ALT_PRESET);
+    expect(selectDefaultStudioPreset([ALT_PRESET, TILT_PRESET], 'preset_alt')).toEqual(ALT_PRESET);
+    expect(selectDefaultStudioPreset([ALT_PRESET, TILT_PRESET], 'unknown-slug')).toEqual(TILT_PRESET);
   });
 
   it('validateDraftTitle kiểm tra chuỗi rỗng, quá 100 ký tự và chuẩn hóa khoảng trắng', () => {

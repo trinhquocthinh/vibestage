@@ -24,6 +24,7 @@
     "dup": "jscpd",
     "knip": "knip --production",
     "test:unit": "vitest run --project \"unit*\"",
+    "test:e2e": "yarn build:packages && yarn workspace @vibestage/web build && yarn workspace @vibestage/web test:e2e",
     "test:integration": "yarn build:packages && yarn workspace @vibestage/web build && yarn workspace @vibestage/api test:int",
     "test:coverage": "yarn build:packages && vitest run --project \"unit*\" --coverage",
     "verify:fast": "yarn typecheck && vitest run --project \"unit*\" --changed",

@@ -66,6 +66,8 @@ export default defineConfig(
     ignores: [
       '**/dist/**',
       '**/coverage/**',
+      '**/test-results/**',
+      '**/.wrangler/**',
       '.yarn/**',
       'prototypes/**',
       '**/._*',
@@ -100,7 +102,12 @@ export default defineConfig(
   },
   {
     files: ['apps/**/*.ts', 'apps/**/*.tsx', 'packages/**/*.ts'],
-    ignores: ['apps/api/vitest.config.ts', 'packages/*/src/**/*.test.ts'],
+    ignores: [
+      'apps/api/vitest.config.ts',
+      'packages/*/src/**/*.test.ts',
+      'apps/web/e2e/**/*.ts',
+      'apps/web/playwright.config.ts',
+    ],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -112,7 +119,12 @@ export default defineConfig(
     },
   },
   {
-    files: ['tooling/**/*.ts', 'packages/*/src/**/*.test.ts'],
+    files: [
+      'tooling/**/*.ts',
+      'packages/*/src/**/*.test.ts',
+      'apps/web/e2e/**/*.ts',
+      'apps/web/playwright.config.ts',
+    ],
     languageOptions: {
       parserOptions: {
         project: ['./tsconfig.tooling.json'],

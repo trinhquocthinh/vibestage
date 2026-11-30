@@ -12,13 +12,32 @@ import {
 import {
   loadInitialStudioCatalog,
   publishStudioSceneFlow,
+  selectStudioPreset,
   toPublishedSnapshot,
   validateAndSyncParameterEdit,
 } from './orchestrateStudioActions.js';
 import type { StudioApiPort } from './ports/studioApiPort.js';
 import type { MountedStudioScene } from './ports/studioScenePort.js';
 
-export function useStudioEditor(apiPort: StudioApiPort) {
+function applyParameterUpdate(
+  prev: StudioEditorState,
+  key: string,
+  value: StudioParamValue,
+  handle: MountedStudioScene | null,
+): StudioEditorState {
+  if (!prev.activePreset) return prev;
+  const res = validateAndSyncParameterEdit(
+    prev.activePreset,
+    prev.validParameters,
+    prev.draftInputs,
+    key,
+    value,
+    handle,
+  );
+  return applyParamChange(prev, key, value, res.validParameters, res.fieldErrors);
+}
+
+export function useStudioEditor(apiPort: StudioApiPort, preferredPresetRef?: string | null) {
   const [state, setState] = useState<StudioEditorState>(createInitialStudioState);
   const [reloadTick, setReloadTick] = useState(0);
   const sceneRef = useRef<MountedStudioScene | null>(null);
@@ -30,31 +49,21 @@ export function useStudioEditor(apiPort: StudioApiPort) {
 
   useEffect(() => {
     let active = true;
-    void loadInitialStudioCatalog(apiPort).then((next) => {
+    void loadInitialStudioCatalog(apiPort, preferredPresetRef).then((next) => {
       if (active) setState(next);
     });
     return () => {
       active = false;
     };
-  }, [apiPort, reloadTick]);
+  }, [apiPort, preferredPresetRef, reloadTick]);
 
   const attachSceneHandle = useCallback((handle: MountedStudioScene | null) => {
     sceneRef.current = handle;
   }, []);
+  const getSceneHandle = useCallback(() => sceneRef.current, []);
   const onTitleChange = useCallback((next: string) => setState((prev) => applyTitleChange(prev, next)), []);
   const onParameterChange = useCallback((key: string, value: StudioParamValue) => {
-    setState((prev) => {
-      if (!prev.activePreset) return prev;
-      const res = validateAndSyncParameterEdit(
-        prev.activePreset,
-        prev.validParameters,
-        prev.draftInputs,
-        key,
-        value,
-        sceneRef.current,
-      );
-      return applyParamChange(prev, key, value, res.validParameters, res.fieldErrors);
-    });
+    setState((prev) => applyParameterUpdate(prev, key, value, sceneRef.current));
   }, []);
   const onPublish = useCallback(() => {
     const cur = stateRef.current;
@@ -68,10 +77,20 @@ export function useStudioEditor(apiPort: StudioApiPort) {
       );
     });
   }, [apiPort]);
+  const onSelectPreset = useCallback((id: string) => setState((p) => selectStudioPreset(p, id)), []);
   const onRetry = useCallback(() => {
     setState(createInitialStudioState());
     setReloadTick((n) => n + 1);
   }, []);
 
-  return { state, attachSceneHandle, onTitleChange, onParameterChange, onPublish, onRetry };
+  return {
+    state,
+    attachSceneHandle,
+    getSceneHandle,
+    onTitleChange,
+    onParameterChange,
+    onPublish,
+    onRetry,
+    onSelectPreset,
+  };
 }

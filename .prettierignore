@@ -5,3 +5,4 @@ prototypes/
 **/*.gen.ts
 apps/api/worker-configuration.d.ts
 apps/api/drizzle/
+**/test-results/

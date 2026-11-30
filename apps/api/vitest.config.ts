@@ -17,6 +17,7 @@ export default defineConfig(async () => {
         miniflare: {
           bindings: {
             TEST_MIGRATIONS: migrations,
+            SERVER_QUOTA_SALT: 'test-only-miniflare-quota-salt-64-hex-0123456789abcdef0123456789abcdef',
           },
         },
       }),

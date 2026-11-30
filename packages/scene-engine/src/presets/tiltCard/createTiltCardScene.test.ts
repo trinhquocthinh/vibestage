@@ -11,6 +11,7 @@ import {
   DEFAULT_TILT_CARD_PARAMS,
   TILT_CARD_HERO_KEYFRAME,
   TILT_CARD_PRESET_ID,
+  TILT_CARD_SCHEMA_VERSION,
   TILT_CARD_SLUG,
 } from './tiltCardPreset.js';
 
@@ -19,21 +20,21 @@ interface RenderCapture {
   camera: THREE.PerspectiveCamera;
   cardRotation: [number, number, number];
   uTime: number;
-  uLightIntensity: number;
   cameraPosition: [number, number, number];
   cameraFov: number;
   cameraAspect: number;
 }
 
 function createFakeCanvas() {
+  const grad = () => ({ addColorStop: vi.fn() });
   const ctx: Canvas2dContextLike = {
-    fillStyle: '#000000',
-    strokeStyle: '#000000',
+    fillStyle: '#000',
+    strokeStyle: '#000',
     lineWidth: 1,
     font: '',
     textBaseline: 'alphabetic',
-    createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
-    createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+    createLinearGradient: vi.fn(grad),
+    createRadialGradient: vi.fn(grad),
     fillRect: vi.fn(),
     beginPath: vi.fn(),
     moveTo: vi.fn(),
@@ -53,18 +54,16 @@ function createFakeCanvas() {
     getContext: vi.fn(() => ctx),
     remove,
   };
-  return { canvas, ctx, remove };
+  return { canvas, remove };
 }
 
 function extractShaderState(scene: THREE.Scene) {
-  const cardGroup = scene.children.find((child): child is THREE.Group => child instanceof THREE.Group);
-  if (!cardGroup) throw new Error('Không tìm thấy cardGroup.');
-  const frontMesh = cardGroup.children.find(
-    (child): child is THREE.Mesh =>
-      child instanceof THREE.Mesh && child.material instanceof THREE.ShaderMaterial,
+  const cardGroup = scene.children.find((c): c is THREE.Group => c instanceof THREE.Group);
+  const frontMesh = cardGroup?.children.find(
+    (c): c is THREE.Mesh => c instanceof THREE.Mesh && c.material instanceof THREE.ShaderMaterial,
   );
-  if (!frontMesh || !(frontMesh.material instanceof THREE.ShaderMaterial)) {
-    throw new Error('Không tìm thấy frontMesh dùng ShaderMaterial.');
+  if (!cardGroup || !frontMesh || !(frontMesh.material instanceof THREE.ShaderMaterial)) {
+    throw new Error('Không tìm thấy cardGroup hoặc frontMesh dùng ShaderMaterial.');
   }
   return { cardGroup, frontMaterial: frontMesh.material };
 }
@@ -74,20 +73,15 @@ function createHarness(initialWidth = 640, initialHeight = 480) {
   let pixelRatio = 1;
   let loopCallback: ((time?: number) => void) | null = null;
   const captures: RenderCapture[] = [];
-
   const renderer: WebGLRendererLike = {
     domElement: rendererDom.canvas,
-    setPixelRatio: vi.fn((value: number) => {
-      pixelRatio = value;
-    }),
+    setPixelRatio: vi.fn((value: number) => void (pixelRatio = value)),
     getPixelRatio: vi.fn(() => pixelRatio),
     setSize: vi.fn((w: number, h: number) => {
       rendererDom.canvas.width = Math.round(w * pixelRatio);
       rendererDom.canvas.height = Math.round(h * pixelRatio);
     }),
-    setAnimationLoop: vi.fn((cb: ((time?: number) => void) | null) => {
-      loopCallback = cb;
-    }),
+    setAnimationLoop: vi.fn((cb: ((time?: number) => void) | null) => void (loopCallback = cb)),
     render: vi.fn((sceneObj: THREE.Object3D, camObj: THREE.Camera) => {
       const scene = sceneObj as THREE.Scene;
       const camera = camObj as THREE.PerspectiveCamera;
@@ -97,7 +91,6 @@ function createHarness(initialWidth = 640, initialHeight = 480) {
         camera,
         cardRotation: [cardGroup.rotation.x, cardGroup.rotation.y, cardGroup.rotation.z],
         uTime: frontMaterial.uniforms.uTime?.value as number,
-        uLightIntensity: frontMaterial.uniforms.uLightIntensity?.value as number,
         cameraPosition: [camera.position.x, camera.position.y, camera.position.z],
         cameraFov: camera.fov,
         cameraAspect: camera.aspect,
@@ -106,20 +99,18 @@ function createHarness(initialWidth = 640, initialHeight = 480) {
     dispose: vi.fn(),
     forceContextLoss: vi.fn(),
   };
-
   const container: SceneContainerLike = {
     clientWidth: initialWidth,
     clientHeight: initialHeight,
     appendChild: vi.fn(),
   };
-
   return {
     container,
     renderer,
     rendererDom,
     captures,
     createCanvas: () => createFakeCanvas().canvas,
-    tick: (timestampMs?: number) => loopCallback?.(timestampMs),
+    tick: (ms?: number) => loopCallback?.(ms),
   };
 }
 
@@ -134,6 +125,7 @@ describe('createTiltCardScene', () => {
 
     expect(controller.presetId).toBe(TILT_CARD_PRESET_ID);
     expect(controller.slug).toBe(TILT_CARD_SLUG);
+    expect(controller.schemaVersion).toBe(TILT_CARD_SCHEMA_VERSION);
     expect(controller.defaultParams).toEqual(DEFAULT_TILT_CARD_PARAMS);
     expect(controller.heroKeyframe).toEqual(TILT_CARD_HERO_KEYFRAME);
     expect(controller.getParams()).toEqual(DEFAULT_TILT_CARD_PARAMS);
@@ -237,8 +229,15 @@ describe('createTiltCardScene', () => {
     expect(camera.aspect).toBeCloseTo(800 / 600, 5);
     expect(h.renderer.getPixelRatio()).toBe(2);
     expect(h.renderer.setSize).toHaveBeenLastCalledWith(800, 600, false);
-    expect(() => controller.renderAtHeroKeyframe(0, 1350)).toThrow();
+    const squareSnapshot = controller.renderAtHeroKeyframe(1080, 1080);
+    expect(squareSnapshot.width).toBe(1080);
+    expect(squareSnapshot.height).toBe(1080);
+    expect(() => controller.renderAtHeroKeyframe(0, 1350)).toThrow(RangeError);
+    expect(() => controller.renderAtHeroKeyframe(9000, 1080)).toThrow(RangeError);
 
+    controller.setPointerTilt(Number.NaN, 0);
+    controller.resize(Number.NaN, 500);
+    controller.dispose();
     controller.dispose();
     expect(h.renderer.setAnimationLoop).toHaveBeenLastCalledWith(null);
     expect(h.renderer.dispose).toHaveBeenCalledTimes(1);

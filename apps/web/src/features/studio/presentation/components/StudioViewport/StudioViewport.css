@@ -7,7 +7,7 @@
   border-radius: 20px;
   overflow: hidden;
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
 }
 
@@ -18,6 +18,69 @@
   position: relative;
   cursor: grab;
   touch-action: none;
+}
+
+.vs-viewport--carousel .vs-viewport__canvas-host {
+  width: auto;
+  height: calc(100% - 32px);
+  max-width: calc(100% - 32px);
+  aspect-ratio: 4 / 5;
+  min-height: 0;
+  border-radius: 12px;
+  border: 1px solid var(--color-accent);
+  overflow: hidden;
+}
+
+.vs-viewport__toolbar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+.vs-viewport__tool-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  background-color: rgba(17, 17, 20, 0.88);
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vs-viewport__tool-btn--active {
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.vs-viewport__tool-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vs-viewport__tool-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vs-viewport__tilt-note {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  z-index: 3;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background-color: rgba(17, 17, 20, 0.92);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 
 .vs-viewport__overlay,
@@ -104,13 +167,23 @@
 @media (max-width: 767px) {
   .vs-viewport {
     position: sticky;
-    top: 64px;
+    top: 56px;
     z-index: 5;
     flex: 0 0 auto;
     height: 45vh;
-    min-height: 240px;
     max-height: 45vh;
+    min-height: min(200px, 45vh);
     border-radius: 12px;
+  }
+
+  .vs-viewport__hud {
+    left: 10px;
+    bottom: 10px;
+  }
+
+  .vs-viewport__toolbar {
+    top: 8px;
+    right: 8px;
   }
 }
 

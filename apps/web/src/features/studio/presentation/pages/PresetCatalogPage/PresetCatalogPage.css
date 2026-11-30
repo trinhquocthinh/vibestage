@@ -1,0 +1,210 @@
+.vs-catalog-page {
+  min-height: 100vh;
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  display: flex;
+  flex-direction: column;
+}
+
+.vs-catalog-main {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px 56px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.vs-catalog-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 720px;
+}
+
+.vs-catalog-hero__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+
+.vs-catalog-hero__subtitle {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.vs-catalog-hero__actions {
+  margin-top: 4px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vs-catalog-btn-primary,
+.vs-catalog-btn-secondary {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vs-catalog-btn-primary {
+  border: none;
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.vs-catalog-btn-secondary {
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface-2);
+  color: var(--color-text-primary);
+}
+
+.vs-catalog-btn-primary:focus-visible,
+.vs-catalog-btn-secondary:focus-visible,
+.vs-catalog-chip:focus-visible,
+.vs-catalog-header__link:focus-visible,
+.vs-catalog-header__brand:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vs-catalog-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.vs-catalog-chips,
+.vs-catalog-filters__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vs-catalog-chip {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface-1);
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vs-catalog-chip--active {
+  border-color: var(--color-accent);
+  background-color: var(--color-surface-2);
+  color: var(--color-text-primary);
+}
+
+.vs-catalog-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.vs-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.vs-catalog-empty,
+.vs-catalog-error {
+  padding: 32px 24px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.vs-catalog-empty {
+  border: 1px dashed var(--color-border-strong);
+  background-color: var(--color-surface-1);
+}
+
+.vs-catalog-error {
+  border: 1px solid var(--color-danger-text);
+  background-color: var(--color-danger-bg);
+}
+
+.vs-catalog-empty__title,
+.vs-catalog-error__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.vs-catalog-empty__text {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.vs-catalog-error__code {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-danger-text);
+}
+
+.vs-skeleton-block,
+.vs-skeleton-line {
+  background-color: var(--color-surface-2);
+}
+
+.vs-skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+}
+
+.vs-skeleton-line--short {
+  width: 45%;
+}
+
+.vs-skeleton-line--btn {
+  height: 44px;
+  margin-top: 8px;
+}
+
+@media (max-width: 1023px) {
+  .vs-catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .vs-catalog-main {
+    padding: 20px 16px 40px;
+  }
+
+  .vs-catalog-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

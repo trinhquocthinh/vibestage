@@ -3,6 +3,7 @@ import type { HeroKeyframeRenderer } from '../types/sceneEngineTypes.js';
 export const DEFAULT_POSTER_WIDTH = 1080;
 export const DEFAULT_POSTER_HEIGHT = 1350;
 export const DEFAULT_POSTER_QUALITY = 0.9;
+export const MAX_EXPORT_DIMENSION = 8192;
 
 export interface RenderHeroPosterOptions {
   readonly width?: number;
@@ -21,8 +22,17 @@ export async function renderHeroPoster(
   const quality = options?.quality ?? DEFAULT_POSTER_QUALITY;
   const mimeType = options?.mimeType ?? 'image/webp';
 
-  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    throw new RangeError('Kích thước ảnh bìa ScenePoster phải lớn hơn 0.');
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    width > MAX_EXPORT_DIMENSION ||
+    height > MAX_EXPORT_DIMENSION
+  ) {
+    throw new RangeError(
+      `Kích thước ảnh bìa ScenePoster phải nằm trong khoảng (0, ${MAX_EXPORT_DIMENSION}].`,
+    );
   }
   if (!Number.isFinite(quality) || quality <= 0 || quality > 1) {
     throw new RangeError('Chất lượng nén ảnh phải nằm trong khoảng (0, 1].');

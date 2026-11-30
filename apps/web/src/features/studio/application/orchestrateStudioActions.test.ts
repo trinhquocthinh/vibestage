@@ -3,11 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   loadInitialStudioCatalog,
   publishStudioSceneFlow,
+  selectStudioPreset,
   toPublishedSnapshot,
   validateAndSyncParameterEdit,
 } from './orchestrateStudioActions.js';
 import { StudioApiError, type StudioApiPort } from './ports/studioApiPort.js';
 import type { MountedStudioScene } from './ports/studioScenePort.js';
+
+const strParam = (key: string, label: string, defaultValue: string, maxLength: number) =>
+  ({ type: 'string', key, label, defaultValue, maxLength }) as const;
 
 const PRESET: ScenePresetSummaryDto = {
   id: 'preset_3d_tilt',
@@ -24,14 +28,8 @@ const PRESET: ScenePresetSummaryDto = {
       key: 'copy',
       label: 'Copy',
       parameters: [
-        {
-          type: 'string',
-          key: 'headline',
-          label: 'Headline',
-          defaultValue: 'Design Engineer',
-          maxLength: 56,
-        },
-        { type: 'string', key: 'roleTag', label: 'Badge', defaultValue: 'OPEN', maxLength: 32 },
+        strParam('headline', 'Headline', 'Design Engineer', 56),
+        strParam('roleTag', 'Badge', 'OPEN', 32),
       ],
     },
     {
@@ -114,29 +112,25 @@ const publishInput = (overrides = {}) => ({
 
 describe('orchestrateStudioActions', () => {
   it('loadInitialStudioCatalog nạp preset mặc định, xử lý rỗng và lỗi API', async () => {
+    const failPresets = (err: unknown) =>
+      loadInitialStudioCatalog(mockApi({ listPresets: vi.fn(async () => Promise.reject(err)) }));
+
     const ok = await loadInitialStudioCatalog(mockApi());
-    expect(ok.status).toBe('ready');
-    expect(ok.validParameters).toEqual(PARAMS);
+    expect([ok.status, ok.validParameters]).toEqual(['ready', PARAMS]);
 
     const empty = await loadInitialStudioCatalog(mockApi({ listPresets: vi.fn(async () => []) }));
     expect(empty.status).toBe('empty');
 
-    const apiErr = await loadInitialStudioCatalog(
-      mockApi({
-        listPresets: vi.fn(async () => Promise.reject(new StudioApiError('ERR_INTERNAL', 'DB down', 500))),
-      }),
-    );
-    expect(apiErr.status).toBe('error');
-    expect(apiErr.loadError).toContain('ERR_INTERNAL');
+    const apiErr = await failPresets(new StudioApiError('ERR_INTERNAL', 'DB down', 500));
+    expect([apiErr.status, apiErr.loadError]).toEqual(['error', 'ERR_INTERNAL: DB down']);
 
-    const netErr = await loadInitialStudioCatalog(
-      mockApi({ listPresets: vi.fn(async () => Promise.reject(new Error('Network down'))) }),
-    );
-    expect(netErr.loadError).toBe('Network down');
+    const netErr = await failPresets(new Error('Network down'));
+    expect(netErr.loadError).toBe('ERR_INTERNAL: Network down');
 
-    const unknownErr = await loadInitialStudioCatalog(
-      mockApi({ listPresets: vi.fn(async () => Promise.reject('raw-failure')) }),
-    );
+    const prefixedErr = await failPresets(new Error('ERR_RATE_LIMITED: Slow down'));
+    expect(prefixedErr.loadError).toBe('ERR_RATE_LIMITED: Slow down');
+
+    const unknownErr = await failPresets('raw-failure');
     expect(unknownErr.loadError).toBe('Unable to load scene presets.');
   });
 
@@ -155,15 +149,16 @@ describe('orchestrateStudioActions', () => {
       '#ZZZ',
       scene,
     );
-    expect(badHex.ok).toBe(false);
-    expect(badHex.validParameters.accentColor).toBe('#FF5500');
-    expect(badHex.draftInputs.accentColor).toBe('#ZZZ');
+    expect([badHex.ok, badHex.validParameters.accentColor, badHex.draftInputs.accentColor]).toEqual([
+      false,
+      '#FF5500',
+      '#ZZZ',
+    ]);
     expect(badHex.fieldErrors.accentColor).toBeDefined();
     expect(scene.updateParams).not.toHaveBeenCalled();
 
     const tooLong = validateAndSyncParameterEdit(PRESET, PARAMS, PARAMS, 'headline', 'X'.repeat(60), scene);
-    expect(tooLong.ok).toBe(false);
-    expect(tooLong.validParameters.headline).toBe('Design Engineer');
+    expect([tooLong.ok, tooLong.validParameters.headline]).toEqual([false, 'Design Engineer']);
     expect(tooLong.fieldErrors.headline).toBeDefined();
   });
 
@@ -210,5 +205,33 @@ describe('orchestrateStudioActions', () => {
     const failed = await publishStudioSceneFlow(publishInput(), failApi, scene);
     expect(failed.ok).toBe(false);
     if (!failed.ok) expect(failed.errorMessage).toContain('ERR_POSTER_REQUIRED');
+  });
+
+  it('selectStudioPreset đổi mẫu hợp lệ, đặt lại tham số mặc định và giữ nguyên state nếu không khớp', async () => {
+    const win95: ScenePresetSummaryDto = {
+      ...PRESET,
+      id: 'preset_win95_card',
+      slug: 'win95-nostalgia-card',
+      name: 'Win95 Nostalgia Card',
+      category: 'retro-ui',
+      parameterGroups: [
+        {
+          key: 'window',
+          label: 'Window Copy',
+          parameters: [strParam('windowTitle', 'Window Title', 'VIBESTAGE_95.EXE', 32)],
+        },
+      ],
+    };
+    const loaded = await loadInitialStudioCatalog(
+      mockApi({ listPresets: vi.fn(async () => [PRESET, win95]) }),
+    );
+    const switched = selectStudioPreset(loaded, 'preset_win95_card');
+    expect([switched.activePreset?.id, switched.title]).toEqual([
+      'preset_win95_card',
+      'Win95 Nostalgia Card',
+    ]);
+    expect(switched.validParameters).toEqual({ windowTitle: 'VIBESTAGE_95.EXE' });
+    expect(selectStudioPreset(switched, 'preset_win95_card')).toBe(switched);
+    expect(selectStudioPreset(switched, 'preset_missing')).toBe(switched);
   });
 });

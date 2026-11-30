@@ -1,0 +1,239 @@
+.vs-export-dialog {
+  width: min(860px, calc(100vw - 24px));
+  max-width: 860px;
+  max-height: min(90dvh, 840px);
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 20px;
+  background-color: var(--color-surface-1);
+  color: var(--color-text-primary);
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.vs-export-dialog::backdrop {
+  background-color: rgba(9, 9, 11, 0.74);
+  backdrop-filter: blur(6px);
+}
+
+.vs-export-modal__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(90dvh, 840px);
+}
+
+.vs-export-header {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vs-export-header__left,
+.vs-export-header__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vs-export-header__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.vs-export-header__preset {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface-2);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.vs-export-quota-pill {
+  padding: 6px 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface-2);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vs-export-close-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface-2);
+  color: var(--color-text-primary);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.vs-export-tabs {
+  padding: 0 20px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  gap: 12px;
+}
+
+.vs-export-tab {
+  min-height: 44px;
+  padding: 0 6px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.vs-export-tab--active {
+  color: var(--color-text-primary);
+  border-bottom-color: var(--color-accent);
+  font-weight: 600;
+}
+
+.vs-export-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vs-export-close-btn:focus-visible,
+.vs-export-tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.vs-export-coming-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface-2);
+  color: var(--color-warning-text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.vs-export-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.vs-export-social-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+}
+
+.vs-export-col-left {
+  padding: 20px;
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vs-export-col-right {
+  padding: 20px;
+  background-color: var(--color-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vs-export-webcode {
+  padding: 36px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 520px;
+}
+
+.vs-export-webcode__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.vs-export-webcode__desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.vs-export-footer {
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-surface-1);
+}
+
+.vs-export-progress-track {
+  width: 100%;
+  height: 2px;
+  background-color: var(--color-surface-2);
+  overflow: hidden;
+}
+
+.vs-export-progress-fill {
+  height: 100%;
+  background-color: var(--color-accent);
+  transition: width 150ms ease-out;
+}
+
+.vs-export-footer__row {
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vs-export-progress-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.vs-export-footer__actions {
+  display: flex;
+  gap: 10px;
+}
+
+@media (max-width: 767px) {
+  .vs-export-social-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vs-export-col-left {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-export-progress-fill {
+    transition: none;
+  }
+}

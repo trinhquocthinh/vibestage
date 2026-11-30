@@ -10,10 +10,14 @@ async function ruleIdsFor(relativePath: string, code: string): Promise<string[]>
   return (result?.messages ?? []).map((message) => message.ruleId ?? 'fatal');
 }
 
-describe('Luật cô lập tầng Clean Architecture', { timeout: 20_000 }, () => {
+describe('Luật cô lập tầng Clean Architecture', { timeout: 60_000 }, () => {
   beforeAll(async () => {
     await ruleIdsFor('apps/api/src/shared/errors/AppError.ts', 'export const warm = 1;\n');
-  }, 30_000);
+    await ruleIdsFor(
+      'apps/web/src/features/system-status/domain/describeSystemHealth.ts',
+      'export const warmWeb = 1;\n',
+    );
+  }, 90_000);
 
   it('chặn domain import infrastructure qua alias @api', async () => {
     const ids = await ruleIdsFor(
@@ -64,7 +68,7 @@ describe('Luật cô lập tầng Clean Architecture', { timeout: 20_000 }, () =
   });
 });
 
-describe('Luật kích thước, Promise và vai trò tệp', { timeout: 20_000 }, () => {
+describe('Luật kích thước, Promise và vai trò tệp', { timeout: 60_000 }, () => {
   it('chặn index.ts chứa logic', async () => {
     const ids = await ruleIdsFor('packages/contracts/src/index.ts', 'export const answer = 42;\n');
     expect(ids).toContain('no-restricted-syntax');

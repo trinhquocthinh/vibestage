@@ -19,13 +19,9 @@ describe('Scene Presets Catalog & Dev Seed Session Integration (E1-S1-T2)', () =
       .bind('preset_3d_tilt')
       .first<{ parameter_schema_json: string; hero_keyframe_json: string }>();
 
-    // Seed 8 active (5 free gồm preset_3d_tilt, 3 pro), 2 deprecated, 1 active license_verified = 0.
+    // Migration đã nạp sẵn 5 mẫu thật (4 free, 1 pro); bổ sung 3 mẫu phụ (1 free, 2 pro) + 2 deprecated + 1 unverified.
     const rows = [
-      ['preset_free_2', 'free', 'active', 1],
-      ['preset_free_3', 'free', 'active', 1],
-      ['preset_free_4', 'free', 'active', 1],
       ['preset_free_5', 'free', 'active', 1],
-      ['preset_pro_1', 'pro', 'active', 1],
       ['preset_pro_2', 'pro', 'active', 1],
       ['preset_pro_3', 'pro', 'active', 1],
       ['preset_dep_1', 'free', 'deprecated', 1],

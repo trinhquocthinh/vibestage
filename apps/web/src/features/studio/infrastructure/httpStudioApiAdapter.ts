@@ -1,10 +1,17 @@
 import {
+  AuthorizeSocialExportResponseSchema,
+  CommitSocialExportResponseSchema,
   ErrorEnvelopeSchema,
   SceneDtoSchema,
+  type AuthorizeSocialExportBodyDto,
+  type AuthorizeSocialExportResponseDto,
+  type CommitSocialExportBodyDto,
+  type CommitSocialExportResponseDto,
   type SceneDto,
   type ScenePresetSummaryDto,
 } from '@vibestage/contracts';
 import { createApiClient } from '@web/shared/api/createApiClient.js';
+import type { SocialExportApiPort } from '../application/ports/socialExportPorts.js';
 import {
   StudioApiError,
   type CreateDraftSceneInput,
@@ -89,7 +96,33 @@ async function patchSceneWithPoster(baseUrl: string, input: PublishSceneWithPost
   return parsedScene.data;
 }
 
-export function createHttpStudioApiAdapter(baseUrl = ''): StudioApiPort {
+async function postValidatedJson<TResponse>(
+  baseUrl: string,
+  path: string,
+  body: unknown,
+  parse: (
+    payload: unknown,
+  ) => { readonly success: true; readonly data: TResponse } | { readonly success: false },
+  fallbackError: string,
+): Promise<TResponse> {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const payload = await readJsonSafe(response);
+  if (!response.ok) {
+    throw parseApiError(payload, fallbackError, response.status);
+  }
+  const parsed = parse(payload);
+  if (!parsed.success) {
+    throw new StudioApiError('ERR_INTERNAL', 'Malformed API response payload.', response.status);
+  }
+  return parsed.data;
+}
+
+export function createHttpStudioApiAdapter(baseUrl = ''): StudioApiPort & SocialExportApiPort {
   const client = createApiClient(baseUrl);
 
   return {
@@ -114,5 +147,23 @@ export function createHttpStudioApiAdapter(baseUrl = ''): StudioApiPort {
     },
 
     publishSceneWithPoster: (input: PublishSceneWithPosterInput) => patchSceneWithPoster(baseUrl, input),
+
+    authorizeSocialExport: (input: AuthorizeSocialExportBodyDto): Promise<AuthorizeSocialExportResponseDto> =>
+      postValidatedJson(
+        baseUrl,
+        '/api/v1/social-exports/authorize',
+        input,
+        (payload) => AuthorizeSocialExportResponseSchema.safeParse(payload),
+        'Failed to authorize social export.',
+      ),
+
+    commitSocialExport: (input: CommitSocialExportBodyDto): Promise<CommitSocialExportResponseDto> =>
+      postValidatedJson(
+        baseUrl,
+        '/api/v1/social-exports/commit',
+        input,
+        (payload) => CommitSocialExportResponseSchema.safeParse(payload),
+        'Failed to commit social export quota.',
+      ),
   };
 }

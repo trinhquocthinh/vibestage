@@ -1,0 +1,125 @@
+.vs-export-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vs-export-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vs-export-label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
+}
+
+.vs-export-mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.vs-export-pro-notice,
+.vs-export-alert,
+.vs-export-success {
+  padding: 12px 14px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.vs-export-pro-notice {
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface-2);
+  color: var(--color-text-primary);
+}
+
+.vs-export-pro-notice__text,
+.vs-export-alert__hint {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.vs-export-alert {
+  border: 1px solid var(--color-danger-text);
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+.vs-export-alert__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.vs-export-alert__code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.vs-export-success {
+  margin: 0;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  background-color: var(--color-surface-2);
+  color: var(--color-success-text);
+}
+
+.vs-export-btn-primary,
+.vs-export-btn-secondary,
+.vs-export-btn-pro,
+.vs-slide-add-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vs-export-btn-primary {
+  border: none;
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.vs-export-btn-secondary,
+.vs-export-btn-pro {
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface-2);
+  color: var(--color-text-primary);
+}
+
+.vs-export-btn-pro {
+  align-self: flex-start;
+  color: var(--color-warning-text);
+}
+
+.vs-export-btn-primary:disabled,
+.vs-export-btn-secondary:disabled,
+.vs-export-btn-pro:disabled,
+.vs-slide-add-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vs-export-btn-primary:focus-visible,
+.vs-export-btn-secondary:focus-visible,
+.vs-export-btn-pro:focus-visible,
+.vs-slide-add-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

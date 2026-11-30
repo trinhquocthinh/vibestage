@@ -4,11 +4,11 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, isPreview }) => ({
   plugins: [
     tailwindcss(),
     react(),
-    ...(command === 'serve'
+    ...(command === 'serve' && !isPreview
       ? [
           cloudflare({
             configPath: '../api/wrangler.jsonc',
