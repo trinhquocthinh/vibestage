@@ -7,6 +7,7 @@ import type { OptionalActor } from '@api/shared/auth/resolveOptionalActor.js';
 import { AppError } from '@api/shared/errors/AppError.js';
 import { sha256Hex, verifySignedToken } from '@api/shared/utils/crypto/hmacSign.js';
 import { formatSocialExportActorKey } from '../domain/computeGuestQuotaKey.js';
+import { extractVerifiedGuestActorKey } from '../domain/resolveGuestActorKeys.js';
 import {
   EXPORT_TOKEN_DOMAIN_TAG,
   parseExportTokenPayload,
@@ -16,6 +17,7 @@ import type { SocialExportQuotaRepositoryPort } from './ports/socialExportQuotaR
 
 export interface CommitSocialExportInput {
   readonly actor: OptionalActor;
+  readonly cookieHeader?: string | undefined;
   readonly quotaSecret: string;
   readonly body: CommitSocialExportBodyDto;
 }
@@ -25,25 +27,57 @@ export interface CommitSocialExportDeps {
   readonly now?: () => Date;
 }
 
-function assertMemberTokenOwnership(actor: OptionalActor, payload: SocialExportTokenPayload): void {
-  if (!payload.actorKey.startsWith('u:')) {
+async function assertTokenOwnership(
+  input: CommitSocialExportInput,
+  payload: SocialExportTokenPayload,
+): Promise<void> {
+  if (payload.actorKey.startsWith('u:')) {
+    if (input.actor.kind !== 'member') {
+      throw new AppError(
+        ERROR_CODE.ERR_UNAUTHORIZED,
+        401,
+        'Authentication is required to commit this export token.',
+      );
+    }
+    const callerKey = formatSocialExportActorKey({ kind: 'member', userId: input.actor.userId });
+    if (payload.actorKey !== callerKey) {
+      throw new AppError(
+        ERROR_CODE.ERR_FORBIDDEN_NOT_OWNER,
+        403,
+        'You do not have permission to commit this export token.',
+      );
+    }
     return;
   }
-  if (actor.kind !== 'member') {
-    throw new AppError(
-      ERROR_CODE.ERR_UNAUTHORIZED,
-      401,
-      'Authentication is required to commit this export token.',
+
+  if (payload.actorKey.startsWith('g:')) {
+    const cookieActorKey = await extractVerifiedGuestActorKey(input.cookieHeader, input.quotaSecret);
+    if (cookieActorKey && cookieActorKey !== payload.actorKey) {
+      throw new AppError(
+        ERROR_CODE.ERR_FORBIDDEN_NOT_OWNER,
+        403,
+        'You do not have permission to commit this export token.',
+      );
+    }
+    return;
+  }
+
+  throw new AppError(ERROR_CODE.ERR_BAD_REQUEST, 400, 'Invalid or expired export token.');
+}
+
+function computeRemainingDailyQuota(
+  payload: SocialExportTokenPayload,
+  quotaPolicy: { readonly maxDailySocialExports: number; readonly maxDailyExportsPerNetwork: number },
+  result: { readonly exportCount: number; readonly networkExportCount?: number },
+): number {
+  const actorRemaining = Math.max(0, quotaPolicy.maxDailySocialExports - result.exportCount);
+  if (payload.networkKey && result.networkExportCount !== undefined) {
+    return Math.min(
+      actorRemaining,
+      Math.max(0, quotaPolicy.maxDailyExportsPerNetwork - result.networkExportCount),
     );
   }
-  const callerKey = formatSocialExportActorKey({ kind: 'member', userId: actor.userId });
-  if (payload.actorKey !== callerKey) {
-    throw new AppError(
-      ERROR_CODE.ERR_FORBIDDEN_NOT_OWNER,
-      403,
-      'You do not have permission to commit this export token.',
-    );
-  }
+  return actorRemaining;
 }
 
 // Use case xác minh exportToken HMAC và chốt trừ đúng 1 lượt nguyên tử (idempotent theo last_export_token_hash).
@@ -57,16 +91,12 @@ export async function commitSocialExport(
     EXPORT_TOKEN_DOMAIN_TAG,
     input.body.exportToken,
   );
-  if (!verifiedJson) {
-    throw new AppError(ERROR_CODE.ERR_BAD_REQUEST, 400, 'Invalid or expired export token.');
-  }
-
-  const payload = parseExportTokenPayload(verifiedJson);
+  const payload = verifiedJson ? parseExportTokenPayload(verifiedJson) : null;
   if (!payload || now.getTime() > payload.exp) {
     throw new AppError(ERROR_CODE.ERR_BAD_REQUEST, 400, 'Invalid or expired export token.');
   }
 
-  assertMemberTokenOwnership(input.actor, payload);
+  await assertTokenOwnership(input, payload);
 
   const quotaPolicy = await deps.quotaRepository.findQuotaPolicyByPlan(payload.plan);
   if (!quotaPolicy) {
@@ -80,6 +110,8 @@ export async function commitSocialExport(
     tokenHash,
     maxDailySocialExports: quotaPolicy.maxDailySocialExports,
     updatedAt: now.toISOString(),
+    networkKey: payload.networkKey,
+    maxDailyExportsPerNetwork: payload.networkKey ? quotaPolicy.maxDailyExportsPerNetwork : undefined,
   });
 
   if (result.status === 'quota_exceeded') {
@@ -93,6 +125,6 @@ export async function commitSocialExport(
   return {
     committed: true,
     idempotentReplay: result.status === 'idempotent_replay',
-    remainingDailyQuota: Math.max(0, quotaPolicy.maxDailySocialExports - result.exportCount),
+    remainingDailyQuota: computeRemainingDailyQuota(payload, quotaPolicy, result),
   };
 }

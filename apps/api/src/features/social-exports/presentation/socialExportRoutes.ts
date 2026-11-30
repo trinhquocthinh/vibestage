@@ -64,19 +64,29 @@ const commitSocialExportRoute = createRoute({
   },
 });
 
+async function resolveRequestContext(c: {
+  req: { header: (name: string) => string | undefined };
+  env: ApiBindings['Bindings'];
+}) {
+  const cookieHeader = c.req.header('cookie');
+  const actor = await resolveOptionalActor(c.env.DB, cookieHeader);
+  const quotaSecret = resolveQuotaSecret(c.env);
+  return { cookieHeader, actor, quotaSecret };
+}
+
 // Đăng ký cặp endpoint OpenAPI cấp quyền và chốt hạn mức SocialExport (SPEC-005, BR-025, BR-026).
 export function registerSocialExportRoutes(app: OpenAPIHono<ApiBindings>): void {
   app.openapi(authorizeSocialExportRoute, async (c) => {
-    const actor = await resolveOptionalActor(c.env.DB, c.req.header('cookie'));
-    const quotaSecret = resolveQuotaSecret(c.env);
-    const body = c.req.valid('json');
+    const ctx = await resolveRequestContext(c);
     const result = await authorizeSocialExport(
       {
-        actor,
+        ...ctx,
         cfConnectingIp: c.req.header('cf-connecting-ip'),
         environment: c.env.ENVIRONMENT,
-        quotaSecret,
-        body,
+        body: c.req.valid('json'),
+        onSetGuestCookie: (header) => {
+          c.header('Set-Cookie', header, { append: true });
+        },
       },
       {
         presetRepository: createDrizzleScenePresetRepository(c.env.DB),
@@ -87,11 +97,9 @@ export function registerSocialExportRoutes(app: OpenAPIHono<ApiBindings>): void 
   });
 
   app.openapi(commitSocialExportRoute, async (c) => {
-    const actor = await resolveOptionalActor(c.env.DB, c.req.header('cookie'));
-    const quotaSecret = resolveQuotaSecret(c.env);
-    const body = c.req.valid('json');
+    const ctx = await resolveRequestContext(c);
     const result = await commitSocialExport(
-      { actor, quotaSecret, body },
+      { ...ctx, body: c.req.valid('json') },
       { quotaRepository: createDrizzleSocialExportQuotaRepository(c.env.DB) },
     );
     return c.json(result, 200);

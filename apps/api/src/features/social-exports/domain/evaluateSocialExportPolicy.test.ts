@@ -70,32 +70,20 @@ describe('evaluateSocialExportPolicy (SPEC-005, TC-012..TC-016)', () => {
 
   it('TC-014: chặn guest và free dùng mẫu pro hoặc scale 2x/4x bằng 403 ERR_PRO_PLAN_REQUIRED', () => {
     for (const plan of ['guest', 'free'] as const) {
+      const base = {
+        plan,
+        aspectRatio: '1:1' as const,
+        requestedSlideCount: 1,
+        quotaPolicy: GUEST_QUOTA,
+        currentExportCount: 0,
+      };
       expectAppError(
-        () =>
-          evaluateSocialExportPolicy({
-            plan,
-            preset: PRO_PRESET,
-            aspectRatio: '1:1',
-            scale: '1x',
-            requestedSlideCount: 1,
-            quotaPolicy: GUEST_QUOTA,
-            currentExportCount: 0,
-          }),
+        () => evaluateSocialExportPolicy({ ...base, preset: PRO_PRESET, scale: '1x' }),
         403,
         ERROR_CODE.ERR_PRO_PLAN_REQUIRED,
       );
-
       expectAppError(
-        () =>
-          evaluateSocialExportPolicy({
-            plan,
-            preset: FREE_PRESET,
-            aspectRatio: '1:1',
-            scale: '2x',
-            requestedSlideCount: 1,
-            quotaPolicy: GUEST_QUOTA,
-            currentExportCount: 0,
-          }),
+        () => evaluateSocialExportPolicy({ ...base, preset: FREE_PRESET, scale: '2x' }),
         403,
         ERROR_CODE.ERR_PRO_PLAN_REQUIRED,
       );
@@ -216,5 +204,36 @@ describe('evaluateSocialExportPolicy (SPEC-005, TC-012..TC-016)', () => {
         ERROR_CODE.ERR_PRESET_NOT_FOUND,
       );
     }
+  });
+
+  it('TC-061: guest còn lượt cookie nhưng chạm trần mạng 30/30 bị chặn 429 và tính remaining theo min(cookie, network)', () => {
+    const guestWithNet = { ...GUEST_QUOTA, maxDailyExportsPerNetwork: 30 };
+    expectAppError(
+      () =>
+        evaluateSocialExportPolicy({
+          plan: 'guest',
+          preset: FREE_PRESET,
+          aspectRatio: '4:5',
+          scale: '1x',
+          requestedSlideCount: 1,
+          quotaPolicy: guestWithNet,
+          currentExportCount: 1,
+          currentNetworkExportCount: 30,
+        }),
+      429,
+      ERROR_CODE.ERR_DAILY_QUOTA_EXCEEDED,
+    );
+
+    const nearNetCap = evaluateSocialExportPolicy({
+      plan: 'guest',
+      preset: FREE_PRESET,
+      aspectRatio: '4:5',
+      scale: '1x',
+      requestedSlideCount: 1,
+      quotaPolicy: guestWithNet,
+      currentExportCount: 0,
+      currentNetworkExportCount: 29,
+    });
+    expect(nearNetCap.remainingDailyQuota).toBe(1);
   });
 });

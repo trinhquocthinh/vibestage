@@ -150,4 +150,47 @@ describe('commitSocialExport use case (E2-S3-T1)', () => {
     );
     expect(ownerCommit).toEqual({ committed: true, idempotentReplay: false, remainingDailyQuota: 19 });
   });
+
+  it('BR-056: truyền networkKey xuống repo, tính remaining theo min(cookie, network) và chặn 403 khi cookie guest khác chủ token', async () => {
+    const guestBToken = await createToken({
+      actorKey: 'g:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      networkKey: 'n:0123456789abcdef',
+    });
+    const guestACookieVal = await signSignedToken(
+      SECRET,
+      'vibestage:guest-quota:v1',
+      JSON.stringify({ v: 1, gid: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }),
+    );
+    const repo = makeRepo({ status: 'committed', exportCount: 1, networkExportCount: 29 });
+    const now = () => new Date('2026-11-30T10:02:00.000Z');
+
+    await expect(
+      commitSocialExport(
+        {
+          actor: { kind: 'guest', plan: 'guest', userId: null },
+          cookieHeader: `vs_guest_q=${guestACookieVal}`,
+          quotaSecret: SECRET,
+          body: { exportToken: guestBToken },
+        },
+        { quotaRepository: repo, now },
+      ),
+    ).rejects.toMatchObject({ httpStatus: 403, code: ERROR_CODE.ERR_FORBIDDEN_NOT_OWNER });
+
+    const ok = await commitSocialExport(
+      {
+        actor: { kind: 'guest', plan: 'guest', userId: null },
+        quotaSecret: SECRET,
+        body: { exportToken: guestBToken },
+      },
+      { quotaRepository: repo, now },
+    );
+    expect(ok).toEqual({ committed: true, idempotentReplay: false, remainingDailyQuota: 1 });
+    expect(repo.commitDailyExportAtomically).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorKey: 'g:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        networkKey: 'n:0123456789abcdef',
+        maxDailyExportsPerNetwork: 30,
+      }),
+    );
+  });
 });

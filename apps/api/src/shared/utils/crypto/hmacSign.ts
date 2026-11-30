@@ -27,6 +27,9 @@ function fromBase64Url(value: string): Uint8Array<ArrayBuffer> | null {
     for (let i = 0; i < binary.length; i += 1) {
       out[i] = binary.charCodeAt(i);
     }
+    if (toBase64Url(out) !== value) {
+      return null;
+    }
     return out;
   } catch {
     return null;

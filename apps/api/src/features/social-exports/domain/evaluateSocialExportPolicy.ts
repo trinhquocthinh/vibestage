@@ -15,6 +15,7 @@ interface SocialExportPresetSnapshot {
 interface SocialExportQuotaLimits {
   readonly maxDailySocialExports: number;
   readonly maxCarouselSlides: number;
+  readonly maxDailyExportsPerNetwork?: number | undefined;
 }
 
 export type CustomHandleValidationSnapshot =
@@ -31,6 +32,7 @@ export interface EvaluateSocialExportPolicyInput {
   readonly customHandleValidation?: CustomHandleValidationSnapshot | undefined;
   readonly quotaPolicy: SocialExportQuotaLimits;
   readonly currentExportCount: number;
+  readonly currentNetworkExportCount?: number | undefined;
 }
 
 export interface EvaluateSocialExportPolicyResult {
@@ -98,7 +100,36 @@ function resolveEffectiveSignature(
   return { mode: 'custom_handle', customHandle: customHandleValidation.handle };
 }
 
-// Đánh giá toàn bộ tập luật miền trước khi cấp quyền xuất SocialExport (SPEC-005, BR-006, BR-009, BR-022..BR-026).
+function resolveRemainingDailyQuota(input: EvaluateSocialExportPolicyInput): number {
+  if (input.currentExportCount >= input.quotaPolicy.maxDailySocialExports) {
+    throw new AppError(
+      ERROR_CODE.ERR_DAILY_QUOTA_EXCEEDED,
+      429,
+      'Daily social export quota has been reached. Quota resets at 00:00 UTC.',
+    );
+  }
+  const actorRemaining = input.quotaPolicy.maxDailySocialExports - input.currentExportCount;
+  if (
+    input.plan === 'guest' &&
+    input.currentNetworkExportCount !== undefined &&
+    input.quotaPolicy.maxDailyExportsPerNetwork !== undefined
+  ) {
+    if (input.currentNetworkExportCount >= input.quotaPolicy.maxDailyExportsPerNetwork) {
+      throw new AppError(
+        ERROR_CODE.ERR_DAILY_QUOTA_EXCEEDED,
+        429,
+        'Daily social export quota has been reached. Quota resets at 00:00 UTC.',
+      );
+    }
+    return Math.min(
+      actorRemaining,
+      input.quotaPolicy.maxDailyExportsPerNetwork - input.currentNetworkExportCount,
+    );
+  }
+  return actorRemaining;
+}
+
+// Đánh giá toàn bộ tập luật miền trước khi cấp quyền xuất SocialExport (SPEC-005, BR-006, BR-009, BR-022..BR-026, BR-056).
 export function evaluateSocialExportPolicy(
   input: EvaluateSocialExportPolicyInput,
 ): EvaluateSocialExportPolicyResult {
@@ -121,14 +152,7 @@ export function evaluateSocialExportPolicy(
     input.signatureMode,
     input.customHandleValidation,
   );
-
-  if (input.currentExportCount >= input.quotaPolicy.maxDailySocialExports) {
-    throw new AppError(
-      ERROR_CODE.ERR_DAILY_QUOTA_EXCEEDED,
-      429,
-      'Daily social export quota has been reached. Quota resets at 00:00 UTC.',
-    );
-  }
+  const remainingDailyQuota = resolveRemainingDailyQuota(input);
 
   const base = BASE_RESOLUTION_PX[input.aspectRatio];
   const factor = SCALE_FACTOR[input.scale];
@@ -136,6 +160,6 @@ export function evaluateSocialExportPolicy(
     slideCount,
     effectiveSignature,
     resolutionPx: { width: base.width * factor, height: base.height * factor },
-    remainingDailyQuota: input.quotaPolicy.maxDailySocialExports - input.currentExportCount,
+    remainingDailyQuota,
   };
 }

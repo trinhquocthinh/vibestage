@@ -47,6 +47,21 @@ describe('Tiện ích mật mã Web Crypto HMAC & Signed Token (E2-S3-T1)', () =
     expect(await verifySignedToken(SECRET, DOMAIN, '.abc')).toBeNull();
   });
 
+  it('từ chối chữ ký Base64Url không chuẩn ở bit đệm cuối dù atob thô giải ra 32 byte giống nhau', async () => {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const token = await signSignedToken(SECRET, DOMAIN, JSON.stringify({ v: 1, nonce: 'canonical-check' }));
+    const [payloadPart, sigPart] = token.split('.');
+    expect(sigPart).toHaveLength(43);
+
+    const lastChar = sigPart!.at(-1)!;
+    const lastIdx = alphabet.indexOf(lastChar);
+    const nonCanonicalChar = alphabet[lastIdx ^ 1]!;
+    const nonCanonicalToken = `${payloadPart}.${sigPart!.slice(0, -1)}${nonCanonicalChar}`;
+
+    expect(nonCanonicalToken).not.toBe(token);
+    expect(await verifySignedToken(SECRET, DOMAIN, nonCanonicalToken)).toBeNull();
+  });
+
   it('resolveQuotaSecret dùng secret hợp lệ, cho phép fallback ở local và ném 500 ở sit/production khi thiếu', () => {
     expect(resolveQuotaSecret({ ENVIRONMENT: 'production', SERVER_QUOTA_SALT: `  ${SECRET}  ` })).toBe(
       SECRET,

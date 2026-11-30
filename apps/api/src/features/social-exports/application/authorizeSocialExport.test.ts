@@ -59,8 +59,17 @@ const POLICIES: Record<SubscriptionPlan, QuotaPolicyRecord> = {
   pro: { plan: 'pro', maxDailySocialExports: 500, maxCarouselSlides: 10, maxDailyExportsPerNetwork: 100 },
 };
 
-function createDeps(currentCount = 0, presets: readonly ScenePresetRecord[] = [FREE_PRESET, PRO_PRESET]) {
-  const getDailyExportCount = vi.fn(async () => currentCount);
+function createDeps(
+  counts: number | Record<string, number> = 0,
+  presets: readonly ScenePresetRecord[] = [FREE_PRESET, PRO_PRESET],
+) {
+  const getDailyExportCount = vi.fn(async (actorKey: string) => {
+    if (typeof counts === 'number') {
+      return counts;
+    }
+    const prefix = actorKey.slice(0, 2);
+    return counts[actorKey] ?? counts[prefix] ?? 0;
+  });
   const presetRepository: ScenePresetRepositoryPort = {
     listAllPresets: async () => presets,
     findPresetById: async (id) => presets.find((p) => p.id === id) ?? null,
@@ -73,10 +82,11 @@ function createDeps(currentCount = 0, presets: readonly ScenePresetRecord[] = [F
   return { presetRepository, quotaRepository, getDailyExportCount };
 }
 
-describe('authorizeSocialExport use case (E2-S3-T1)', () => {
-  it('TC-012: cấp exportToken HMAC TTL 5 phút cho guest với actorKey ẩn danh không chứa IP thô', async () => {
-    const deps = createDeps(2);
+describe('authorizeSocialExport use case (E2-S3-T1, E2-S3-T5)', () => {
+  it('TC-012 & BR-056: cấp exportToken HMAC kèm networkKey và gọi onSetGuestCookie khi guest chưa có cookie', async () => {
+    const deps = createDeps({ 'g:': 2, 'n:': 10 });
     const fixedNow = new Date('2026-11-30T10:00:00.000Z');
+    const onSetGuestCookie = vi.fn();
 
     const result = await authorizeSocialExport(
       {
@@ -84,6 +94,7 @@ describe('authorizeSocialExport use case (E2-S3-T1)', () => {
         cfConnectingIp: '203.0.113.99',
         environment: 'production',
         quotaSecret: SECRET,
+        onSetGuestCookie,
         body: {
           presetId: 'preset_3d_tilt',
           aspectRatio: SOCIAL_ASPECT_RATIO.PORTRAIT,
@@ -99,20 +110,45 @@ describe('authorizeSocialExport use case (E2-S3-T1)', () => {
     expect(result.effectiveSignature).toEqual({ mode: 'platform_badge', customHandle: null });
     expect(result.resolutionPx).toEqual({ width: 1080, height: 1350 });
     expect(result.remainingDailyQuota).toBe(1);
+    expect(onSetGuestCookie).toHaveBeenCalledTimes(1);
+    expect(onSetGuestCookie.mock.calls[0]?.[0]).toContain('vs_guest_q=');
 
     const verified = await verifySignedToken(SECRET, EXPORT_TOKEN_DOMAIN_TAG, result.exportToken);
     expect(verified).not.toBeNull();
     const payload = JSON.parse(verified!) as {
       actorKey: string;
+      networkKey: string | null;
       utcDate: string;
       plan: string;
       nonce: string;
     };
-    expect(payload.actorKey.startsWith('g:')).toBe(true);
+    expect(payload.actorKey).toMatch(/^g:[0-9a-f]{32}$/u);
+    expect(payload.networkKey).toMatch(/^n:[0-9a-f]{64}$/u);
     expect(payload.actorKey).not.toContain('203.0.113.99');
+    expect(payload.networkKey).not.toContain('203.0.113.99');
     expect(payload.utcDate).toBe('2026-11-30');
     expect(payload.plan).toBe('guest');
     expect(payload.nonce).toBe('nonce-1');
+  });
+
+  it('TC-061: chặn 429 khi trần mạng đạt 30/30 và không gọi onSetGuestCookie khi policy bị từ chối', async () => {
+    const deps = createDeps({ 'g:': 0, 'n:': 30 });
+    const onSetGuestCookie = vi.fn();
+
+    await expect(
+      authorizeSocialExport(
+        {
+          actor: { kind: 'guest', plan: 'guest', userId: null },
+          cfConnectingIp: '203.0.113.77',
+          environment: 'production',
+          quotaSecret: SECRET,
+          onSetGuestCookie,
+          body: { presetId: 'preset_3d_tilt', slideCount: 1 },
+        },
+        deps,
+      ),
+    ).rejects.toMatchObject({ httpStatus: 429, code: ERROR_CODE.ERR_DAILY_QUOTA_EXCEEDED });
+    expect(onSetGuestCookie).not.toHaveBeenCalled();
   });
 
   it('TC-016: thành viên pro nhận chữ ký cá nhân hợp lệ và bị từ chối khi mạo danh VibeStage', async () => {

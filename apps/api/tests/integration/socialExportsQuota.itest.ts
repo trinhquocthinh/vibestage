@@ -19,13 +19,19 @@ function postJson(path: string, body: unknown, headers: Record<string, string> =
   });
 }
 
-function postApp(app: ReturnType<typeof createApiApp>, path: string, body: unknown, ip: string) {
+function postApp(
+  app: ReturnType<typeof createApiApp>,
+  path: string,
+  body: unknown,
+  ip: string,
+  cookie?: string,
+) {
+  const headers: Record<string, string> = { 'content-type': 'application/json', 'cf-connecting-ip': ip };
+  if (cookie) {
+    headers.cookie = cookie;
+  }
   return app.fetch(
-    new Request(`${ORIGIN}${path}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
-      body: JSON.stringify(body),
-    }),
+    new Request(`${ORIGIN}${path}`, { method: 'POST', headers, body: JSON.stringify(body) }),
     env,
   );
 }
@@ -50,7 +56,7 @@ describe('Social Exports Authorize/Commit & Guest UTC Quota Integration (E2-S3-T
 
   it('TC-012 & TC-013: guest dùng đủ 3/3 lượt, không lưu IP thô, idempotent retry và chống race tại 2/3', async () => {
     const guestIp = '203.0.113.42';
-    const headers = { 'cf-connecting-ip': guestIp };
+    const headers: Record<string, string> = { 'cf-connecting-ip': guestIp };
     const reqBody = {
       presetId: 'preset_3d_tilt',
       aspectRatio: '4:5',
@@ -62,6 +68,10 @@ describe('Social Exports Authorize/Commit & Guest UTC Quota Integration (E2-S3-T
     for (const remaining of [2, 1]) {
       const authRes = await postJson(AUTH_URL, reqBody, headers);
       expect(authRes.status).toBe(200);
+      const setCookie = authRes.headers.get('set-cookie');
+      if (!headers.cookie && setCookie) {
+        headers.cookie = setCookie.split(';')[0] ?? '';
+      }
       const auth = (await authRes.json()) as {
         exportToken: string;
         effectiveSignature: { mode: string; customHandle: string | null };
@@ -112,27 +122,24 @@ describe('Social Exports Authorize/Commit & Guest UTC Quota Integration (E2-S3-T
     }>();
     expect(rows.results.every((row) => !row.actor_key.includes(guestIp))).toBe(true);
     expect(rows.results.some((row) => row.actor_key.startsWith('g:') && row.export_count === 3)).toBe(true);
+    expect(rows.results.some((row) => row.actor_key.startsWith('n:') && row.export_count === 3)).toBe(true);
   });
 
   it('TC-014, TC-015, TC-016 & tài khoản suspended: phân quyền free/pro, Carousel 5 vs 12 trang, custom_handle', async () => {
     const freeUser = await seedSession('exp_free', 'free');
     const proUser = await seedSession('exp_pro', 'pro');
+    const authErr = (body: unknown, headers: Record<string, string>, status: number, code: string) =>
+      postJson(AUTH_URL, body, headers).then((res) => expectErr(res, status, code));
 
-    await expectErr(
-      await postJson(
-        AUTH_URL,
-        { presetId: 'preset_cube_showcase', aspectRatio: '1:1', slideCount: 1 },
-        { 'cf-connecting-ip': '198.51.100.7' },
-      ),
+    await authErr(
+      { presetId: 'preset_cube_showcase', aspectRatio: '1:1', slideCount: 1 },
+      { 'cf-connecting-ip': '198.51.100.7' },
       403,
       'ERR_PRO_PLAN_REQUIRED',
     );
-    await expectErr(
-      await postJson(
-        AUTH_URL,
-        { presetId: 'preset_3d_tilt', aspectRatio: '1:1', scale: '2x', slideCount: 1 },
-        { cookie: freeUser.cookie },
-      ),
+    await authErr(
+      { presetId: 'preset_3d_tilt', aspectRatio: '1:1', scale: '2x', slideCount: 1 },
+      { cookie: freeUser.cookie },
       403,
       'ERR_PRO_PLAN_REQUIRED',
     );
@@ -143,12 +150,8 @@ describe('Social Exports Authorize/Commit & Guest UTC Quota Integration (E2-S3-T
       { cookie: freeUser.cookie },
     );
     expect(carouselAuth.status).toBe(200);
-    const carouselToken = ((await carouselAuth.json()) as { exportToken: string }).exportToken;
-    const carouselCommit = await postJson(
-      COMMIT_URL,
-      { exportToken: carouselToken },
-      { cookie: freeUser.cookie },
-    );
+    const { exportToken } = (await carouselAuth.json()) as { exportToken: string };
+    const carouselCommit = await postJson(COMMIT_URL, { exportToken }, { cookie: freeUser.cookie });
     expect(carouselCommit.status).toBe(200);
     expect(await carouselCommit.json()).toEqual({
       committed: true,
@@ -156,27 +159,21 @@ describe('Social Exports Authorize/Commit & Guest UTC Quota Integration (E2-S3-T
       remainingDailyQuota: 19,
     });
 
-    await expectErr(
-      await postJson(
-        AUTH_URL,
-        { presetId: 'preset_3d_tilt', aspectRatio: '1:1', slideCount: 12 },
-        { cookie: freeUser.cookie },
-      ),
+    await authErr(
+      { presetId: 'preset_3d_tilt', aspectRatio: '1:1', slideCount: 12 },
+      { cookie: freeUser.cookie },
       422,
       'ERR_CAROUSEL_SLIDE_LIMIT',
     );
 
-    const proOk = await postJson(
-      AUTH_URL,
-      {
-        presetId: 'preset_cube_showcase',
-        aspectRatio: '1:1',
-        scale: '2x',
-        slideCount: 1,
-        signature: { mode: 'custom_handle', customHandle: '@minh.design' },
-      },
-      { cookie: proUser.cookie },
-    );
+    const proPayload = {
+      presetId: 'preset_cube_showcase',
+      aspectRatio: '1:1',
+      scale: '2x',
+      slideCount: 1,
+      signature: { mode: 'custom_handle', customHandle: '@minh.design' },
+    };
+    const proOk = await postJson(AUTH_URL, proPayload, { cookie: proUser.cookie });
     expect(proOk.status).toBe(200);
     const proData = (await proOk.json()) as {
       resolutionPx: { width: number; height: number };
@@ -185,18 +182,9 @@ describe('Social Exports Authorize/Commit & Guest UTC Quota Integration (E2-S3-T
     expect(proData.resolutionPx).toEqual({ width: 2160, height: 2160 });
     expect(proData.effectiveSignature).toEqual({ mode: 'custom_handle', customHandle: '@minh.design' });
 
-    await expectErr(
-      await postJson(
-        AUTH_URL,
-        {
-          presetId: 'preset_cube_showcase',
-          aspectRatio: '1:1',
-          scale: '2x',
-          slideCount: 1,
-          signature: { mode: 'custom_handle', customHandle: 'VibeStage Official' },
-        },
-        { cookie: proUser.cookie },
-      ),
+    await authErr(
+      { ...proPayload, signature: { mode: 'custom_handle', customHandle: 'VibeStage Official' } },
+      { cookie: proUser.cookie },
       422,
       'ERR_INVALID_SIGNATURE_HANDLE',
     );
@@ -205,8 +193,9 @@ describe('Social Exports Authorize/Commit & Guest UTC Quota Integration (E2-S3-T
     await env.DB.prepare("UPDATE users SET account_status = 'suspended' WHERE id = ?")
       .bind(lockedUser.userId)
       .run();
-    await expectErr(
-      await postJson(AUTH_URL, { presetId: 'preset_3d_tilt', slideCount: 1 }, { cookie: lockedUser.cookie }),
+    await authErr(
+      { presetId: 'preset_3d_tilt', slideCount: 1 },
+      { cookie: lockedUser.cookie },
       403,
       'ERR_ACCOUNT_SUSPENDED',
     );
@@ -216,26 +205,30 @@ describe('Social Exports Authorize/Commit & Guest UTC Quota Integration (E2-S3-T
     const app = createApiApp();
     const ip = '198.51.100.88';
     const body = { presetId: 'preset_3d_tilt', aspectRatio: '4:5', slideCount: 1 };
+    let guestCookie: string | undefined;
 
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date('2026-11-29T23:59:50.000Z'));
       for (let i = 0; i < 3; i += 1) {
-        const authRes = await postApp(app, AUTH_URL, body, ip);
+        const authRes = await postApp(app, AUTH_URL, body, ip, guestCookie);
         expect(authRes.status).toBe(200);
+        if (!guestCookie) {
+          guestCookie = (authRes.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+        }
         const { exportToken } = (await authRes.json()) as { exportToken: string };
-        expect((await postApp(app, COMMIT_URL, { exportToken }, ip)).status).toBe(200);
+        expect((await postApp(app, COMMIT_URL, { exportToken }, ip, guestCookie)).status).toBe(200);
       }
 
-      await expectErr(await postApp(app, AUTH_URL, body, ip), 429, 'ERR_DAILY_QUOTA_EXCEEDED');
+      await expectErr(await postApp(app, AUTH_URL, body, ip, guestCookie), 429, 'ERR_DAILY_QUOTA_EXCEEDED');
 
       vi.setSystemTime(new Date('2026-11-30T00:00:01.000Z'));
-      const nextAuth = await postApp(app, AUTH_URL, body, ip);
+      const nextAuth = await postApp(app, AUTH_URL, body, ip, guestCookie);
       expect(nextAuth.status).toBe(200);
       const next = (await nextAuth.json()) as { exportToken: string; remainingDailyQuota: number };
       expect(next.remainingDailyQuota).toBe(3);
 
-      const nextCommit = await postApp(app, COMMIT_URL, { exportToken: next.exportToken }, ip);
+      const nextCommit = await postApp(app, COMMIT_URL, { exportToken: next.exportToken }, ip, guestCookie);
       expect(nextCommit.status).toBe(200);
       expect(await nextCommit.json()).toEqual({
         committed: true,

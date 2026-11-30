@@ -14,17 +14,13 @@ import type {
 } from '@api/features/scenes/application/ports/scenePresetRepositoryPort.js';
 import type { OptionalActor } from '@api/shared/auth/resolveOptionalActor.js';
 import { AppError } from '@api/shared/errors/AppError.js';
-import { hmacSha256Hex, signSignedToken } from '@api/shared/utils/crypto/hmacSign.js';
-import {
-  computeGuestQuotaKeyInput,
-  formatSocialExportActorKey,
-  formatUtcQuotaDate,
-  normalizeClientIp,
-} from '../domain/computeGuestQuotaKey.js';
+import { signSignedToken } from '@api/shared/utils/crypto/hmacSign.js';
+import { formatSocialExportActorKey, formatUtcQuotaDate } from '../domain/computeGuestQuotaKey.js';
 import {
   evaluateSocialExportPolicy,
   type CustomHandleValidationSnapshot,
 } from '../domain/evaluateSocialExportPolicy.js';
+import { resolveGuestActorKeys } from '../domain/resolveGuestActorKeys.js';
 import {
   EXPORT_TOKEN_DOMAIN_TAG,
   EXPORT_TOKEN_TTL_MS,
@@ -34,10 +30,12 @@ import type { SocialExportQuotaRepositoryPort } from './ports/socialExportQuotaR
 
 export interface AuthorizeSocialExportInput {
   readonly actor: OptionalActor;
+  readonly cookieHeader?: string | undefined;
   readonly cfConnectingIp: string | undefined;
   readonly environment: string;
   readonly quotaSecret: string;
   readonly body: AuthorizeSocialExportBodyDto;
+  readonly onSetGuestCookie?: ((setCookieHeader: string) => void) | undefined;
 }
 
 export interface AuthorizeSocialExportDeps {
@@ -45,15 +43,35 @@ export interface AuthorizeSocialExportDeps {
   readonly quotaRepository: SocialExportQuotaRepositoryPort;
   readonly now?: () => Date;
   readonly generateNonce?: () => string;
+  readonly generateGuestId?: () => string;
 }
 
-async function resolveActorKey(input: AuthorizeSocialExportInput, utcDate: string): Promise<string> {
+interface ResolvedActorIdentity {
+  readonly actorKey: string;
+  readonly networkKey: string | null;
+  readonly setCookieHeader: string | null;
+}
+
+async function resolveActorIdentity(
+  input: AuthorizeSocialExportInput,
+  utcDate: string,
+  generateGuestId?: () => string,
+): Promise<ResolvedActorIdentity> {
   if (input.actor.kind === 'member') {
-    return formatSocialExportActorKey({ kind: 'member', userId: input.actor.userId });
+    return {
+      actorKey: formatSocialExportActorKey({ kind: 'member', userId: input.actor.userId }),
+      networkKey: null,
+      setCookieHeader: null,
+    };
   }
-  const ip = normalizeClientIp(input.cfConnectingIp, input.environment);
-  const guestHmacHex = await hmacSha256Hex(input.quotaSecret, computeGuestQuotaKeyInput(ip, utcDate));
-  return formatSocialExportActorKey({ kind: 'guest', guestHmacHex });
+  return resolveGuestActorKeys({
+    cookieHeader: input.cookieHeader,
+    cfConnectingIp: input.cfConnectingIp,
+    environment: input.environment,
+    quotaSecret: input.quotaSecret,
+    utcDate,
+    generateGuestId,
+  });
 }
 
 function validateOptionalBaseParameters(
@@ -84,6 +102,34 @@ function resolveCustomHandleSnapshot(
   return checked.ok ? { ok: true, handle: checked.handle } : { ok: false, reason: checked.reason };
 }
 
+async function issueSignedExportToken(
+  input: AuthorizeSocialExportInput,
+  deps: AuthorizeSocialExportDeps,
+  actorKey: string,
+  networkKey: string | null,
+  utcDate: string,
+  now: Date,
+): Promise<{ readonly exportToken: string; readonly expiresAt: string }> {
+  const iat = now.getTime();
+  const exp = iat + EXPORT_TOKEN_TTL_MS;
+  const payload: SocialExportTokenPayload = {
+    v: 1,
+    actorKey,
+    networkKey,
+    plan: input.actor.plan,
+    utcDate,
+    nonce: deps.generateNonce ? deps.generateNonce() : crypto.randomUUID(),
+    iat,
+    exp,
+  };
+  const exportToken = await signSignedToken(
+    input.quotaSecret,
+    EXPORT_TOKEN_DOMAIN_TAG,
+    JSON.stringify(payload),
+  );
+  return { exportToken, expiresAt: new Date(exp).toISOString() };
+}
+
 // Use case kiểm tra điều kiện xuất SocialExport và cấp exportToken ký HMAC TTL 5 phút (chưa trừ lượt).
 export async function authorizeSocialExport(
   input: AuthorizeSocialExportInput,
@@ -91,12 +137,17 @@ export async function authorizeSocialExport(
 ): Promise<AuthorizeSocialExportResponseDto> {
   const now = deps.now ? deps.now() : new Date();
   const utcDate = formatUtcQuotaDate(now);
-  const actorKey = await resolveActorKey(input, utcDate);
+  const { actorKey, networkKey, setCookieHeader } = await resolveActorIdentity(
+    input,
+    utcDate,
+    deps.generateGuestId,
+  );
 
-  const [preset, quotaPolicy, currentExportCount] = await Promise.all([
+  const [preset, quotaPolicy, currentExportCount, currentNetworkExportCount] = await Promise.all([
     deps.presetRepository.findPresetById(input.body.presetId),
     deps.quotaRepository.findQuotaPolicyByPlan(input.actor.plan),
     deps.quotaRepository.getDailyExportCount(actorKey, utcDate),
+    networkKey ? deps.quotaRepository.getDailyExportCount(networkKey, utcDate) : Promise.resolve(undefined),
   ]);
 
   if (!quotaPolicy) {
@@ -116,28 +167,25 @@ export async function authorizeSocialExport(
     customHandleValidation: resolveCustomHandleSnapshot(input.actor, input.body),
     quotaPolicy,
     currentExportCount,
+    currentNetworkExportCount,
   });
 
-  const iat = now.getTime();
-  const exp = iat + EXPORT_TOKEN_TTL_MS;
-  const payload: SocialExportTokenPayload = {
-    v: 1,
+  if (setCookieHeader && input.onSetGuestCookie) {
+    input.onSetGuestCookie(setCookieHeader);
+  }
+
+  const { exportToken, expiresAt } = await issueSignedExportToken(
+    input,
+    deps,
     actorKey,
-    plan: input.actor.plan,
+    networkKey,
     utcDate,
-    nonce: deps.generateNonce ? deps.generateNonce() : crypto.randomUUID(),
-    iat,
-    exp,
-  };
-  const exportToken = await signSignedToken(
-    input.quotaSecret,
-    EXPORT_TOKEN_DOMAIN_TAG,
-    JSON.stringify(payload),
+    now,
   );
 
   return {
     exportToken,
-    expiresAt: new Date(exp).toISOString(),
+    expiresAt,
     effectiveSignature: decision.effectiveSignature,
     resolutionPx: decision.resolutionPx,
     remainingDailyQuota: decision.remainingDailyQuota,
