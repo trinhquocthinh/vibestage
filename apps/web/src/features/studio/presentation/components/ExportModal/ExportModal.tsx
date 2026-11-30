@@ -1,3 +1,5 @@
+import { PRODUCT_EVENT_NAME } from '@vibestage/contracts';
+import { trackEvent } from '@web/shared/analytics/trackEvent.js';
 import { useEffect, useRef, type RefObject } from 'react';
 import type { PresetCatalogItem, StudioParamValue } from '../../../application/orchestrateStudioActions.js';
 import type {
@@ -39,12 +41,17 @@ const SUPPORTS_NATIVE_MODAL =
   typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function';
 
 function ExportSocialKitBody(props: {
+  readonly presetId: string;
   readonly presetName: string;
   readonly exporterState: SocialExporterState;
   readonly isExporting: boolean;
   readonly draft: ExportModalDraft;
 }) {
-  const { draft, exporterState, isExporting, presetName } = props;
+  const { draft, exporterState, isExporting, presetId, presetName } = props;
+  const handleJoinProWaitlist = () => {
+    draft.setWaitlistJoined(true);
+    trackEvent(PRODUCT_EVENT_NAME.PRO_INTENT_CLICKED, { presetId });
+  };
   return (
     <div className="vs-export-social-grid" role="tabpanel" aria-label="Social Kit settings">
       <div className="vs-export-col-left">
@@ -57,7 +64,7 @@ function ExportSocialKitBody(props: {
           onModeChange={draft.setMode}
           onAspectRatioChange={draft.setAspectRatio}
           onLockedFeatureClick={draft.setProNotice}
-          onJoinProWaitlist={() => draft.setWaitlistJoined(true)}
+          onJoinProWaitlist={handleJoinProWaitlist}
         />
         {draft.mode === 'carousel' ? (
           <ExportCarouselSlidesSection
@@ -73,7 +80,7 @@ function ExportSocialKitBody(props: {
         <ExportErrorAlert
           state={exporterState}
           waitlistJoined={draft.waitlistJoined}
-          onJoinProWaitlist={() => draft.setWaitlistJoined(true)}
+          onJoinProWaitlist={handleJoinProWaitlist}
         />
         {exporterState.status === 'succeeded' && exporterState.lastExportFilename ? (
           <p className="vs-export-success" role="status" data-testid="export-success-banner">
@@ -108,6 +115,7 @@ function useNativeDialogLifecycle(dialogRef: RefObject<HTMLDialogElement | null>
 }
 
 function ExportModalPanel(props: {
+  readonly presetId: string;
   readonly presetName: string;
   readonly exporterState: SocialExporterState;
   readonly isExporting: boolean;
@@ -116,7 +124,7 @@ function ExportModalPanel(props: {
   readonly onCancelExport: () => void;
   readonly onSubmit: () => void;
 }) {
-  const { draft, exporterState, isExporting, presetName } = props;
+  const { draft, exporterState, isExporting, presetId, presetName } = props;
   const progress = resolveProgressInfo(exporterState);
   return (
     <div className="vs-export-modal__panel">
@@ -132,6 +140,7 @@ function ExportModalPanel(props: {
           <WebCodeComingSoonPanel onBackToSocial={() => draft.setActiveTab('social')} />
         ) : (
           <ExportSocialKitBody
+            presetId={presetId}
             presetName={presetName}
             exporterState={exporterState}
             isExporting={isExporting}
@@ -198,6 +207,7 @@ function ExportModalDialog(props: Omit<ExportModalProps, 'isOpen'>) {
       }}
     >
       <ExportModalPanel
+        presetId={props.preset.id}
         presetName={props.preset.name}
         exporterState={props.exporterState}
         isExporting={props.isExporting}

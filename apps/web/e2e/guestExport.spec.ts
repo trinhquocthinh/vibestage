@@ -1,5 +1,10 @@
 import { expect, test, type Download, type Page } from '@playwright/test';
 import {
+  assertGuestFunnelEventsAndCookie,
+  attachFunnelEventCollector,
+  waitForCommittedFunnelEvent,
+} from './helpers/funnelEventInspector.js';
+import {
   inspectCarouselZip,
   inspectRenderedSlidePixels,
   parsePngDimensions,
@@ -132,14 +137,42 @@ async function runCubeCarousel5Export(page: Page): Promise<number> {
   return carousel5Ms;
 }
 
+async function assertGuestSingleExportOutput(
+  page: Page,
+  captured: Awaited<ReturnType<typeof submitGuestExportAndCapture>>,
+  elapsedMs: number,
+): Promise<void> {
+  expect(elapsedMs).toBeLessThan(60_000);
+  expect(captured.authStatus).toBe(200);
+  expect(captured.authBody.effectiveSignature.mode).toBe('platform_badge');
+  if (!process.env.PLAYWRIGHT_BASE_URL) {
+    expect(captured.authBody.remainingDailyQuota).toBe(3);
+  } else {
+    expect(captured.authBody.remainingDailyQuota).toBeGreaterThanOrEqual(1);
+  }
+  expect(captured.commitStatus).toBe(200);
+  expect(captured.commitBody.committed).toBe(true);
+  expect(captured.commitBody.remainingDailyQuota).toBe(captured.authBody.remainingDailyQuota - 1);
+  await expect(page.getByTestId('export-quota-pill')).toContainText(
+    `${captured.commitBody.remainingDailyQuota}/3 exports left today`,
+  );
+  expect(captured.download.suggestedFilename()).toMatch(/3d-tilt-card-4x5\.png$/);
+  expect(parsePngDimensions(captured.pngBytes)).toEqual({ width: 1080, height: 1350 });
+  const pixels = await inspectRenderedSlidePixels(page, captured.pngBytes);
+  expect(pixels.centerNonBgRatio).toBeGreaterThan(0.08);
+  expect(pixels.centerBrightPixelCount).toBeGreaterThan(500);
+  expect(pixels.badgeRegionBrightPixels).toBeGreaterThan(120);
+}
+
 test.describe.serial('Guest Export & Cube Showcase Performance E2E (TC-058, TC-056)', () => {
   test('TC-058: luồng Guest mới hoàn toàn xuất ảnh đơn 4:5 gắn Made with VibeStage trong < 60s', async ({
     page,
   }) => {
     expect((await page.context().cookies()).length).toBe(0);
+    const funnel = attachFunnelEventCollector(page);
     const startedAt = performance.now();
 
-    await page.goto('/');
+    await page.goto('/?ref=badge');
     await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 5 of 5 presets');
     await page.getByTestId('catalog-open-3d-tilt-card').click();
     await expect(page).toHaveURL(/\/studio\/3d-tilt-card$/);
@@ -148,38 +181,22 @@ test.describe.serial('Guest Export & Cube Showcase Performance E2E (TC-058, TC-0
     await page.getByLabel('Card Headline', { exact: true }).fill('VibeStage Launch Ready');
     await page.getByLabel('Accent Light', { exact: true }).fill('#22D3EE');
     await page.getByTestId('studio-open-export-btn').click();
-
     await expect(page.getByTestId('export-mode-single')).toBeVisible();
     await page.getByTestId('export-ratio-4x5').click();
     await expect(page.getByTestId('export-preview-signature')).toContainText('Made with VibeStage');
 
-    const captured = await submitGuestExportAndCapture(page);
+    const [captured, committedEventRes] = await Promise.all([
+      submitGuestExportAndCapture(page),
+      waitForCommittedFunnelEvent(page),
+    ]);
     const elapsedMs = performance.now() - startedAt;
     console.log(
       `[TC-058] elapsedMs=${elapsedMs.toFixed(1)} file=${captured.download.suggestedFilename()} bytes=${captured.pngBytes.byteLength}`,
     );
 
-    expect(elapsedMs).toBeLessThan(60_000);
-    expect(captured.authStatus).toBe(200);
-    expect(captured.authBody.effectiveSignature.mode).toBe('platform_badge');
-    if (!process.env.PLAYWRIGHT_BASE_URL) {
-      expect(captured.authBody.remainingDailyQuota).toBe(3);
-    } else {
-      expect(captured.authBody.remainingDailyQuota).toBeGreaterThanOrEqual(1);
-    }
-    expect(captured.commitStatus).toBe(200);
-    expect(captured.commitBody.committed).toBe(true);
-    expect(captured.commitBody.remainingDailyQuota).toBe(captured.authBody.remainingDailyQuota - 1);
-    await expect(page.getByTestId('export-quota-pill')).toContainText(
-      `${captured.commitBody.remainingDailyQuota}/3 exports left today`,
-    );
-    expect(captured.download.suggestedFilename()).toMatch(/3d-tilt-card-4x5\.png$/);
-    expect(parsePngDimensions(captured.pngBytes)).toEqual({ width: 1080, height: 1350 });
-
-    const pixels = await inspectRenderedSlidePixels(page, captured.pngBytes);
-    expect(pixels.centerNonBgRatio).toBeGreaterThan(0.08);
-    expect(pixels.centerBrightPixelCount).toBeGreaterThan(500);
-    expect(pixels.badgeRegionBrightPixels).toBeGreaterThan(120);
+    await assertGuestSingleExportOutput(page, captured, elapsedMs);
+    expect(committedEventRes.status()).toBe(202);
+    await assertGuestFunnelEventsAndCookie(page, funnel);
   });
 
   test('TC-056: tốc độ kết xuất mẫu Interactive 3D Cube Showcase đơn < 2.0s và Carousel 5 trang < 6.0s', async ({

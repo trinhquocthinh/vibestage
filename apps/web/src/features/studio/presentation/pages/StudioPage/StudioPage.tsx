@@ -1,4 +1,11 @@
-import { useMemo, useState } from 'react';
+import { PRODUCT_EVENT_NAME } from '@vibestage/contracts';
+import {
+  trackEvent,
+  trackFirstParamChanged,
+  trackPresetOpened,
+  trackSocialExportCommitted,
+} from '@web/shared/analytics/trackEvent.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   PresetCatalogItem,
   StudioEditorState,
@@ -125,6 +132,51 @@ function StudioReadyWorkspace(props: {
   );
 }
 
+function useStudioFunnelAnalytics(
+  activePresetId: string | null,
+  publishedSceneId: string | null,
+  editor: ReturnType<typeof useStudioEditor>,
+  startExport: (input: SocialExportExecutionInput) => Promise<SocialExportExecutionResult | null>,
+) {
+  const { onTitleChange, onParameterChange } = editor;
+  const lastTrackedSceneIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (activePresetId) trackPresetOpened(activePresetId);
+  }, [activePresetId]);
+
+  useEffect(() => {
+    if (publishedSceneId && activePresetId && lastTrackedSceneIdRef.current !== publishedSceneId) {
+      lastTrackedSceneIdRef.current = publishedSceneId;
+      trackEvent(PRODUCT_EVENT_NAME.SCENE_SAVED, { presetId: activePresetId });
+    }
+  }, [publishedSceneId, activePresetId]);
+
+  const handleTitleChange = useCallback(
+    (nextTitle: string) => {
+      if (activePresetId) trackFirstParamChanged(activePresetId);
+      onTitleChange(nextTitle);
+    },
+    [activePresetId, onTitleChange],
+  );
+  const handleParameterChange = useCallback(
+    (paramKey: string, rawValue: StudioParamValue) => {
+      if (activePresetId) trackFirstParamChanged(activePresetId);
+      onParameterChange(paramKey, rawValue);
+    },
+    [activePresetId, onParameterChange],
+  );
+  const handleStartExport = useCallback(
+    async (input: SocialExportExecutionInput) => {
+      const result = await startExport(input);
+      if (result?.ok) trackSocialExportCommitted(input.preset.id);
+      return result;
+    },
+    [startExport],
+  );
+  return { handleTitleChange, handleParameterChange, handleStartExport };
+}
+
 export function StudioPage({ presetRef = null }: StudioPageProps) {
   const apiPort = useMemo(() => createHttpStudioApiAdapter(), []);
   const scenePort = useMemo(() => createThreeStudioSceneAdapter(), []);
@@ -139,6 +191,13 @@ export function StudioPage({ presetRef = null }: StudioPageProps) {
   });
   const [isExportOpen, setIsExportOpen] = useState(false);
   const { state } = editor;
+  const activePresetId = state.status === 'ready' ? (state.activePreset?.id ?? null) : null;
+  const analytics = useStudioFunnelAnalytics(
+    activePresetId,
+    state.publishedScene?.id ?? null,
+    editor,
+    exporter.startExport,
+  );
 
   return (
     <div className="vs-studio-page" data-theme="dark">
@@ -158,12 +217,12 @@ export function StudioPage({ presetRef = null }: StudioPageProps) {
           exporterState={exporter.state}
           isExporting={exporter.isExporting}
           attachSceneHandle={editor.attachSceneHandle}
-          onTitleChange={editor.onTitleChange}
-          onParameterChange={editor.onParameterChange}
+          onTitleChange={analytics.handleTitleChange}
+          onParameterChange={analytics.handleParameterChange}
           onOpenExport={() => setIsExportOpen(true)}
           onCloseExport={() => setIsExportOpen(false)}
           onPublish={editor.onPublish}
-          onStartExport={exporter.startExport}
+          onStartExport={analytics.handleStartExport}
           onCancelExport={exporter.cancelExport}
           onResetExporter={exporter.resetExporter}
         />
