@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import type { StudioParamValue } from '../../../application/orchestrateStudioActions.js';
 import type { MountedStudioScene, StudioScenePort } from '../../../application/ports/studioScenePort.js';
+import {
+  StudioViewportToolbar,
+  ViewportStatusLayer,
+  type ViewportDisplayMode,
+  type ViewportPhase,
+} from './StudioViewportToolbar.js';
 import './StudioViewport.css';
 
 interface StudioViewportProps {
@@ -11,8 +17,6 @@ interface StudioViewportProps {
   readonly publishedPosterUrl: string | null;
   readonly onSceneHandleChange: (handle: MountedStudioScene | null) => void;
 }
-
-type ViewportPhase = 'mounting' | 'live' | 'fallback';
 
 function readReducedMotionPreference(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -31,7 +35,6 @@ function attachViewportObservers(
   };
   const canvas = host.querySelector('canvas');
   canvas?.addEventListener('webglcontextlost', handleLost);
-
   const observer =
     typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver((entries) => {
@@ -42,14 +45,12 @@ function attachViewportObservers(
         })
       : null;
   observer?.observe(host);
-
   const mediaQuery =
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
       : null;
   const handleMotionChange = (event: MediaQueryListEvent) => handle.setReducedMotion(event.matches);
   mediaQuery?.addEventListener('change', handleMotionChange);
-
   return () => {
     canvas?.removeEventListener('webglcontextlost', handleLost);
     observer?.disconnect();
@@ -57,36 +58,35 @@ function attachViewportObservers(
   };
 }
 
-interface MountViewportLifecycle {
+async function mountSceneWithFallback(args: {
   readonly host: HTMLElement;
   readonly presetId: string;
   readonly initialParams: Readonly<Record<string, StudioParamValue>>;
   readonly scenePort: StudioScenePort;
   readonly isCancelled: () => boolean;
-  readonly onMounted: (handle: MountedStudioScene, detach: () => void) => void;
+  readonly onMounted: (mounted: MountedStudioScene, detach: () => void) => void;
   readonly onFallback: (reason: string) => void;
-}
-
-async function mountViewportScene(ctx: MountViewportLifecycle): Promise<void> {
+}): Promise<void> {
   try {
-    const mounted = await ctx.scenePort.mount(ctx.host, {
-      presetId: ctx.presetId,
-      initialParams: { ...ctx.initialParams },
+    const mounted = await args.scenePort.mount(args.host, {
+      presetId: args.presetId,
+      initialParams: { ...args.initialParams },
       reducedMotion: readReducedMotionPreference(),
     });
-    if (ctx.isCancelled()) {
+    if (args.isCancelled()) {
       mounted.dispose();
       return;
     }
-    const detach = attachViewportObservers(ctx.host, mounted, () => {
-      if (ctx.isCancelled()) return;
+    const detach = attachViewportObservers(args.host, mounted, () => {
+      if (args.isCancelled()) return;
       mounted.dispose();
-      ctx.onFallback('WebGL context was lost. Switched safely to static preview mode.');
+      args.onFallback('WebGL context was lost. Switched safely to static preview mode.');
     });
-    ctx.onMounted(mounted, detach);
+    args.onMounted(mounted, detach);
   } catch {
-    if (ctx.isCancelled()) return;
-    ctx.onFallback('WebGL is unavailable on this device. Running in static preview mode.');
+    if (!args.isCancelled()) {
+      args.onFallback('WebGL is unavailable on this device. Running in static preview mode.');
+    }
   }
 }
 
@@ -109,13 +109,9 @@ function useStudioViewportMount(
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return undefined;
-
     let cancelled = false;
     let detachObservers: (() => void) | null = null;
-    setPhase('mounting');
-    setFallbackReason(null);
-
-    void mountViewportScene({
+    void mountSceneWithFallback({
       host,
       presetId,
       initialParams: initialParamsRef.current,
@@ -125,6 +121,7 @@ function useStudioViewportMount(
         detachObservers = detach;
         handleRef.current = mounted;
         onSceneHandleChange(mounted);
+        setFallbackReason(null);
         setPhase('live');
       },
       onFallback(reason) {
@@ -134,7 +131,6 @@ function useStudioViewportMount(
         setPhase('fallback');
       },
     });
-
     return () => {
       cancelled = true;
       detachObservers?.();
@@ -147,91 +143,81 @@ function useStudioViewportMount(
   return { handleRef, phase, fallbackReason };
 }
 
-function ViewportStatusLayer({
-  phase,
-  presetName,
-  fallbackReason,
-  publishedPosterUrl,
-}: {
-  readonly phase: ViewportPhase;
-  readonly presetName: string;
-  readonly fallbackReason: string | null;
-  readonly publishedPosterUrl: string | null;
-}) {
-  if (phase === 'mounting') {
-    return (
-      <div className="vs-viewport__overlay" role="status" aria-live="polite">
-        <span className="vs-viewport__spinner" aria-hidden="true" />
-        <p className="vs-viewport__status-text">Initializing 3D scene...</p>
-      </div>
-    );
-  }
-  if (phase !== 'fallback') return null;
+function useTiltSensorToggle(presetId: string, handleRef: RefObject<MountedStudioScene | null>) {
+  const [state, setState] = useState<{ presetId: string; enabled: boolean; note: string | null }>({
+    presetId,
+    enabled: false,
+    note: null,
+  });
+  const enabled = state.presetId === presetId ? state.enabled : false;
+  const note = state.presetId === presetId ? state.note : null;
 
-  return (
-    <div className="vs-viewport__fallback" role="status">
-      <p className="vs-viewport__fallback-banner">{fallbackReason}</p>
-      {publishedPosterUrl ? (
-        <img
-          className="vs-viewport__fallback-poster"
-          src={publishedPosterUrl}
-          alt={`Static HeroKeyframe poster for ${presetName}`}
-        />
-      ) : (
-        <p className="vs-viewport__fallback-hint">
-          HeroKeyframe static poster will appear here once published.
-        </p>
-      )}
-    </div>
-  );
+  const toggle = () => {
+    const handle = handleRef.current;
+    if (!handle?.setTiltSensorEnabled) return;
+    const nextEnabled = !enabled;
+    void handle.setTiltSensorEnabled(nextEnabled).then((active) => {
+      setState({
+        presetId,
+        enabled: active,
+        note: nextEnabled && !active ? 'Device tilt unavailable — pointer control active' : null,
+      });
+    });
+  };
+
+  return { enabled, note, toggle };
 }
 
-export function StudioViewport({
-  presetId,
-  presetName,
-  initialParams,
-  scenePort,
-  publishedPosterUrl,
-  onSceneHandleChange,
-}: StudioViewportProps) {
+export function StudioViewport(props: StudioViewportProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const [displayMode, setDisplayMode] = useState<ViewportDisplayMode>('web');
   const { handleRef, phase, fallbackReason } = useStudioViewportMount(
     hostRef,
-    presetId,
-    initialParams,
-    scenePort,
-    onSceneHandleChange,
+    props.presetId,
+    props.initialParams,
+    props.scenePort,
+    props.onSceneHandleChange,
   );
+  const tilt = useTiltSensorToggle(props.presetId, handleRef);
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!handleRef.current || readReducedMotionPreference()) return;
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
-    handleRef.current.setPointerTilt(nx, ny);
+    handleRef.current.setPointerTilt(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -(((event.clientY - rect.top) / rect.height) * 2 - 1),
+    );
   };
 
   return (
-    <section className="vs-viewport" aria-label="Interactive 3D Scene Preview">
+    <section
+      className={`vs-viewport${displayMode === 'carousel' ? ' vs-viewport--carousel' : ''}`}
+      aria-label="Interactive 3D Scene Preview"
+      data-testid="studio-viewport"
+    >
       <div
         ref={hostRef}
         className="vs-viewport__canvas-host"
         role="img"
-        aria-label={`Interactive 3D preview of ${presetName}`}
+        aria-label={`Interactive 3D preview of ${props.presetName}`}
         onPointerMove={handlePointerMove}
         onPointerLeave={() => handleRef.current?.setPointerTilt(0, 0)}
       />
       <ViewportStatusLayer
         phase={phase}
-        presetName={presetName}
+        presetName={props.presetName}
         fallbackReason={fallbackReason}
-        publishedPosterUrl={publishedPosterUrl}
+        publishedPosterUrl={props.publishedPosterUrl}
       />
-      <div className="vs-viewport__hud" aria-hidden="true">
-        <span className="vs-viewport__chip">HERO 1080×1350</span>
-        <span className="vs-viewport__chip">{phase === 'live' ? 'WEBGL LIVE' : phase.toUpperCase()}</span>
-      </div>
+      <StudioViewportToolbar
+        phase={phase}
+        displayMode={displayMode}
+        tiltEnabled={tilt.enabled}
+        tiltNote={tilt.note}
+        onToggleDisplayMode={() => setDisplayMode((prev) => (prev === 'web' ? 'carousel' : 'web'))}
+        onToggleTiltSensor={tilt.toggle}
+      />
     </section>
   );
 }

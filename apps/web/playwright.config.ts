@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 const PREVIEW_PORT = 4174;
@@ -5,6 +7,7 @@ const BASE_URL = `http://127.0.0.1:${PREVIEW_PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
+  outputDir: join(tmpdir(), 'vibestage-playwright-results'),
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,

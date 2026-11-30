@@ -7,7 +7,7 @@ export const MAX_SLIDE_BODY_LENGTH = 500;
 
 export type SocialExportMimeType = 'image/png' | 'image/webp';
 export type SocialExportKind = 'single' | 'carousel_zip';
-export type SocialExporterStatus =
+type SocialExporterStatus =
   'idle' | 'authorizing' | 'rendering' | 'packaging' | 'committing' | 'succeeded' | 'error';
 
 export interface SocialSlideCopyDraft {
@@ -16,7 +16,7 @@ export interface SocialSlideCopyDraft {
   readonly body?: string | undefined;
 }
 
-export interface CopyParameterSlot {
+interface CopyParameterSlot {
   readonly key: string;
   readonly minLength?: number | undefined;
   readonly maxLength: number;
@@ -27,7 +27,7 @@ export interface ResolvedCopyParameterSlots {
   readonly secondarySlot: CopyParameterSlot | null;
 }
 
-export interface PlannedSocialSlide {
+interface PlannedSocialSlide {
   readonly index: number;
   readonly parameters: Readonly<Record<string, StudioParamValue>>;
   readonly body?: string | undefined;
@@ -180,7 +180,6 @@ export function buildSocialExportPlan(input: BuildSocialExportPlanInput): BuildS
 }
 
 type S = SocialExporterState;
-
 const INITIAL_EXPORTER_STATE: S = {
   status: 'idle',
   currentSlide: 0,
@@ -192,7 +191,6 @@ const INITIAL_EXPORTER_STATE: S = {
 };
 
 export const createInitialSocialExporterState = (): S => ({ ...INITIAL_EXPORTER_STATE });
-
 export const applySocialExportAuthorizing = (s: S, totalSlides: number): S => ({
   ...s,
   status: 'authorizing',
@@ -201,7 +199,6 @@ export const applySocialExportAuthorizing = (s: S, totalSlides: number): S => ({
   errorCode: null,
   errorMessage: null,
 });
-
 export const applySocialExportRendering = (
   s: S,
   currentSlide: number,
@@ -214,11 +211,8 @@ export const applySocialExportRendering = (
   totalSlides,
   remainingDailyQuota: quota ?? s.remainingDailyQuota,
 });
-
 export const applySocialExportPackaging = (s: S): S => ({ ...s, status: 'packaging' });
-
 export const applySocialExportCommitting = (s: S): S => ({ ...s, status: 'committing' });
-
 export const applySocialExportSuccess = (s: S, filename: string, remainingDailyQuota: number): S => ({
   ...s,
   status: 'succeeded',
@@ -227,14 +221,13 @@ export const applySocialExportSuccess = (s: S, filename: string, remainingDailyQ
   errorCode: null,
   errorMessage: null,
 });
-
 export const applySocialExportError = (s: S, errorCode: string, errorMessage: string): S => ({
   ...s,
   status: 'error',
+  remainingDailyQuota: errorCode === 'ERR_DAILY_QUOTA_EXCEEDED' ? 0 : s.remainingDailyQuota,
   errorCode,
   errorMessage,
 });
-
 export const applySocialExportReset = (s: S): S => ({
   ...INITIAL_EXPORTER_STATE,
   remainingDailyQuota: s.remainingDailyQuota,

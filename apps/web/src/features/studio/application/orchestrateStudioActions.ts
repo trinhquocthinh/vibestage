@@ -22,6 +22,7 @@ import { StudioApiError, type StudioApiPort } from './ports/studioApiPort.js';
 import type { MountedStudioScene } from './ports/studioScenePort.js';
 
 export type {
+  PresetCatalogItem,
   PublishedSceneSnapshot,
   StudioEditorState,
   StudioParamDefinition,
@@ -49,12 +50,15 @@ type PublishStudioSceneResult =
   | { readonly ok: true; readonly scene: SceneDto; readonly sessionUser: StudioSessionIdentity }
   | { readonly ok: false; readonly errorMessage: string; readonly titleError?: string | null };
 
-function formatStudioError(error: unknown, fallback: string): string {
+const ERR_CODE_PREFIX_RE = /^ERR_[A-Z0-9_]+:/;
+
+export function formatStudioError(error: unknown, fallback: string): string {
   if (error instanceof StudioApiError) {
     return `${error.code}: ${error.message}`;
   }
   if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message;
+    const message = error.message.trim();
+    return ERR_CODE_PREFIX_RE.test(message) ? message : `ERR_INTERNAL: ${message}`;
   }
   return fallback;
 }
@@ -69,17 +73,20 @@ export function toPublishedSnapshot(scene: SceneDto): PublishedSceneSnapshot {
   };
 }
 
-// Tải kho mẫu công khai từ Worker D1 và tự động chọn mẫu mặc định 3D Tilt Card (S2 Empty -> Ready).
-export async function loadInitialStudioCatalog(apiPort: StudioApiPort): Promise<StudioEditorState> {
+// Tải kho mẫu công khai từ Worker D1 và tự động chọn mẫu theo presetRef hoặc mặc định 3D Tilt Card (S2 Empty -> Ready).
+export async function loadInitialStudioCatalog(
+  apiPort: StudioApiPort,
+  preferredPresetRef?: string | null,
+): Promise<StudioEditorState> {
   const initial = createInitialStudioState();
   try {
     const presets = await apiPort.listPresets();
-    const chosen = selectDefaultStudioPreset(presets);
+    const chosen = selectDefaultStudioPreset(presets, preferredPresetRef);
     if (!chosen) {
-      return applyCatalogLoaded(initial, [], {});
+      return applyCatalogLoaded(initial, [], {}, preferredPresetRef);
     }
     const defaults = extractDefaultSceneParameters(chosen.parameterGroups as ParameterGroups);
-    return applyCatalogLoaded(initial, presets, defaults);
+    return applyCatalogLoaded(initial, presets, defaults, preferredPresetRef);
   } catch (error: unknown) {
     return applyCatalogError(initial, formatStudioError(error, 'Unable to load scene presets.'));
   }

@@ -85,17 +85,39 @@ async function renderLeaseSocialSlide(
   };
 }
 
-function createMountedSceneHandle(engine: SceneEngineModule, lease: ActiveSceneLease): MountedStudioScene {
+function createMountedSceneHandle(
+  engine: SceneEngineModule,
+  lease: ActiveSceneLease,
+  initialReducedMotion: boolean,
+): MountedStudioScene {
   const { controller } = lease;
+  const tiltController = engine.createTiltController({
+    reducedMotion: initialReducedMotion,
+    onTiltChange: (nx, ny) => {
+      if (lease.isActive()) controller.setPointerTilt(nx, ny);
+    },
+  });
+
   return {
     updateParams(params: SceneParameterValueMap) {
       if (lease.isActive()) controller.updateParams(params);
     },
     setPointerTilt(nx: number, ny: number) {
-      if (lease.isActive()) controller.setPointerTilt(nx, ny);
+      if (lease.isActive()) tiltController.setPointerNormalized(nx, ny);
+    },
+    async setTiltSensorEnabled(enabled: boolean): Promise<boolean> {
+      if (!lease.isActive()) return false;
+      if (enabled) {
+        const result = await tiltController.enableDeviceTilt();
+        return result.activeInputMode === engine.SCENE_INPUT_MODE.TILT;
+      }
+      tiltController.disableDeviceTilt();
+      return false;
     },
     setReducedMotion(reduced: boolean) {
-      if (lease.isActive()) controller.setReducedMotion(reduced);
+      if (!lease.isActive()) return;
+      tiltController.setReducedMotion(reduced);
+      controller.setReducedMotion(reduced);
     },
     resize(width: number, height: number) {
       if (lease.isActive()) controller.resize(width, height);
@@ -103,6 +125,7 @@ function createMountedSceneHandle(engine: SceneEngineModule, lease: ActiveSceneL
     capturePosterBlob: () => captureLeasePoster(engine, lease),
     renderSocialSlide: (input: RenderStudioSocialSlideInput) => renderLeaseSocialSlide(engine, lease, input),
     dispose() {
+      tiltController.dispose();
       lease.release();
     },
   };
@@ -123,7 +146,7 @@ export function createThreeStudioSceneAdapter(): StudioScenePort {
             reducedMotion: options.reducedMotion,
           }),
       });
-      return createMountedSceneHandle(engine, lease);
+      return createMountedSceneHandle(engine, lease, options.reducedMotion);
     },
   };
 }

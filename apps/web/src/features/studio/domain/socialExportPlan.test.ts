@@ -195,8 +195,9 @@ describe('socialExportPlan', () => {
     const s3 = applySocialExportPackaging(s2);
     const s4 = applySocialExportCommitting(s3);
     const s5 = applySocialExportSuccess(s4, '3d-tilt-card-carousel-1x1.zip', 3);
-    const s6 = applySocialExportError(s5, 'ERR_DAILY_QUOTA_EXCEEDED', 'Hết hạn mức ngày.');
-    const s7 = applySocialExportReset(s6);
+    const s6Other = applySocialExportError(s5, 'ERR_SOCIAL_EXPORT_FAILED', 'Canvas error.');
+    const s6Quota = applySocialExportError(s5, 'ERR_DAILY_QUOTA_EXCEEDED', 'Hết hạn mức ngày.');
+    const s7 = applySocialExportReset(s6Quota);
 
     expect(s1).toMatchObject({ status: 'authorizing', currentSlide: 0, totalSlides: 3 });
     expect(s2).toMatchObject({
@@ -212,7 +213,16 @@ describe('socialExportPlan', () => {
       lastExportFilename: '3d-tilt-card-carousel-1x1.zip',
       remainingDailyQuota: 3,
     });
-    expect(s6).toMatchObject({ status: 'error', errorCode: 'ERR_DAILY_QUOTA_EXCEEDED' });
-    expect(s7).toMatchObject({ status: 'idle', remainingDailyQuota: 3, errorCode: null });
+    expect(s6Other).toMatchObject({
+      status: 'error',
+      errorCode: 'ERR_SOCIAL_EXPORT_FAILED',
+      remainingDailyQuota: 3,
+    });
+    expect(s6Quota).toMatchObject({
+      status: 'error',
+      errorCode: 'ERR_DAILY_QUOTA_EXCEEDED',
+      remainingDailyQuota: 0,
+    });
+    expect(s7).toMatchObject({ status: 'idle', remainingDailyQuota: 0, errorCode: null });
   });
 });

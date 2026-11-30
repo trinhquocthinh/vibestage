@@ -1,13 +1,8 @@
 import { unzipSync } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  buildCarouselZip,
-  buildSingleSlideFilename,
-  createBrowserDownloadAdapter,
-  createBrowserSocialExportArchiveAdapter,
-  sanitizeExportSlug,
-  triggerBrowserBlobDownload,
-} from './zipBuilder.js';
+import { sanitizeExportSlug } from './sanitizeExportSlug.js';
+import { buildCarouselZip, buildSingleSlideFilename, triggerBrowserBlobDownload } from './zipArchiveCore.js';
+import { createBrowserDownloadAdapter, createBrowserSocialExportArchiveAdapter } from './zipBuilder.js';
 
 function makeSlideBlob(
   index: number,

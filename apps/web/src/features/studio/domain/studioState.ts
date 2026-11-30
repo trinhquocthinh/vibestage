@@ -1,9 +1,7 @@
 // Hạt nhân trạng thái thuần của Studio Workbench (không phụ thuộc framework hay package ngoài).
-
 const DEFAULT_STUDIO_PRESET_SLUG = '3d-tilt-card';
 
 type StudioStatus = 'loading' | 'empty' | 'ready' | 'error';
-
 export type StudioParamValue = string | number | boolean;
 
 export type StudioParamDefinition =
@@ -15,12 +13,7 @@ export type StudioParamDefinition =
       readonly minLength?: number | undefined;
       readonly maxLength: number;
     }
-  | {
-      readonly type: 'color';
-      readonly key: string;
-      readonly label: string;
-      readonly defaultValue: string;
-    }
+  | { readonly type: 'color'; readonly key: string; readonly label: string; readonly defaultValue: string }
   | {
       readonly type: 'number';
       readonly key: string;
@@ -30,12 +23,7 @@ export type StudioParamDefinition =
       readonly max: number;
       readonly step?: number | undefined;
     }
-  | {
-      readonly type: 'boolean';
-      readonly key: string;
-      readonly label: string;
-      readonly defaultValue: boolean;
-    }
+  | { readonly type: 'boolean'; readonly key: string; readonly label: string; readonly defaultValue: boolean }
   | {
       readonly type: 'media_asset';
       readonly key: string;
@@ -105,19 +93,23 @@ export interface StudioEditorState {
 export type TitleValidationResult =
   { readonly ok: true; readonly value: string } | { readonly ok: false; readonly error: string };
 
-export function selectDefaultStudioPreset(presets: readonly PresetCatalogItem[]): PresetCatalogItem | null {
+export function selectDefaultStudioPreset(
+  presets: readonly PresetCatalogItem[],
+  preferredPresetRef?: string | null,
+): PresetCatalogItem | null {
   if (presets.length === 0) return null;
+  const trimmedRef = preferredPresetRef?.trim();
+  if (trimmedRef) {
+    const matched = presets.find((item) => item.id === trimmedRef || item.slug === trimmedRef);
+    if (matched) return matched;
+  }
   return presets.find((item) => item.slug === DEFAULT_STUDIO_PRESET_SLUG) ?? presets[0] ?? null;
 }
 
 export function validateDraftTitle(rawTitle: string): TitleValidationResult {
   const trimmed = rawTitle.trim();
-  if (trimmed.length === 0) {
-    return { ok: false, error: 'Scene title is required.' };
-  }
-  if (trimmed.length > 100) {
-    return { ok: false, error: 'Scene title must be 100 characters or fewer.' };
-  }
+  if (trimmed.length === 0) return { ok: false, error: 'Scene title is required.' };
+  if (trimmed.length > 100) return { ok: false, error: 'Scene title must be 100 characters or fewer.' };
   return { ok: true, value: trimmed };
 }
 
@@ -144,16 +136,11 @@ export function applyCatalogLoaded(
   state: StudioEditorState,
   presets: readonly PresetCatalogItem[],
   defaultParameters: Readonly<Record<string, StudioParamValue>>,
+  preferredPresetRef?: string | null,
 ): StudioEditorState {
-  const activePreset = selectDefaultStudioPreset(presets);
+  const activePreset = selectDefaultStudioPreset(presets, preferredPresetRef);
   if (!activePreset) {
-    return {
-      ...state,
-      status: 'empty',
-      presets: [],
-      activePreset: null,
-      loadError: null,
-    };
+    return { ...state, status: 'empty', presets: [], activePreset: null, loadError: null };
   }
   return {
     ...state,
@@ -173,12 +160,7 @@ export function applyCatalogLoaded(
 }
 
 export function applyCatalogError(state: StudioEditorState, errorMessage: string): StudioEditorState {
-  return {
-    ...state,
-    status: 'error',
-    activePreset: null,
-    loadError: errorMessage,
-  };
+  return { ...state, status: 'error', activePreset: null, loadError: errorMessage };
 }
 
 export function applyTitleChange(state: StudioEditorState, rawTitle: string): StudioEditorState {
@@ -208,11 +190,7 @@ export function applyParamChange(
 }
 
 export function applyPublishStart(state: StudioEditorState): StudioEditorState {
-  return {
-    ...state,
-    isPublishing: true,
-    publishError: null,
-  };
+  return { ...state, isPublishing: true, publishError: null };
 }
 
 export function applyPublishSuccess(

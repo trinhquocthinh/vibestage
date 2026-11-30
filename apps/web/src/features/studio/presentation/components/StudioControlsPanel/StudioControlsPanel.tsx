@@ -17,6 +17,7 @@ interface StudioControlsPanelProps {
   readonly publishedScene: PublishedSceneSnapshot | null;
   readonly onTitleChange: (nextTitle: string) => void;
   readonly onParameterChange: (paramKey: string, rawValue: StudioParamValue) => void;
+  readonly onOpenExport: () => void;
   readonly onPublish: () => void;
 }
 
@@ -101,6 +102,7 @@ export function StudioControlsPanel({
   publishedScene,
   onTitleChange,
   onParameterChange,
+  onOpenExport,
   onPublish,
 }: StudioControlsPanelProps) {
   const hasValidationErrors = Boolean(titleError) || Object.keys(fieldErrors).length > 0;
@@ -133,6 +135,15 @@ export function StudioControlsPanel({
         <button
           type="button"
           className="vs-btn-primary"
+          data-testid="studio-open-export-btn"
+          disabled={hasValidationErrors}
+          onClick={onOpenExport}
+        >
+          Export Image
+        </button>
+        <button
+          type="button"
+          className="vs-btn-secondary"
           disabled={isPublishing || hasValidationErrors}
           onClick={onPublish}
         >

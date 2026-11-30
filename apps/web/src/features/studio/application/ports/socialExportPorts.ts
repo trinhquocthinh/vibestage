@@ -16,7 +16,7 @@ export interface SocialSlideRendererPort {
   renderSocialSlide(input: RenderStudioSocialSlideInput): Promise<RenderedStudioSocialSlide>;
 }
 
-export interface CarouselZipSlideAsset {
+interface CarouselZipSlideAsset {
   readonly blob: Blob;
   readonly mimeType?: 'image/png' | 'image/webp' | undefined;
 }

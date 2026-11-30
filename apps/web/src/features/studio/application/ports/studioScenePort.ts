@@ -32,6 +32,7 @@ export interface RenderedStudioSocialSlide {
 export interface MountedStudioScene {
   updateParams(params: SceneParameterValueMap): void;
   setPointerTilt(nx: number, ny: number): void;
+  setTiltSensorEnabled?(enabled: boolean): Promise<boolean>;
   setReducedMotion(reduced: boolean): void;
   resize(width: number, height: number): void;
   capturePosterBlob(): Promise<Blob>;

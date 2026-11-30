@@ -66,6 +66,7 @@ export default defineConfig(
     ignores: [
       '**/dist/**',
       '**/coverage/**',
+      '**/test-results/**',
       '.yarn/**',
       'prototypes/**',
       '**/._*',

@@ -8,11 +8,8 @@ import type {
   SocialExportArchivePort,
 } from './ports/socialExportPorts.js';
 import type { MountedStudioScene } from './ports/studioScenePort.js';
-import {
-  createSocialExportRunner,
-  useSocialExporter,
-  type UseSocialExporterOptions,
-} from './useSocialExporter.js';
+import { createSocialExportRunner, type UseSocialExporterOptions } from './createSocialExportRunner.js';
+import { useSocialExporter } from './useSocialExporter.js';
 
 const PRESET: PresetCatalogItem = {
   id: 'preset_3d_tilt',

@@ -113,7 +113,7 @@ async function setupStudioPage(page: Page): Promise<{ readonly externalRequests:
     });
   });
 
-  await page.goto('/');
+  await page.goto('/studio');
   await expect(page.getByTestId('studio-preset-select')).toBeVisible();
   await expect(page.locator('.vs-viewport__canvas-host canvas')).toBeVisible();
   await expect(page.getByText('WEBGL LIVE')).toBeVisible();
