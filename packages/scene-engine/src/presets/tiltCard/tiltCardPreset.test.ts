@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { ERROR_CODE, HeroKeyframeSchema, ParameterGroupsSchema } from '@vibestage/contracts';
+import {
+  ERROR_CODE,
+  HeroKeyframeSchema,
+  ParameterGroupsSchema,
+  ScenePresetSchema,
+} from '@vibestage/contracts';
 import {
   DEFAULT_TILT_CARD_PARAMS,
   TILT_CARD_HERO_KEYFRAME,
   TILT_CARD_PARAMETER_GROUPS,
+  TILT_CARD_PRESET,
   TILT_CARD_PRESET_ID,
+  TILT_CARD_SCHEMA_VERSION,
   TILT_CARD_SLUG,
   TILT_CARD_SWATCHES,
   resolveTiltCardParams,
@@ -67,6 +74,24 @@ describe('tiltCardPreset', () => {
         step: 0.05,
       },
     ]);
+  });
+
+  it('khai báo siêu dữ liệu ScenePreset hợp lệ với bản quyền xác thực và schemaVersion = 1 (BR-004, TC-045)', () => {
+    expect(TILT_CARD_SCHEMA_VERSION).toBe(1);
+    const parsed = ScenePresetSchema.safeParse(TILT_CARD_PRESET);
+    expect(parsed.success).toBe(true);
+    expect(TILT_CARD_PRESET.id).toBe(TILT_CARD_PRESET_ID);
+    expect(TILT_CARD_PRESET.slug).toBe(TILT_CARD_SLUG);
+    expect(TILT_CARD_PRESET.tier).toBe('free');
+    expect(TILT_CARD_PRESET.status).toBe('active');
+    expect(TILT_CARD_PRESET.licenseVerified).toBe(true);
+    expect(TILT_CARD_PRESET.licenseSource).toBe('MIT — VibeStage Original');
+    expect(TILT_CARD_PRESET.schemaVersion).toBe(1);
+    expect(TILT_CARD_PRESET.nameEn).toBe('3D Glass Tilt Card');
+    expect(TILT_CARD_PRESET.nameVi).toBe('Thẻ kính nghiêng 3D');
+    expect(TILT_CARD_PRESET.category).toBe('profile-card');
+    expect(TILT_CARD_PRESET.parameterGroups.length).toBeGreaterThanOrEqual(3);
+    expect(TILT_CARD_PRESET.parameterGroups.length).toBeLessThanOrEqual(5);
   });
 
   it('khai báo HeroKeyframe hợp lệ theo lược đồ chuẩn và khớp bản seed D1 (BR-005)', () => {
@@ -147,6 +172,36 @@ describe('tiltCardPreset', () => {
     if (!result.ok) {
       expect(result.fieldErrors.unknownKey).toBeDefined();
       expect(result.params).toEqual(DEFAULT_TILT_CARD_PARAMS);
+    }
+  });
+
+  it('chặn payload __proto__ và bản vá không phải plain object (chống prototype pollution)', () => {
+    const payloads = [
+      JSON.parse('{"__proto__":{"polluted":1}}') as Record<string, unknown>,
+      JSON.parse('{"__proto__":"x"}') as Record<string, unknown>,
+    ];
+    for (const payload of payloads) {
+      const result = resolveTiltCardParams(payload, DEFAULT_TILT_CARD_PARAMS);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errorCode).toBe(ERROR_CODE.ERR_INVALID_SCENE_PARAMETER);
+        expect(Object.prototype.hasOwnProperty.call(result.fieldErrors, '__proto__')).toBe(true);
+        expect(result.params).toEqual(DEFAULT_TILT_CARD_PARAMS);
+      }
+    }
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+
+    for (const invalid of [null, ['headline'], 'bad-patch']) {
+      const result = resolveTiltCardParams(
+        invalid as unknown as Record<string, unknown>,
+        DEFAULT_TILT_CARD_PARAMS,
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errorCode).toBe(ERROR_CODE.ERR_INVALID_SCENE_PARAMETER);
+        expect(result.fieldErrors.patch).toBeDefined();
+        expect(result.params).toEqual(DEFAULT_TILT_CARD_PARAMS);
+      }
     }
   });
 });

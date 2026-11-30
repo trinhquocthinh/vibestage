@@ -1,13 +1,16 @@
 import {
-  validateSceneParameters,
+  SCENE_PRESET_STATUS,
+  SCENE_PRESET_TIER,
   type HeroKeyframe,
   type ParameterGroups,
-  type SceneParameterValueMap,
+  type ScenePreset,
 } from '@vibestage/contracts';
 import type { SceneParamUpdateResult, TiltCardParams } from '../../types/sceneEngineTypes.js';
+import { resolvePresetParams } from '../shared/resolvePresetParams.js';
 
 export const TILT_CARD_PRESET_ID = 'preset_3d_tilt';
 export const TILT_CARD_SLUG = '3d-tilt-card';
+export const TILT_CARD_SCHEMA_VERSION = 1;
 
 export const TILT_CARD_SWATCHES = ['#FF5500', '#22D3EE', '#4ADE80', '#FBBF24', '#FAFAFA'] as const;
 
@@ -98,53 +101,27 @@ export const TILT_CARD_HERO_KEYFRAME: HeroKeyframe = {
   },
 };
 
-function toParameterValueMap(params: TiltCardParams): SceneParameterValueMap {
-  return {
-    headline: params.headline,
-    roleTag: params.roleTag,
-    accentColor: params.accentColor,
-    lightIntensity: params.lightIntensity,
-    tiltDepth: params.tiltDepth,
-  };
-}
+// Bản khai báo chuẩn thực thể ScenePreset cho 3D Glass Tilt Card (BR-004, TC-045).
+export const TILT_CARD_PRESET: ScenePreset = {
+  id: TILT_CARD_PRESET_ID,
+  slug: TILT_CARD_SLUG,
+  nameEn: '3D Glass Tilt Card',
+  nameVi: 'Thẻ kính nghiêng 3D',
+  category: 'profile-card',
+  tier: SCENE_PRESET_TIER.FREE,
+  status: SCENE_PRESET_STATUS.ACTIVE,
+  licenseVerified: true,
+  licenseSource: 'MIT — VibeStage Original',
+  schemaVersion: TILT_CARD_SCHEMA_VERSION,
+  parameterGroups: TILT_CARD_PARAMETER_GROUPS,
+  heroKeyframe: TILT_CARD_HERO_KEYFRAME,
+  createdAt: '2026-11-29T00:00:00.000Z',
+};
 
 // Kiểm tra và hợp nhất bản vá tham số Tilt Card theo lược đồ chuẩn (TC-003, TC-004).
 export function resolveTiltCardParams(
   patch: Partial<TiltCardParams> | Record<string, unknown> | undefined,
   previous: TiltCardParams = DEFAULT_TILT_CARD_PARAMS,
 ): SceneParamUpdateResult<TiltCardParams> {
-  const candidate: Record<string, unknown> = { ...previous };
-  if (patch) {
-    for (const [key, value] of Object.entries(patch)) {
-      if (value !== undefined) {
-        candidate[key] = value;
-      }
-    }
-  }
-
-  const validation = validateSceneParameters(
-    TILT_CARD_PARAMETER_GROUPS,
-    candidate,
-    toParameterValueMap(previous),
-  );
-
-  if (!validation.ok) {
-    return {
-      ok: false,
-      errorCode: validation.errorCode,
-      fieldErrors: validation.fieldErrors,
-      params: { ...previous },
-    };
-  }
-
-  return {
-    ok: true,
-    params: {
-      headline: validation.value.headline as string,
-      roleTag: validation.value.roleTag as string,
-      accentColor: validation.value.accentColor as string,
-      lightIntensity: validation.value.lightIntensity as number,
-      tiltDepth: validation.value.tiltDepth as number,
-    },
-  };
+  return resolvePresetParams(TILT_CARD_PARAMETER_GROUPS, patch, previous);
 }

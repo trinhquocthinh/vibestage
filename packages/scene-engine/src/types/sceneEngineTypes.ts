@@ -1,13 +1,29 @@
 import type { ErrorCode, HeroKeyframe, ParameterGroups } from '@vibestage/contracts';
 import type * as THREE from 'three';
 
-export interface TiltCardParams {
+export type TiltCardParams = {
   readonly headline: string;
   readonly roleTag: string;
   readonly accentColor: string;
   readonly lightIntensity: number;
   readonly tiltDepth: number;
-}
+};
+
+export type GlitchTypeParams = {
+  readonly statement: string;
+  readonly monoTag: string;
+  readonly accentColor: string;
+  readonly glitchIntensity: number;
+  readonly waveSpeed: number;
+};
+
+export type PolaroidFilmParams = {
+  readonly caption: string;
+  readonly dateStamp: string;
+  readonly filmTint: string;
+  readonly grainAndWarmth: number;
+  readonly floatTilt: number;
+};
 
 export interface Canvas2dContextLike {
   fillStyle: string | CanvasGradient | CanvasPattern;
@@ -91,6 +107,7 @@ export interface HeroKeyframeRenderer {
 export interface SceneEngineController<TParams> extends HeroKeyframeRenderer {
   readonly presetId: string;
   readonly slug: string;
+  readonly schemaVersion: number;
   readonly parameterGroups: ParameterGroups;
   readonly defaultParams: TParams;
   readonly heroKeyframe: HeroKeyframe;
@@ -102,12 +119,16 @@ export interface SceneEngineController<TParams> extends HeroKeyframeRenderer {
   dispose(): void;
 }
 
-export interface CreateTiltCardSceneOptions {
-  readonly initialParams?: Partial<TiltCardParams> | Record<string, unknown>;
-  readonly reducedMotion?: boolean;
-  readonly devicePixelRatio?: number;
-  readonly renderer?: WebGLRendererLike;
-  readonly keepRendererAliveOnDispose?: boolean;
-  readonly createRenderer?: () => WebGLRendererLike;
-  readonly createCanvas?: () => CanvasSurfaceLike;
+export interface CreateSceneOptions<TParams> {
+  readonly initialParams?: Partial<TParams> | Record<string, unknown> | undefined;
+  readonly reducedMotion?: boolean | undefined;
+  readonly devicePixelRatio?: number | undefined;
+  readonly renderer?: WebGLRendererLike | undefined;
+  readonly keepRendererAliveOnDispose?: boolean | undefined;
+  readonly createRenderer?: (() => WebGLRendererLike) | undefined;
+  readonly createCanvas?: (() => CanvasSurfaceLike) | undefined;
 }
+
+export type CreateTiltCardSceneOptions = CreateSceneOptions<TiltCardParams>;
+export type CreateGlitchTypeSceneOptions = CreateSceneOptions<GlitchTypeParams>;
+export type CreatePolaroidFilmSceneOptions = CreateSceneOptions<PolaroidFilmParams>;

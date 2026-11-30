@@ -1,0 +1,59 @@
+import {
+  ERROR_CODE,
+  validateSceneParameters,
+  type ParameterGroups,
+  type SceneParameterValue,
+} from '@vibestage/contracts';
+import type { SceneParamUpdateResult } from '../../types/sceneEngineTypes.js';
+
+function defineOwnField(target: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
+
+// Kiểm tra và hợp nhất bản vá tham số mẫu cảnh theo lược đồ chuẩn (TC-003, TC-004).
+export function resolvePresetParams<TParams extends Record<string, SceneParameterValue>>(
+  parameterGroups: ParameterGroups,
+  patch: Partial<TParams> | Record<string, unknown> | undefined,
+  previous: TParams,
+): SceneParamUpdateResult<TParams> {
+  if (patch !== undefined && (typeof patch !== 'object' || patch === null || Array.isArray(patch))) {
+    return {
+      ok: false,
+      errorCode: ERROR_CODE.ERR_INVALID_SCENE_PARAMETER,
+      fieldErrors: { patch: 'Bản vá tham số phải là đối tượng hợp lệ.' },
+      params: { ...previous },
+    };
+  }
+
+  const candidate = Object.create(null) as Record<string, unknown>;
+  for (const [key, value] of Object.entries(previous)) {
+    defineOwnField(candidate, key, value);
+  }
+  if (patch) {
+    for (const [key, value] of Object.entries(patch)) {
+      if (value !== undefined) {
+        defineOwnField(candidate, key, value);
+      }
+    }
+  }
+
+  const validation = validateSceneParameters(parameterGroups, candidate, previous);
+  if (!validation.ok) {
+    return {
+      ok: false,
+      errorCode: validation.errorCode,
+      fieldErrors: validation.fieldErrors,
+      params: { ...previous },
+    };
+  }
+
+  return {
+    ok: true,
+    params: { ...validation.value } as TParams,
+  };
+}

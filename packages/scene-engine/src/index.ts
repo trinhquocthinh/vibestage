@@ -32,6 +32,43 @@ export {
   type SocialSlideOverrides,
   type SocialSlideResolution,
 } from './canvas2d/renderSocialSlide.js';
+export { createGlitchTypeScene } from './presets/glitchType/createGlitchTypeScene.js';
+export {
+  DEFAULT_GLITCH_TYPE_PARAMS,
+  GLITCH_TYPE_HERO_KEYFRAME,
+  GLITCH_TYPE_PARAMETER_GROUPS,
+  GLITCH_TYPE_PRESET,
+  GLITCH_TYPE_PRESET_ID,
+  GLITCH_TYPE_SCHEMA_VERSION,
+  GLITCH_TYPE_SLUG,
+  GLITCH_TYPE_SWATCHES,
+  resolveGlitchTypeParams,
+} from './presets/glitchType/glitchTypePreset.js';
+export {
+  GLITCH_TYPE_FRAGMENT_SHADER,
+  GLITCH_TYPE_VERTEX_SHADER,
+} from './presets/glitchType/glitchTypeShader.js';
+export { paintGlitchTypeSurface } from './presets/glitchType/paintGlitchTypeSurface.js';
+export { createPolaroidFilmScene } from './presets/polaroidFilm/createPolaroidFilmScene.js';
+export {
+  paintPolaroidPaperMargin,
+  paintPolaroidPhotoArtwork,
+} from './presets/polaroidFilm/paintPolaroidFilmSurface.js';
+export {
+  DEFAULT_POLAROID_FILM_PARAMS,
+  POLAROID_FILM_HERO_KEYFRAME,
+  POLAROID_FILM_PARAMETER_GROUPS,
+  POLAROID_FILM_PRESET,
+  POLAROID_FILM_PRESET_ID,
+  POLAROID_FILM_SCHEMA_VERSION,
+  POLAROID_FILM_SLUG,
+  POLAROID_FILM_SWATCHES,
+  resolvePolaroidFilmParams,
+} from './presets/polaroidFilm/polaroidFilmPreset.js';
+export {
+  POLAROID_FILM_FRAGMENT_SHADER,
+  POLAROID_FILM_VERTEX_SHADER,
+} from './presets/polaroidFilm/polaroidFilmShader.js';
 export { createTiltCardScene } from './presets/tiltCard/createTiltCardScene.js';
 export { paintTiltCardSurface } from './presets/tiltCard/paintTiltCardSurface.js';
 export {
@@ -39,7 +76,9 @@ export {
   resolveTiltCardParams,
   TILT_CARD_HERO_KEYFRAME,
   TILT_CARD_PARAMETER_GROUPS,
+  TILT_CARD_PRESET,
   TILT_CARD_PRESET_ID,
+  TILT_CARD_SCHEMA_VERSION,
   TILT_CARD_SLUG,
   TILT_CARD_SWATCHES,
 } from './presets/tiltCard/tiltCardPreset.js';
@@ -60,8 +99,13 @@ export { SCENE_INPUT_MODE, type SceneInputMode } from './sensor/sceneInputMode.j
 export type {
   Canvas2dContextLike,
   CanvasSurfaceLike,
+  CreateGlitchTypeSceneOptions,
+  CreatePolaroidFilmSceneOptions,
+  CreateSceneOptions,
   CreateTiltCardSceneOptions,
+  GlitchTypeParams,
   HeroKeyframeRenderer,
+  PolaroidFilmParams,
   SceneContainerLike,
   SceneEngineController,
   SceneParamUpdateResult,

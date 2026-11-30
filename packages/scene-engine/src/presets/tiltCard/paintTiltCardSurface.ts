@@ -1,4 +1,5 @@
 import type { Canvas2dContextLike, CanvasSurfaceLike, TiltCardParams } from '../../types/sceneEngineTypes.js';
+import { drawWrappedText } from '../shared/drawWrappedText.js';
 
 function paintCardBackdrop(
   ctx: Canvas2dContextLike,
@@ -42,37 +43,6 @@ function paintCardBackdrop(
   ctx.fillRect(0, 0, width, height);
 }
 
-function drawWrappedHeadline(
-  ctx: Canvas2dContextLike,
-  text: string,
-  x: number,
-  y: number,
-  maxWidth: number,
-  lineHeight: number,
-  maxLines: number,
-): void {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  let line = '';
-  let lineIndex = 0;
-
-  for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word;
-    if (ctx.measureText(candidate).width > maxWidth && line) {
-      ctx.fillText(line, x, y + lineIndex * lineHeight);
-      line = word;
-      lineIndex += 1;
-      if (lineIndex >= maxLines) {
-        return;
-      }
-    } else {
-      line = candidate;
-    }
-  }
-  if (line && lineIndex < maxLines) {
-    ctx.fillText(line, x, y + lineIndex * lineHeight);
-  }
-}
-
 // Vẽ bề mặt thẻ kính 2D dùng làm texture sRGB cho mặt trước của 3D Tilt Card.
 export function paintTiltCardSurface(canvas: CanvasSurfaceLike, params: TiltCardParams): void {
   const ctx = canvas.getContext('2d');
@@ -94,7 +64,13 @@ export function paintTiltCardSurface(canvas: CanvasSurfaceLike, params: TiltCard
   ctx.fillStyle = '#FAFAFA';
   ctx.font = '700 68px "Plus Jakarta Sans Variable", "Plus Jakarta Sans", sans-serif';
   ctx.textBaseline = 'top';
-  drawWrappedHeadline(ctx, params.headline, 72, 220, width - 144, 80, 4);
+  drawWrappedText(ctx, params.headline, {
+    x: 72,
+    y: 220,
+    maxWidth: width - 144,
+    lineHeight: 80,
+    maxLines: 4,
+  });
 
   ctx.strokeStyle = '#27272A';
   ctx.lineWidth = 2;
