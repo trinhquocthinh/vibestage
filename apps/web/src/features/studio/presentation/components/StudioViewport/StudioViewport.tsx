@@ -57,6 +57,39 @@ function attachViewportObservers(
   };
 }
 
+interface MountViewportLifecycle {
+  readonly host: HTMLElement;
+  readonly presetId: string;
+  readonly initialParams: Readonly<Record<string, StudioParamValue>>;
+  readonly scenePort: StudioScenePort;
+  readonly isCancelled: () => boolean;
+  readonly onMounted: (handle: MountedStudioScene, detach: () => void) => void;
+  readonly onFallback: (reason: string) => void;
+}
+
+async function mountViewportScene(ctx: MountViewportLifecycle): Promise<void> {
+  try {
+    const mounted = await ctx.scenePort.mount(ctx.host, {
+      presetId: ctx.presetId,
+      initialParams: { ...ctx.initialParams },
+      reducedMotion: readReducedMotionPreference(),
+    });
+    if (ctx.isCancelled()) {
+      mounted.dispose();
+      return;
+    }
+    const detach = attachViewportObservers(ctx.host, mounted, () => {
+      if (ctx.isCancelled()) return;
+      mounted.dispose();
+      ctx.onFallback('WebGL context was lost. Switched safely to static preview mode.');
+    });
+    ctx.onMounted(mounted, detach);
+  } catch {
+    if (ctx.isCancelled()) return;
+    ctx.onFallback('WebGL is unavailable on this device. Running in static preview mode.');
+  }
+}
+
 function useStudioViewportMount(
   hostRef: RefObject<HTMLDivElement | null>,
   presetId: string,
@@ -70,6 +103,10 @@ function useStudioViewportMount(
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
 
   useEffect(() => {
+    initialParamsRef.current = initialParams;
+  }, [initialParams]);
+
+  useEffect(() => {
     const host = hostRef.current;
     if (!host) return undefined;
 
@@ -78,37 +115,25 @@ function useStudioViewportMount(
     setPhase('mounting');
     setFallbackReason(null);
 
-    const mountScene = async () => {
-      try {
-        const mounted = await scenePort.mount(host, {
-          initialParams: { ...initialParamsRef.current },
-          reducedMotion: readReducedMotionPreference(),
-        });
-        if (cancelled) {
-          mounted.dispose();
-          return;
-        }
+    void mountViewportScene({
+      host,
+      presetId,
+      initialParams: initialParamsRef.current,
+      scenePort,
+      isCancelled: () => cancelled,
+      onMounted(mounted, detach) {
+        detachObservers = detach;
         handleRef.current = mounted;
         onSceneHandleChange(mounted);
         setPhase('live');
-        detachObservers = attachViewportObservers(host, mounted, () => {
-          if (cancelled) return;
-          mounted.dispose();
-          handleRef.current = null;
-          onSceneHandleChange(null);
-          setFallbackReason('WebGL context was lost. Switched safely to static preview mode.');
-          setPhase('fallback');
-        });
-      } catch {
-        if (cancelled) return;
+      },
+      onFallback(reason) {
         handleRef.current = null;
         onSceneHandleChange(null);
-        setFallbackReason('WebGL is unavailable on this device. Running in static preview mode.');
+        setFallbackReason(reason);
         setPhase('fallback');
-      }
-    };
-
-    void mountScene();
+      },
+    });
 
     return () => {
       cancelled = true;

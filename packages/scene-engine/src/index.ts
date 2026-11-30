@@ -71,6 +71,11 @@ export {
   GLITCH_TYPE_VERTEX_SHADER,
 } from './presets/glitchType/glitchTypeShader.js';
 export { paintGlitchTypeSurface } from './presets/glitchType/paintGlitchTypeSurface.js';
+export {
+  EPIC2_SCENE_PRESETS,
+  mountPresetScene,
+  type AnyPresetSceneController,
+} from './presets/mountPresetScene.js';
 export { createPolaroidFilmScene } from './presets/polaroidFilm/createPolaroidFilmScene.js';
 export {
   paintPolaroidPaperMargin,
@@ -105,6 +110,20 @@ export {
   TILT_CARD_SWATCHES,
 } from './presets/tiltCard/tiltCardPreset.js';
 export { TILT_CARD_FRAGMENT_SHADER, TILT_CARD_VERTEX_SHADER } from './presets/tiltCard/tiltCardShader.js';
+export { createWin95CardScene } from './presets/win95Card/createWin95CardScene.js';
+export { paintWin95CardSurface } from './presets/win95Card/paintWin95CardSurface.js';
+export {
+  DEFAULT_WIN95_CARD_PARAMS,
+  resolveWin95CardParams,
+  WIN95_CARD_HERO_KEYFRAME,
+  WIN95_CARD_PARAMETER_GROUPS,
+  WIN95_CARD_PRESET,
+  WIN95_CARD_PRESET_ID,
+  WIN95_CARD_SCHEMA_VERSION,
+  WIN95_CARD_SLUG,
+  WIN95_CARD_SWATCHES,
+} from './presets/win95Card/win95CardPreset.js';
+export { WIN95_CARD_FRAGMENT_SHADER, WIN95_CARD_VERTEX_SHADER } from './presets/win95Card/win95CardShader.js';
 export {
   createBrowserTiltSensorEnvironment,
   createTiltController,
@@ -126,6 +145,7 @@ export type {
   CreatePolaroidFilmSceneOptions,
   CreateSceneOptions,
   CreateTiltCardSceneOptions,
+  CreateWin95CardSceneOptions,
   CubeShowcaseParams,
   GlitchTypeParams,
   HeroKeyframeRenderer,
@@ -135,6 +155,7 @@ export type {
   SceneParamUpdateResult,
   TiltCardParams,
   WebGLRendererLike,
+  Win95CardParams,
 } from './types/sceneEngineTypes.js';
 export { clampFrameDelta } from './webgl/clampFrameDelta.js';
 export {

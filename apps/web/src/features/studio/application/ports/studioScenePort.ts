@@ -1,6 +1,7 @@
 import type { SceneParameterValueMap } from '@vibestage/contracts';
 
 export interface MountStudioSceneOptions {
+  readonly presetId: string;
   readonly initialParams: SceneParameterValueMap;
   readonly reducedMotion: boolean;
 }

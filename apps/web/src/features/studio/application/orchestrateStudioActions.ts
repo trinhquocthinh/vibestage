@@ -5,6 +5,7 @@ import {
   type SceneDto,
   type SceneParameterValueMap,
 } from '@vibestage/contracts';
+import { applyPresetSelection } from '../domain/applyPresetSelection.js';
 import {
   applyCatalogError,
   applyCatalogLoaded,
@@ -82,6 +83,15 @@ export async function loadInitialStudioCatalog(apiPort: StudioApiPort): Promise<
   } catch (error: unknown) {
     return applyCatalogError(initial, formatStudioError(error, 'Unable to load scene presets.'));
   }
+}
+
+// Chuyển sang một mẫu cảnh khác trong danh mục hiện có và nạp lại tham số mặc định theo contracts.
+export function selectStudioPreset(state: StudioEditorState, presetId: string): StudioEditorState {
+  if (state.activePreset?.id === presetId) return state;
+  const nextPreset = state.presets.find((item) => item.id === presetId);
+  if (!nextPreset) return state;
+  const defaults = extractDefaultSceneParameters(nextPreset.parameterGroups as ParameterGroups);
+  return applyPresetSelection(state, nextPreset, defaults);
 }
 
 // Kiểm tra tham số qua contracts trước khi đồng bộ xuống SceneEngine; lỗi TC-004 giữ nguyên lastValidParameters.

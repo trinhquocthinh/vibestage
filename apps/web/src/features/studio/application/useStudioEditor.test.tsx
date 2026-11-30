@@ -28,6 +28,7 @@ function StudioEditorProbe() {
       data-param-cb={typeof editor.onParameterChange}
       data-publish-cb={typeof editor.onPublish}
       data-retry-cb={typeof editor.onRetry}
+      data-select-preset-cb={typeof editor.onSelectPreset}
       data-attach-cb={typeof editor.attachSceneHandle}
     >
       {editor.state.status}
@@ -43,6 +44,7 @@ describe('useStudioEditor', () => {
     expect(html).toContain('data-param-cb="function"');
     expect(html).toContain('data-publish-cb="function"');
     expect(html).toContain('data-retry-cb="function"');
+    expect(html).toContain('data-select-preset-cb="function"');
     expect(html).toContain('data-attach-cb="function"');
   });
 });

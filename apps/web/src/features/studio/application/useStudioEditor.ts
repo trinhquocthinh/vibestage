@@ -12,6 +12,7 @@ import {
 import {
   loadInitialStudioCatalog,
   publishStudioSceneFlow,
+  selectStudioPreset,
   toPublishedSnapshot,
   validateAndSyncParameterEdit,
 } from './orchestrateStudioActions.js';
@@ -68,10 +69,13 @@ export function useStudioEditor(apiPort: StudioApiPort) {
       );
     });
   }, [apiPort]);
+  const onSelectPreset = useCallback((presetId: string) => {
+    setState((prev) => selectStudioPreset(prev, presetId));
+  }, []);
   const onRetry = useCallback(() => {
     setState(createInitialStudioState());
     setReloadTick((n) => n + 1);
   }, []);
 
-  return { state, attachSceneHandle, onTitleChange, onParameterChange, onPublish, onRetry };
+  return { state, attachSceneHandle, onTitleChange, onParameterChange, onPublish, onRetry, onSelectPreset };
 }

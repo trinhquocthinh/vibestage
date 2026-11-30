@@ -34,6 +34,15 @@ export type CubeShowcaseParams = {
   readonly spinSpeed: number;
 };
 
+export type Win95CardParams = {
+  readonly windowTitle: string;
+  readonly dialogMessage: string;
+  readonly ctaLabel: string;
+  readonly titleBarColor: string;
+  readonly crtScanline: number;
+  readonly floatDepth: number;
+};
+
 export interface Canvas2dContextLike {
   fillStyle: string | CanvasGradient | CanvasPattern;
   strokeStyle: string | CanvasGradient | CanvasPattern;
@@ -142,3 +151,4 @@ export type CreateTiltCardSceneOptions = CreateSceneOptions<TiltCardParams>;
 export type CreateGlitchTypeSceneOptions = CreateSceneOptions<GlitchTypeParams>;
 export type CreatePolaroidFilmSceneOptions = CreateSceneOptions<PolaroidFilmParams>;
 export type CreateCubeShowcaseSceneOptions = CreateSceneOptions<CubeShowcaseParams>;
+export type CreateWin95CardSceneOptions = CreateSceneOptions<Win95CardParams>;

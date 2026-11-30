@@ -39,9 +39,9 @@ export function createThreeStudioSceneAdapter(): StudioScenePort {
     async mount(container: HTMLElement, options: MountStudioSceneOptions): Promise<MountedStudioScene> {
       const { engine, contextManager } = await loadSharedRuntime();
       const lease = contextManager.acquire({
-        presetId: engine.TILT_CARD_PRESET_ID,
+        presetId: options.presetId,
         mount: ({ renderer }) =>
-          engine.createTiltCardScene(container, {
+          engine.mountPresetScene(options.presetId, container, {
             renderer,
             keepRendererAliveOnDispose: true,
             initialParams: options.initialParams,

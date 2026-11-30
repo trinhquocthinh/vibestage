@@ -7,7 +7,13 @@ import { StudioControlsPanel } from '../../components/StudioControlsPanel/Studio
 import { StudioViewport } from '../../components/StudioViewport/StudioViewport.js';
 import './StudioPage.css';
 
-function StudioHeader({ state }: { readonly state: StudioEditorState }) {
+function StudioHeader({
+  state,
+  onSelectPreset,
+}: {
+  readonly state: StudioEditorState;
+  readonly onSelectPreset: (presetId: string) => void;
+}) {
   return (
     <header className="vs-studio-header">
       <div className="vs-studio-header__identity">
@@ -17,6 +23,21 @@ function StudioHeader({ state }: { readonly state: StudioEditorState }) {
         </span>
         <h1 className="vs-studio-header__title">{state.activePreset?.name ?? 'Studio Workbench'}</h1>
         <span className="vs-studio-badge">{(state.activePreset?.tier ?? 'free').toUpperCase()}</span>
+        {state.presets.length > 0 && state.activePreset ? (
+          <select
+            className="vs-studio-preset-select"
+            aria-label="Select scene preset"
+            data-testid="studio-preset-select"
+            value={state.activePreset.id}
+            onChange={(event) => onSelectPreset(event.target.value)}
+          >
+            {state.presets.map((preset) => (
+              <option key={preset.id} value={preset.id}>
+                {preset.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
       </div>
       <div className="vs-studio-header__meta">
         <span className="vs-studio-session">
@@ -85,7 +106,7 @@ export function StudioPage() {
 
   return (
     <div className="vs-studio-page" data-theme="dark">
-      <StudioHeader state={state} />
+      <StudioHeader state={state} onSelectPreset={editor.onSelectPreset} />
       {state.status === 'ready' && state.activePreset ? (
         <main className="vs-studio-workspace">
           <StudioViewport

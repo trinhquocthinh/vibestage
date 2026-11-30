@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   loadInitialStudioCatalog,
   publishStudioSceneFlow,
+  selectStudioPreset,
   toPublishedSnapshot,
   validateAndSyncParameterEdit,
 } from './orchestrateStudioActions.js';
@@ -210,5 +211,39 @@ describe('orchestrateStudioActions', () => {
     const failed = await publishStudioSceneFlow(publishInput(), failApi, scene);
     expect(failed.ok).toBe(false);
     if (!failed.ok) expect(failed.errorMessage).toContain('ERR_POSTER_REQUIRED');
+  });
+
+  it('selectStudioPreset đổi mẫu hợp lệ, đặt lại tham số mặc định và giữ nguyên state nếu không khớp', async () => {
+    const win95: ScenePresetSummaryDto = {
+      ...PRESET,
+      id: 'preset_win95_card',
+      slug: 'win95-nostalgia-card',
+      name: 'Win95 Nostalgia Card',
+      category: 'retro-ui',
+      parameterGroups: [
+        {
+          key: 'window',
+          label: 'Window Copy',
+          parameters: [
+            {
+              type: 'string',
+              key: 'windowTitle',
+              label: 'Window Title',
+              defaultValue: 'VIBESTAGE_95.EXE',
+              maxLength: 32,
+            },
+          ],
+        },
+      ],
+    };
+    const loaded = await loadInitialStudioCatalog(
+      mockApi({ listPresets: vi.fn(async () => [PRESET, win95]) }),
+    );
+    const switched = selectStudioPreset(loaded, 'preset_win95_card');
+    expect(switched.activePreset?.id).toBe('preset_win95_card');
+    expect(switched.title).toBe('Win95 Nostalgia Card');
+    expect(switched.validParameters).toEqual({ windowTitle: 'VIBESTAGE_95.EXE' });
+    expect(selectStudioPreset(switched, 'preset_win95_card')).toBe(switched);
+    expect(selectStudioPreset(switched, 'preset_missing')).toBe(switched);
   });
 });
