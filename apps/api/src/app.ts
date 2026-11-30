@@ -3,6 +3,7 @@ import { ERROR_CODE } from '@vibestage/contracts';
 import { registerHealthRoutes, type ApiBindings } from './features/health/presentation/healthRoutes.js';
 import { registerMediaRoutes } from './features/scenes/presentation/mediaRoutes.js';
 import { registerSceneRoutes } from './features/scenes/presentation/sceneRoutes.js';
+import { registerSocialExportRoutes } from './features/social-exports/presentation/socialExportRoutes.js';
 import { registerDevSeedSessionRoute } from './shared/auth/registerDevSeedSessionRoute.js';
 import { apiErrorHandler } from './shared/middleware/errorHandler.js';
 
@@ -38,6 +39,7 @@ export function createApiApp(): OpenAPIHono<ApiBindings> {
   registerHealthRoutes(app);
   registerSceneRoutes(app);
   registerMediaRoutes(app);
+  registerSocialExportRoutes(app);
   registerDevSeedSessionRoute(app);
 
   app.notFound((c) =>

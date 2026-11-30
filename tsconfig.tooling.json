@@ -4,5 +4,12 @@
     "lib": ["ES2023", "DOM"],
     "noEmit": true
   },
-  "include": ["tooling/**/*.ts", "packages/*/src/**/*.test.ts", "eslint.config.mjs", "vitest.config.ts"]
+  "include": [
+    "tooling/**/*.ts",
+    "packages/*/src/**/*.test.ts",
+    "apps/web/e2e/**/*.ts",
+    "apps/web/playwright.config.ts",
+    "eslint.config.mjs",
+    "vitest.config.ts"
+  ]
 }

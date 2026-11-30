@@ -59,3 +59,28 @@ export {
   type ScenePresetSummaryDto,
   type Vec3Tuple,
 } from './schemas/scenePreset.js';
+export {
+  MAX_CUSTOM_HANDLE_LENGTH,
+  validateCustomSignatureHandle,
+  type SignatureValidationResult,
+} from './schemas/signatureHandle.js';
+export {
+  AuthorizeSocialExportBodySchema,
+  AuthorizeSocialExportResponseSchema,
+  CommitSocialExportBodySchema,
+  CommitSocialExportResponseSchema,
+  EffectiveCornerSignatureSchema,
+  SocialAspectRatioSchema,
+  SocialExportResolutionSchema,
+  SocialExportScaleSchema,
+  SocialExportSignatureInputSchema,
+  SocialExportSlideInputSchema,
+  type AuthorizeSocialExportBodyDto,
+  type AuthorizeSocialExportResponseDto,
+  type CommitSocialExportBodyDto,
+  type CommitSocialExportResponseDto,
+  type EffectiveCornerSignatureDto,
+  type SocialExportResolutionDto,
+  type SocialExportSignatureInputDto,
+  type SocialExportSlideInputDto,
+} from './schemas/socialExport.js';
