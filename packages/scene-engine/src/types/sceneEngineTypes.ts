@@ -25,6 +25,15 @@ export type PolaroidFilmParams = {
   readonly floatTilt: number;
 };
 
+export type CubeShowcaseParams = {
+  readonly primaryTitle: string;
+  readonly secondaryMetric: string;
+  readonly topBadge: string;
+  readonly accentColor: string;
+  readonly rimGlow: number;
+  readonly spinSpeed: number;
+};
+
 export interface Canvas2dContextLike {
   fillStyle: string | CanvasGradient | CanvasPattern;
   strokeStyle: string | CanvasGradient | CanvasPattern;
@@ -132,3 +141,4 @@ export interface CreateSceneOptions<TParams> {
 export type CreateTiltCardSceneOptions = CreateSceneOptions<TiltCardParams>;
 export type CreateGlitchTypeSceneOptions = CreateSceneOptions<GlitchTypeParams>;
 export type CreatePolaroidFilmSceneOptions = CreateSceneOptions<PolaroidFilmParams>;
+export type CreateCubeShowcaseSceneOptions = CreateSceneOptions<CubeShowcaseParams>;

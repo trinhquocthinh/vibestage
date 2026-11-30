@@ -32,6 +32,28 @@ export {
   type SocialSlideOverrides,
   type SocialSlideResolution,
 } from './canvas2d/renderSocialSlide.js';
+export { createCubeShowcaseScene } from './presets/cubeShowcase/createCubeShowcaseScene.js';
+export {
+  CUBE_SHOWCASE_HERO_KEYFRAME,
+  CUBE_SHOWCASE_PARAMETER_GROUPS,
+  CUBE_SHOWCASE_PRESET,
+  CUBE_SHOWCASE_PRESET_ID,
+  CUBE_SHOWCASE_SCHEMA_VERSION,
+  CUBE_SHOWCASE_SLUG,
+  CUBE_SHOWCASE_SWATCHES,
+  DEFAULT_CUBE_SHOWCASE_PARAMS,
+  resolveCubeShowcaseParams,
+} from './presets/cubeShowcase/cubeShowcasePreset.js';
+export {
+  CUBE_SHOWCASE_FRAGMENT_SHADER,
+  CUBE_SHOWCASE_VERTEX_SHADER,
+} from './presets/cubeShowcase/cubeShowcaseShader.js';
+export {
+  paintCubeFrontFace,
+  paintCubeRightFace,
+  paintCubeStructuralFace,
+  paintCubeTopFace,
+} from './presets/cubeShowcase/paintCubeShowcaseSurface.js';
 export { createGlitchTypeScene } from './presets/glitchType/createGlitchTypeScene.js';
 export {
   DEFAULT_GLITCH_TYPE_PARAMS,
@@ -99,10 +121,12 @@ export { SCENE_INPUT_MODE, type SceneInputMode } from './sensor/sceneInputMode.j
 export type {
   Canvas2dContextLike,
   CanvasSurfaceLike,
+  CreateCubeShowcaseSceneOptions,
   CreateGlitchTypeSceneOptions,
   CreatePolaroidFilmSceneOptions,
   CreateSceneOptions,
   CreateTiltCardSceneOptions,
+  CubeShowcaseParams,
   GlitchTypeParams,
   HeroKeyframeRenderer,
   PolaroidFilmParams,

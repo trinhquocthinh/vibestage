@@ -8,7 +8,24 @@ interface DrawWrappedTextOptions {
   readonly maxLines: number;
 }
 
-// Ngắt dòng văn bản tự động theo độ rộng tối đa trên ngữ cảnh Canvas 2D dùng chung.
+function splitOversizedToken(ctx: Canvas2dContextLike, token: string, maxWidth: number): string[] {
+  if (ctx.measureText(token).width <= maxWidth) return [token];
+  const chunks: string[] = [];
+  let current = '';
+  for (const ch of token) {
+    const next = `${current}${ch}`;
+    if (ctx.measureText(next).width > maxWidth && current) {
+      chunks.push(current);
+      current = ch;
+    } else {
+      current = next;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+// Ngắt dòng văn bản tự động theo độ rộng tối đa trên ngữ cảnh Canvas 2D dùng chung (kể cả từ đơn dài).
 export function drawWrappedText(
   ctx: Canvas2dContextLike,
   text: string,
@@ -17,7 +34,11 @@ export function drawWrappedText(
   const { x, y, maxWidth, lineHeight, maxLines } = options;
   if (maxLines <= 0) return;
 
-  const words = text.trim().split(/\s+/).filter(Boolean);
+  const words = text
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .flatMap((token) => splitOversizedToken(ctx, token, maxWidth));
   let line = '';
   let lineIndex = 0;
 
