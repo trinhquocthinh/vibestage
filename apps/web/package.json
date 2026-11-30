@@ -13,6 +13,7 @@
   "dependencies": {
     "@vibestage/contracts": "workspace:*",
     "@vibestage/scene-engine": "workspace:*",
+    "fflate": "0.8.3",
     "openapi-fetch": "0.17.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

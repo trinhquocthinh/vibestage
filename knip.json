@@ -12,7 +12,12 @@
       "ignoreDependencies": ["@hono/zod-openapi"]
     },
     "apps/web": {
-      "entry": ["src/main.tsx!", "vite.config.ts"],
+      "entry": [
+        "src/main.tsx!",
+        "src/features/studio/application/useSocialExporter.ts!",
+        "src/features/studio/infrastructure/zipBuilder.ts!",
+        "vite.config.ts"
+      ],
       "project": ["src/**/*.{ts,tsx,css}!"],
       "ignoreDependencies": ["@vibestage/scene-engine", "tailwindcss", "wrangler", "zod"]
     },
