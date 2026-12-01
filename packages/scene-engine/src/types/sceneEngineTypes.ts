@@ -61,6 +61,16 @@ export type ConwayLifeParams = {
   readonly glowStrength: number;
 };
 
+export type FlipCardParams = {
+  readonly profileName: string;
+  readonly frontRole: string;
+  readonly backHeadline: string;
+  readonly backTag: string;
+  readonly accentColor: string;
+  readonly flipProgress: number;
+  readonly autoFlipSpeed: number;
+};
+
 export interface Canvas2dContextLike {
   fillStyle: string | CanvasGradient | CanvasPattern;
   strokeStyle: string | CanvasGradient | CanvasPattern;
@@ -172,3 +182,4 @@ export type CreateCubeShowcaseSceneOptions = CreateSceneOptions<CubeShowcasePara
 export type CreateWin95CardSceneOptions = CreateSceneOptions<Win95CardParams>;
 export type CreateVariableFontSceneOptions = CreateSceneOptions<VariableFontParams>;
 export type CreateConwayLifeSceneOptions = CreateSceneOptions<ConwayLifeParams>;
+export type CreateFlipCardSceneOptions = CreateSceneOptions<FlipCardParams>;

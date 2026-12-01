@@ -7,10 +7,16 @@ import {
   type ScenePreset,
 } from '@vibestage/contracts';
 import {
+  CONWAY_LIFE_PRESET_ID,
+  CONWAY_LIFE_SCHEMA_VERSION,
+  CONWAY_LIFE_SLUG,
+} from '../conwayLife/conwayLifePreset.js';
+import {
   CUBE_SHOWCASE_PRESET_ID,
   CUBE_SHOWCASE_SCHEMA_VERSION,
   CUBE_SHOWCASE_SLUG,
 } from '../cubeShowcase/cubeShowcasePreset.js';
+import { FLIP_CARD_PRESET_ID, FLIP_CARD_SCHEMA_VERSION, FLIP_CARD_SLUG } from '../flipCard/flipCardPreset.js';
 import {
   GLITCH_TYPE_PRESET_ID,
   GLITCH_TYPE_SCHEMA_VERSION,
@@ -22,6 +28,11 @@ import {
   POLAROID_FILM_SLUG,
 } from '../polaroidFilm/polaroidFilmPreset.js';
 import { TILT_CARD_PRESET_ID, TILT_CARD_SCHEMA_VERSION, TILT_CARD_SLUG } from '../tiltCard/tiltCardPreset.js';
+import {
+  VARIABLE_FONT_PRESET_ID,
+  VARIABLE_FONT_SCHEMA_VERSION,
+  VARIABLE_FONT_SLUG,
+} from '../variableFont/variableFontPreset.js';
 import {
   WIN95_CARD_PRESET_ID,
   WIN95_CARD_SCHEMA_VERSION,
@@ -65,6 +76,24 @@ export const SCENE_ENGINE_PRESET_MIGRATIONS: Readonly<Record<string, PresetMigra
     presetId: WIN95_CARD_PRESET_ID,
     presetSlug: WIN95_CARD_SLUG,
     currentVersion: WIN95_CARD_SCHEMA_VERSION,
+    steps: [],
+  },
+  [VARIABLE_FONT_PRESET_ID]: {
+    presetId: VARIABLE_FONT_PRESET_ID,
+    presetSlug: VARIABLE_FONT_SLUG,
+    currentVersion: VARIABLE_FONT_SCHEMA_VERSION,
+    steps: [],
+  },
+  [CONWAY_LIFE_PRESET_ID]: {
+    presetId: CONWAY_LIFE_PRESET_ID,
+    presetSlug: CONWAY_LIFE_SLUG,
+    currentVersion: CONWAY_LIFE_SCHEMA_VERSION,
+    steps: [],
+  },
+  [FLIP_CARD_PRESET_ID]: {
+    presetId: FLIP_CARD_PRESET_ID,
+    presetSlug: FLIP_CARD_SLUG,
+    currentVersion: FLIP_CARD_SCHEMA_VERSION,
     steps: [],
   },
 };

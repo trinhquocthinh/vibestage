@@ -1,5 +1,7 @@
 import type { ParameterGroups, PresetParameterMigrationStep } from '@vibestage/contracts';
+import { CONWAY_LIFE_PRESET_ID, DEFAULT_CONWAY_LIFE_PARAMS } from '../conwayLife/conwayLifePreset.js';
 import { CUBE_SHOWCASE_PRESET_ID, DEFAULT_CUBE_SHOWCASE_PARAMS } from '../cubeShowcase/cubeShowcasePreset.js';
+import { DEFAULT_FLIP_CARD_PARAMS, FLIP_CARD_PRESET_ID } from '../flipCard/flipCardPreset.js';
 import { DEFAULT_GLITCH_TYPE_PARAMS, GLITCH_TYPE_PRESET_ID } from '../glitchType/glitchTypePreset.js';
 import { DEFAULT_POLAROID_FILM_PARAMS, POLAROID_FILM_PRESET_ID } from '../polaroidFilm/polaroidFilmPreset.js';
 import {
@@ -7,6 +9,7 @@ import {
   TILT_CARD_PARAMETER_GROUPS,
   TILT_CARD_PRESET_ID,
 } from '../tiltCard/tiltCardPreset.js';
+import { DEFAULT_VARIABLE_FONT_PARAMS, VARIABLE_FONT_PRESET_ID } from '../variableFont/variableFontPreset.js';
 import { DEFAULT_WIN95_CARD_PARAMS, WIN95_CARD_PRESET_ID } from '../win95Card/win95CardPreset.js';
 
 export interface LegacySceneFixture {
@@ -26,6 +29,9 @@ export const ACTIVE_PRESET_VERSION_FIXTURES: readonly LegacySceneFixture[] = [
   { presetId: POLAROID_FILM_PRESET_ID, schemaVersion: 1, parameters: { ...DEFAULT_POLAROID_FILM_PARAMS } },
   { presetId: CUBE_SHOWCASE_PRESET_ID, schemaVersion: 1, parameters: { ...DEFAULT_CUBE_SHOWCASE_PARAMS } },
   { presetId: WIN95_CARD_PRESET_ID, schemaVersion: 1, parameters: { ...DEFAULT_WIN95_CARD_PARAMS } },
+  { presetId: VARIABLE_FONT_PRESET_ID, schemaVersion: 1, parameters: { ...DEFAULT_VARIABLE_FONT_PARAMS } },
+  { presetId: CONWAY_LIFE_PRESET_ID, schemaVersion: 1, parameters: { ...DEFAULT_CONWAY_LIFE_PARAMS } },
+  { presetId: FLIP_CARD_PRESET_ID, schemaVersion: 1, parameters: { ...DEFAULT_FLIP_CARD_PARAMS } },
 ];
 
 const TILT_CARD_V3_PARAMETER_GROUPS: ParameterGroups = [

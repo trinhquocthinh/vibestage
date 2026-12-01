@@ -63,6 +63,9 @@ export const PRESET_PARAMETER_MIGRATIONS: Readonly<Record<string, readonly Prese
     preset_polaroid_film: [],
     preset_cube_showcase: [],
     preset_win95_card: [],
+    preset_variable_font: [],
+    preset_conway_life: [],
+    preset_flip_card: [],
   };
 
 // Lấy danh sách bước chuyển đổi tham số đã đăng ký cho một presetId; trả về mảng rỗng nếu chưa có nâng cấp.

@@ -3,6 +3,7 @@ import type {
   ConwayLifeParams,
   CreateSceneOptions,
   CubeShowcaseParams,
+  FlipCardParams,
   GlitchTypeParams,
   PolaroidFilmParams,
   SceneContainerLike,
@@ -19,6 +20,8 @@ import {
   CUBE_SHOWCASE_PRESET_ID,
   CUBE_SHOWCASE_SLUG,
 } from './cubeShowcase/cubeShowcasePreset.js';
+import { createFlipCardScene } from './flipCard/createFlipCardScene.js';
+import { FLIP_CARD_PRESET_ID, FLIP_CARD_SLUG } from './flipCard/flipCardPreset.js';
 import { createGlitchTypeScene } from './glitchType/createGlitchTypeScene.js';
 import {
   GLITCH_TYPE_PRESET,
@@ -45,7 +48,8 @@ export type AnyPresetSceneController =
   | SceneEngineController<CubeShowcaseParams>
   | SceneEngineController<Win95CardParams>
   | SceneEngineController<VariableFontParams>
-  | SceneEngineController<ConwayLifeParams>;
+  | SceneEngineController<ConwayLifeParams>
+  | SceneEngineController<FlipCardParams>;
 
 // Danh sách đủ 5 mẫu cảnh đinh của Epic 2 (4 free + 1 pro, đồng bộ 1:1 với migration D1).
 export const EPIC2_SCENE_PRESETS: readonly ScenePreset[] = [
@@ -84,6 +88,9 @@ export function mountPresetScene(
     case CONWAY_LIFE_PRESET_ID:
     case CONWAY_LIFE_SLUG:
       return createConwayLifeScene(container, options);
+    case FLIP_CARD_PRESET_ID:
+    case FLIP_CARD_SLUG:
+      return createFlipCardScene(container, options);
     default:
       throw new RangeError(`Unsupported scene preset identifier: ${presetIdOrSlug}`);
   }

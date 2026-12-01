@@ -1,6 +1,6 @@
 import { ERROR_CODE, migrateSceneParameters, validatePresetMigrationChain } from '@vibestage/contracts';
 import { describe, expect, it } from 'vitest';
-import { EPIC2_SCENE_PRESETS } from '../mountPresetScene.js';
+import { BATCH1_SCENE_PRESETS } from '../registry.js';
 import { resolvePresetParams } from '../shared/resolvePresetParams.js';
 import { DEFAULT_TILT_CARD_PARAMS, TILT_CARD_PARAMETER_GROUPS } from '../tiltCard/tiltCardPreset.js';
 import { ACTIVE_PRESET_VERSION_FIXTURES, EVOLUTION_SIMULATION_FIXTURES } from './legacySceneFixtures.js';
@@ -12,9 +12,9 @@ import {
 
 describe('SceneEngine Preset Schema Migrations & Legacy Fixtures (NFR-9, TC-070, TC-071, TC-076)', () => {
   it('TC-076: 100% ScenePreset đang hoạt động có manifest hợp lệ và toàn bộ fixture mọi phiên bản đều nâng cấp qua kiểm tra', () => {
-    assertPublishablePresetMigrations(EPIC2_SCENE_PRESETS);
+    assertPublishablePresetMigrations(BATCH1_SCENE_PRESETS);
 
-    for (const preset of EPIC2_SCENE_PRESETS) {
+    for (const preset of BATCH1_SCENE_PRESETS) {
       const manifest = SCENE_ENGINE_PRESET_MIGRATIONS[preset.id];
       expect(manifest).toBeDefined();
       expect(manifest?.presetSlug).toBe(preset.slug);
@@ -71,7 +71,7 @@ describe('SceneEngine Preset Schema Migrations & Legacy Fixtures (NFR-9, TC-070,
   });
 
   it('TC-071: assertPublishablePresetMigrations từ chối ERR_SCHEMA_MIGRATION_MISSING nếu mẫu thiếu bước chuyển đổi', () => {
-    const first = EPIC2_SCENE_PRESETS[0]!;
+    const first = BATCH1_SCENE_PRESETS[0]!;
     expect(() =>
       assertPublishablePresetMigrations([{ ...first, schemaVersion: first.schemaVersion + 1 }]),
     ).toThrowError(ERROR_CODE.ERR_SCHEMA_MIGRATION_MISSING);

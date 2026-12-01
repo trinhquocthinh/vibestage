@@ -174,4 +174,19 @@ describe('mountPresetScene', () => {
     expect([l1.isActive(), l2.isActive(), manager.getMetrics().activeContextCount]).toEqual([false, true, 1]);
     manager.dispose();
   });
+
+  it('điều phối mountPresetScene chính xác cho Preset #8 3D Profile Flip Card (E3-S3-T3)', () => {
+    const container: SceneContainerLike = { clientWidth: 800, clientHeight: 600, appendChild: vi.fn() };
+    for (const identifier of ['preset_flip_card', '3d-profile-flip-card']) {
+      const controller = mountPresetScene(identifier, container, {
+        renderer: createMockRenderer(),
+        keepRendererAliveOnDispose: true,
+        createCanvas: () => createFakeCanvas(),
+      });
+      expect(controller.presetId).toBe('preset_flip_card');
+      expect(controller.slug).toBe('3d-profile-flip-card');
+      expect(controller.schemaVersion).toBe(1);
+      controller.dispose();
+    }
+  });
 });
