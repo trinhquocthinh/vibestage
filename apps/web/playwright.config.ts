@@ -31,7 +31,7 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: `rm -rf "${PERSIST_DIR}" && npx wrangler d1 migrations apply vibestage-sit-db --cwd ../api --local --persist-to "${PERSIST_DIR}" && npx wrangler dev --cwd ../api --local --ip 127.0.0.1 --port ${PREVIEW_PORT} --persist-to "${PERSIST_DIR}" --show-interactive-dev-session=false --log-level warn`,
+          command: `rm -rf "${PERSIST_DIR}" && npx wrangler d1 migrations apply vibestage-sit-db --cwd ../api --local --persist-to "${PERSIST_DIR}" && npx wrangler dev --cwd ../api --local --ip 127.0.0.1 --port ${PREVIEW_PORT} --var APP_PUBLIC_ORIGIN:${BASE_URL} --persist-to "${PERSIST_DIR}" --show-interactive-dev-session=false --log-level warn`,
           url: `${BASE_URL}/api/v1/health`,
           reuseExistingServer: false,
           timeout: 45_000,

@@ -62,16 +62,17 @@ describe('Tiện ích mật mã Web Crypto HMAC & Signed Token (E2-S3-T1)', () =
     expect(await verifySignedToken(SECRET, DOMAIN, nonCanonicalToken)).toBeNull();
   });
 
-  it('resolveQuotaSecret dùng secret hợp lệ, cho phép fallback ở local và ném 500 ở sit/production khi thiếu', () => {
+  it('resolveQuotaSecret đòi tối thiểu 32 ký tự trên sit/prod, cho fallback ở local và ném 500 khi thiếu/ngắn', () => {
     expect(resolveQuotaSecret({ ENVIRONMENT: 'production', SERVER_QUOTA_SALT: `  ${SECRET}  ` })).toBe(
       SECRET,
     );
-    expect(resolveQuotaSecret({ ENVIRONMENT: 'local' }).length).toBeGreaterThanOrEqual(16);
+    expect(resolveQuotaSecret({ ENVIRONMENT: 'local' }).length).toBeGreaterThanOrEqual(32);
 
     for (const envName of ['sit', 'production'] as const) {
       expect(() => resolveQuotaSecret({ ENVIRONMENT: envName })).toThrow(AppError);
       try {
-        resolveQuotaSecret({ ENVIRONMENT: envName, SERVER_QUOTA_SALT: 'too-short' });
+        resolveQuotaSecret({ ENVIRONMENT: envName, SERVER_QUOTA_SALT: 'a'.repeat(31) });
+        expect.fail('Kỳ vọng từ chối secret ngắn hơn 32 ký tự.');
       } catch (err) {
         expect((err as AppError).httpStatus).toBe(500);
         expect((err as AppError).code).toBe(ERROR_CODE.ERR_INTERNAL);

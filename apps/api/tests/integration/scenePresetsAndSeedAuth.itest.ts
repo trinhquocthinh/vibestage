@@ -1,4 +1,5 @@
 /// <reference types="@cloudflare/vitest-plugin/types" />
+import { ScenePresetSummarySchema } from '@vibestage/contracts';
 import { applyD1Migrations, env, SELF } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApiApp } from '../../src/app.js';
@@ -8,8 +9,18 @@ interface TestEnvWithMigrations extends Env {
 }
 
 const ORIGIN = 'https://vibestage-sit.toniboy.io.vn';
+const BATCH1_PRESET_IDS = [
+  'preset_3d_tilt',
+  'preset_glitch_type',
+  'preset_polaroid_film',
+  'preset_cube_showcase',
+  'preset_win95_card',
+  'preset_variable_font',
+  'preset_conway_life',
+  'preset_flip_card',
+];
 
-describe('Scene Presets Catalog & Dev Seed Session Integration (E1-S1-T2)', () => {
+describe('Scene Presets Catalog & Dev Seed Session Integration (E1-S1-T2 / E3-S3-T4)', () => {
   beforeAll(async () => {
     const testEnv = env as TestEnvWithMigrations;
     await applyD1Migrations(testEnv.DB, testEnv.TEST_MIGRATIONS);
@@ -19,11 +30,8 @@ describe('Scene Presets Catalog & Dev Seed Session Integration (E1-S1-T2)', () =
       .bind('preset_3d_tilt')
       .first<{ parameter_schema_json: string; hero_keyframe_json: string }>();
 
-    // Migration đã nạp sẵn 5 mẫu thật (4 free, 1 pro); bổ sung 3 mẫu phụ (1 free, 2 pro) + 2 deprecated + 1 unverified.
+    // Migration đã nạp đủ 8 mẫu Đợt 1 (5 free, 3 pro); chỉ thêm 2 deprecated + 1 unverified để kiểm lọc BR-004.
     const rows = [
-      ['preset_free_5', 'free', 'active', 1],
-      ['preset_pro_2', 'pro', 'active', 1],
-      ['preset_pro_3', 'pro', 'active', 1],
       ['preset_dep_1', 'free', 'deprecated', 1],
       ['preset_dep_2', 'pro', 'deprecated', 1],
       ['preset_unverified', 'free', 'active', 0],
@@ -51,11 +59,13 @@ describe('Scene Presets Catalog & Dev Seed Session Integration (E1-S1-T2)', () =
     }
   });
 
-  it('TC-001 & TC-002: GET /api/v1/scene-presets trả 8 mẫu active đã xác thực, lọc tier và chặn query sai', async () => {
+  it('TC-001 & TC-002: GET /api/v1/scene-presets trả đủ 8 mẫu Đợt 1 thật từ D1 (5 free + 3 pro), lọc tier và chặn query sai', async () => {
     const allRes = await SELF.fetch(`${ORIGIN}/api/v1/scene-presets`);
-    const allBody = (await allRes.json()) as { items: Array<{ id: string }> };
+    const allBody = (await allRes.json()) as { items: Array<{ id: string; tier: string }> };
     expect(allRes.status).toBe(200);
     expect(allBody.items).toHaveLength(8);
+    expect(new Set(allBody.items.map((i) => i.id))).toEqual(new Set(BATCH1_PRESET_IDS));
+    expect(allBody.items.every((item) => ScenePresetSummarySchema.safeParse(item).success)).toBe(true);
     expect(allBody.items.some((i) => i.id === 'preset_dep_1' || i.id === 'preset_unverified')).toBe(false);
 
     const freeRes = await SELF.fetch(`${ORIGIN}/api/v1/scene-presets?tier=free`);
@@ -64,12 +74,18 @@ describe('Scene Presets Catalog & Dev Seed Session Integration (E1-S1-T2)', () =
     expect(freeBody.items).toHaveLength(5);
     expect(freeBody.items.every((i) => i.tier === 'free')).toBe(true);
 
+    const proRes = await SELF.fetch(`${ORIGIN}/api/v1/scene-presets?tier=pro`);
+    const proBody = (await proRes.json()) as { items: Array<{ tier: string }> };
+    expect(proRes.status).toBe(200);
+    expect(proBody.items).toHaveLength(3);
+    expect(proBody.items.every((i) => i.tier === 'pro')).toBe(true);
+
     const invalidRes = await SELF.fetch(`${ORIGIN}/api/v1/scene-presets?tier=invalid`);
     expect(invalidRes.status).toBe(400);
     expect(((await invalidRes.json()) as { error: { code: string } }).error.code).toBe('ERR_BAD_REQUEST');
   });
 
-  it('POST /api/v1/dev/seed-session cấp cookie vs_session trên local/sit và trả 404 trên production', async () => {
+  it('POST /api/v1/dev/seed-session chỉ hoạt động trên local và trả 404 trên sit/production ([INFO-E2-01])', async () => {
     const localRes = await SELF.fetch(`${ORIGIN}/api/v1/dev/seed-session`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -81,17 +97,13 @@ describe('Scene Presets Catalog & Dev Seed Session Integration (E1-S1-T2)', () =
     expect(localCookie).toContain('HttpOnly');
 
     const app = createApiApp();
-    const sitRes = await app.fetch(new Request(`${ORIGIN}/api/v1/dev/seed-session`, { method: 'POST' }), {
-      ...env,
-      ENVIRONMENT: 'sit',
-    } as unknown as Env);
-    expect(sitRes.status).toBe(200);
-    expect(sitRes.headers.get('set-cookie')).toContain('Secure');
-
-    const prodRes = await app.fetch(new Request(`${ORIGIN}/api/v1/dev/seed-session`, { method: 'POST' }), {
-      ...env,
-      ENVIRONMENT: 'production',
-    } as unknown as Env);
-    expect(prodRes.status).toBe(404);
+    for (const targetEnv of ['sit', 'production'] as const) {
+      const res = await app.fetch(new Request(`${ORIGIN}/api/v1/dev/seed-session`, { method: 'POST' }), {
+        ...env,
+        ENVIRONMENT: targetEnv,
+      } as unknown as Env);
+      expect(res.status).toBe(404);
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe('ERR_NOT_FOUND');
+    }
   });
 });

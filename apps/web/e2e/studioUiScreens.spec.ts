@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { ScenePresetSummaryDto } from '@vibestage/contracts';
-import { EPIC2_SCENE_PRESETS } from '@vibestage/scene-engine';
+import { BATCH1_SCENE_PRESETS } from '@vibestage/scene-engine';
 
 function buildPresetPayload(): { readonly items: readonly ScenePresetSummaryDto[] } {
   return {
-    items: EPIC2_SCENE_PRESETS.map((preset) => ({
+    items: BATCH1_SCENE_PRESETS.map((preset) => ({
       id: preset.id,
       slug: preset.slug,
       name: preset.nameEn,
@@ -86,7 +86,7 @@ async function mockSocialExportRoutes(page: Page, callLog: string[]): Promise<vo
   });
 }
 
-test('S1 Preset Catalog: đủ 4 trạng thái (error/retry, 5 preset 0 WebGL, filter/empty) và điều hướng sang Studio', async ({
+test('S1 Preset Catalog: đủ 4 trạng thái (error/retry, 8 preset 0 WebGL, filter/empty) và điều hướng sang Studio', async ({
   page,
 }) => {
   await mockPresetsRoute(page, true);
@@ -94,19 +94,49 @@ test('S1 Preset Catalog: đủ 4 trạng thái (error/retry, 5 preset 0 WebGL, f
 
   await expect(page.getByTestId('catalog-error-panel')).toContainText('ERR_INTERNAL');
   await page.getByTestId('catalog-retry-btn').click();
-  await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 5 of 5 presets');
+  await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 8 of 8 presets');
   expect(await page.locator('canvas').count()).toBe(0);
 
   await page.getByTestId('catalog-tier-pro').click();
-  await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 1 of 5 presets');
-  await page.getByTestId('catalog-category-profile-card').click();
+  await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 3 of 8 presets');
+  await page.getByTestId('catalog-category-kinetic-type').click();
   await expect(page.getByTestId('catalog-empty-panel')).toBeVisible();
   await page.getByTestId('catalog-reset-filters-btn').click();
-  await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 5 of 5 presets');
+  await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 8 of 8 presets');
 
   await page.getByTestId('catalog-open-3d-tilt-card').click();
   await expect(page).toHaveURL(/\/studio\/3d-tilt-card$/);
   await expect(page.getByTestId('studio-preset-select')).toBeVisible();
+});
+
+test('S2 Studio Workbench: trạng thái lỗi ERR_* -> Retry phục hồi WEBGL LIVE và trạng thái rỗng an toàn', async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await mockPresetsRoute(page, true);
+  await page.goto('/studio/3d-tilt-card');
+  await expect(page.getByTestId('studio-error-state')).toContainText('ERR_INTERNAL');
+  await expect(page.getByTestId('studio-header-export-btn')).toBeDisabled();
+
+  await page.getByTestId('studio-retry-btn').click();
+  await expect(page.getByText('WEBGL LIVE')).toBeVisible();
+  await expect(page.locator('[data-testid="studio-preset-select"] option')).toHaveCount(8);
+
+  await page.unroute('**/api/v1/scene-presets');
+  await page.route('**/api/v1/scene-presets', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    });
+  });
+  await page.goto('/studio');
+  await expect(page.getByTestId('studio-empty-state')).toBeVisible();
+  await expect(page.getByTestId('studio-header-export-btn')).toBeDisabled();
+  expect(await page.locator('canvas').count()).toBe(0);
+  expect(pageErrors).toEqual([]);
 });
 
 test('S2 Sticky Mobile 390×844: tương phản #FF5500/#09090B, touch >= 44px và viewport ghim khi cuộn', async ({

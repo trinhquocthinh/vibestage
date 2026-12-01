@@ -16,6 +16,7 @@ export function applyPresetSelection(
     draftInputs: { ...defaultParameters },
     fieldErrors: {},
     publishError: null,
+    handoffNotice: null,
     publishedScene: null,
   };
 }

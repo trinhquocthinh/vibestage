@@ -13,13 +13,17 @@ import {
   selectDefaultStudioPreset,
   validateDraftTitle,
   type PresetCatalogItem,
-  type PublishedSceneSnapshot,
   type StudioEditorState,
   type StudioParamValue,
   type StudioSessionIdentity,
 } from '../domain/studioState.js';
 import { StudioApiError, type StudioApiPort } from './ports/studioApiPort.js';
 import type { MountedStudioScene } from './ports/studioScenePort.js';
+import {
+  restoreStudioDraftFromContext,
+  toPublishedSceneSnapshot,
+  type StudioLoadRestoreContext,
+} from './restoreStudioDraft.js';
 
 export type {
   PresetCatalogItem,
@@ -29,6 +33,17 @@ export type {
   StudioParamGroup,
   StudioParamValue,
 } from '../domain/studioState.js';
+export type { StudioLoadRestoreContext };
+
+interface TransientDraftCapture {
+  readonly presetId: string;
+  readonly presetSlug: string;
+  readonly presetName: string;
+  readonly presetTier: 'free' | 'pro';
+  readonly schemaVersion: number;
+  readonly title: string;
+  readonly parameters: Readonly<Record<string, StudioParamValue>>;
+}
 
 interface ParameterEditSyncResult {
   readonly ok: boolean;
@@ -48,7 +63,13 @@ interface PublishStudioSceneInput {
 
 type PublishStudioSceneResult =
   | { readonly ok: true; readonly scene: SceneDto; readonly sessionUser: StudioSessionIdentity }
-  | { readonly ok: false; readonly errorMessage: string; readonly titleError?: string | null };
+  | { readonly ok: false; readonly requiresAuth: true; readonly transientDraft: TransientDraftCapture }
+  | {
+      readonly ok: false;
+      readonly requiresAuth?: false | undefined;
+      readonly errorMessage: string;
+      readonly titleError?: string | null;
+    };
 
 const ERR_CODE_PREFIX_RE = /^ERR_[A-Z0-9_]+:/;
 
@@ -63,30 +84,27 @@ export function formatStudioError(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export function toPublishedSnapshot(scene: SceneDto): PublishedSceneSnapshot {
-  return {
-    id: scene.id,
-    title: scene.title,
-    status: scene.status,
-    poster: scene.poster,
-    updatedAt: scene.updatedAt,
-  };
-}
+export const toPublishedSnapshot = toPublishedSceneSnapshot;
 
-// Tải kho mẫu công khai từ Worker D1 và tự động chọn mẫu theo presetRef hoặc mặc định 3D Tilt Card (S2 Empty -> Ready).
+// Tải kho mẫu công khai từ Worker D1, kiểm phiên người dùng và khôi phục transientDraft nếu vừa quay lại từ OAuth.
 export async function loadInitialStudioCatalog(
   apiPort: StudioApiPort,
   preferredPresetRef?: string | null,
+  restoreContext?: StudioLoadRestoreContext,
 ): Promise<StudioEditorState> {
   const initial = createInitialStudioState();
   try {
-    const presets = await apiPort.listPresets();
+    const [presets, sessionUser] = await Promise.all([
+      apiPort.listPresets(),
+      apiPort.getSessionUser().catch(() => null),
+    ]);
     const chosen = selectDefaultStudioPreset(presets, preferredPresetRef);
     if (!chosen) {
       return applyCatalogLoaded(initial, [], {}, preferredPresetRef);
     }
     const defaults = extractDefaultSceneParameters(chosen.parameterGroups as ParameterGroups);
-    return applyCatalogLoaded(initial, presets, defaults, preferredPresetRef);
+    const baseState = applyCatalogLoaded(initial, presets, defaults, preferredPresetRef);
+    return restoreStudioDraftFromContext(baseState, chosen, sessionUser, apiPort, restoreContext);
   } catch (error: unknown) {
     return applyCatalogError(initial, formatStudioError(error, 'Unable to load scene presets.'));
   }
@@ -135,7 +153,7 @@ export function validateAndSyncParameterEdit(
   };
 }
 
-// Điều phối luồng Publish toàn tuyến: chụp HeroKeyframe Blob -> seed dev session -> tạo draft -> PATCH R2.
+// Điều phối Save/Publish: khách guest lưu tạm transientDraft và rẽ sang /login; thành viên tạo draft -> PATCH poster R2.
 export async function publishStudioSceneFlow(
   input: PublishStudioSceneInput,
   apiPort: StudioApiPort,
@@ -151,16 +169,28 @@ export async function publishStudioSceneFlow(
   if (Object.keys(input.fieldErrors).length > 0) {
     return { ok: false, errorMessage: 'Please resolve invalid parameter values before publishing.' };
   }
+
+  const validParams: SceneParameterValueMap = { ...input.validParameters };
+  const transientDraft: TransientDraftCapture = {
+    presetId: input.activePreset.id,
+    presetSlug: input.activePreset.slug,
+    presetName: input.activePreset.name,
+    presetTier: input.activePreset.tier,
+    schemaVersion: input.activePreset.schemaVersion,
+    title: titleCheck.value,
+    parameters: validParams,
+  };
+
+  if (!input.sessionUser) {
+    return { ok: false, requiresAuth: true, transientDraft };
+  }
   if (!sceneHandle) {
     return { ok: false, errorMessage: '3D viewport is not ready to capture a ScenePoster.' };
   }
 
   try {
     const posterBlob = await sceneHandle.capturePosterBlob();
-    const sessionUser = input.sessionUser ?? (await apiPort.ensureDevSession());
-    const validParams: SceneParameterValueMap = { ...input.validParameters };
     let targetSceneId = input.sceneId;
-
     if (!targetSceneId) {
       const draft = await apiPort.createDraftScene({
         presetId: input.activePreset.id,
@@ -176,8 +206,11 @@ export async function publishStudioSceneFlow(
       parameters: validParams,
       posterBlob,
     });
-    return { ok: true, scene: published, sessionUser };
+    return { ok: true, scene: published, sessionUser: input.sessionUser };
   } catch (error: unknown) {
+    if (error instanceof StudioApiError && error.status === 401) {
+      return { ok: false, requiresAuth: true, transientDraft };
+    }
     return { ok: false, errorMessage: formatStudioError(error, 'Unable to publish scene.') };
   }
 }

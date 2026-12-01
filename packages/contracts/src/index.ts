@@ -1,4 +1,26 @@
 export { CORNER_SIGNATURE_MODE, type CornerSignatureMode } from './enums/cornerSignatureMode.js';
+export {
+  AuthSessionResponseSchema,
+  CompleteRegistrationBodySchema,
+  CompleteRegistrationResponseSchema,
+  OAUTH_PROVIDER,
+  OAuthProviderParamSchema,
+  OAuthProviderSchema,
+  PendingRegistrationSummarySchema,
+  StartOAuthLoginBodySchema,
+  StartOAuthLoginResponseSchema,
+  TransientSceneDraftSchema,
+  UserProfileDtoSchema,
+  type AuthSessionResponseDto,
+  type CompleteRegistrationBodyDto,
+  type CompleteRegistrationResponseDto,
+  type OAuthProvider,
+  type PendingRegistrationSummaryDto,
+  type StartOAuthLoginBodyDto,
+  type StartOAuthLoginResponseDto,
+  type TransientSceneDraftDto,
+  type UserProfileDto,
+} from './schemas/auth.js';
 export { ERROR_CODE, type ErrorCode } from './enums/errorCode.js';
 export { PRODUCT_EVENT_NAME, type ProductEventName } from './enums/productEventName.js';
 export { SCENE_PRESET_STATUS, type ScenePresetStatus } from './enums/presetStatus.js';
@@ -40,18 +62,29 @@ export {
 } from './schemas/scene.js';
 export {
   extractDefaultSceneParameters,
+  getRegisteredPresetMigrations,
   HexColorSchema,
+  isPlainParameterObject,
+  migrateSceneParameters,
   ParameterGroupsSchema,
+  PRESET_PARAMETER_MIGRATIONS,
+  sanitizeParameterRecord,
   SceneParameterDefinitionSchema,
   SceneParameterGroupSchema,
   SceneParameterValueMapSchema,
   SceneParameterValueSchema,
+  validatePresetMigrationChain,
   validateSceneParameters,
+  type MigrateSceneParametersInput,
+  type MigrateSceneParametersResult,
   type ParameterGroups,
+  type PresetParameterMigrationStep,
   type SceneParameterDefinition,
   type SceneParameterGroup,
   type SceneParameterValue,
   type SceneParameterValueMap,
+  type ValidatePresetMigrationChainInput,
+  type ValidatePresetMigrationChainResult,
   type ValidateSceneParametersResult,
 } from './schemas/sceneParams.js';
 export {

@@ -14,6 +14,7 @@ interface StudioControlsPanelProps {
   readonly fieldErrors: Readonly<Record<string, string>>;
   readonly isPublishing: boolean;
   readonly publishError: string | null;
+  readonly handoffNotice: string | null;
   readonly publishedScene: PublishedSceneSnapshot | null;
   readonly onTitleChange: (nextTitle: string) => void;
   readonly onParameterChange: (paramKey: string, rawValue: StudioParamValue) => void;
@@ -60,10 +61,14 @@ function SceneTitleSection({
 
 function PublishedPosterCard({ scene }: { readonly scene: PublishedSceneSnapshot }) {
   return (
-    <section className="vs-poster-card" aria-labelledby="published-r2-poster-heading">
+    <section
+      className="vs-poster-card"
+      data-testid="studio-saved-scene-card"
+      aria-labelledby="published-r2-poster-heading"
+    >
       <div className="vs-poster-card__header">
         <h2 id="published-r2-poster-heading" className="vs-poster-card__title">
-          Published R2 Poster
+          {scene.status === 'published' ? 'Published R2 Poster' : 'Saved Scene Draft'}
         </h2>
         <span className="vs-poster-card__status">{scene.status.toUpperCase()}</span>
       </div>
@@ -91,6 +96,55 @@ function PublishedPosterCard({ scene }: { readonly scene: PublishedSceneSnapshot
   );
 }
 
+function StudioActionsFooter({
+  handoffNotice,
+  publishError,
+  isPublishing,
+  hasValidationErrors,
+  onOpenExport,
+  onPublish,
+}: {
+  readonly handoffNotice: string | null;
+  readonly publishError: string | null;
+  readonly isPublishing: boolean;
+  readonly hasValidationErrors: boolean;
+  readonly onOpenExport: () => void;
+  readonly onPublish: () => void;
+}) {
+  return (
+    <div className="vs-controls__actions">
+      {handoffNotice ? (
+        <p className="vs-handoff-warning" role="status" data-testid="studio-pro-draft-warning">
+          {handoffNotice}
+        </p>
+      ) : null}
+      {publishError ? (
+        <p className="vs-publish-error" role="alert">
+          {publishError}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        className="vs-btn-primary"
+        data-testid="studio-open-export-btn"
+        disabled={hasValidationErrors}
+        onClick={onOpenExport}
+      >
+        Export Image
+      </button>
+      <button
+        type="button"
+        className="vs-btn-secondary"
+        data-testid="studio-save-scene-btn"
+        disabled={isPublishing || hasValidationErrors}
+        onClick={onPublish}
+      >
+        {isPublishing ? 'Publishing Scene...' : 'Save & Publish Scene'}
+      </button>
+    </div>
+  );
+}
+
 export function StudioControlsPanel({
   title,
   titleError,
@@ -99,6 +153,7 @@ export function StudioControlsPanel({
   fieldErrors,
   isPublishing,
   publishError,
+  handoffNotice,
   publishedScene,
   onTitleChange,
   onParameterChange,
@@ -126,30 +181,14 @@ export function StudioControlsPanel({
         </section>
       ))}
 
-      <div className="vs-controls__actions">
-        {publishError ? (
-          <p className="vs-publish-error" role="alert">
-            {publishError}
-          </p>
-        ) : null}
-        <button
-          type="button"
-          className="vs-btn-primary"
-          data-testid="studio-open-export-btn"
-          disabled={hasValidationErrors}
-          onClick={onOpenExport}
-        >
-          Export Image
-        </button>
-        <button
-          type="button"
-          className="vs-btn-secondary"
-          disabled={isPublishing || hasValidationErrors}
-          onClick={onPublish}
-        >
-          {isPublishing ? 'Publishing Scene...' : 'Save & Publish Scene'}
-        </button>
-      </div>
+      <StudioActionsFooter
+        handoffNotice={handoffNotice}
+        publishError={publishError}
+        isPublishing={isPublishing}
+        hasValidationErrors={hasValidationErrors}
+        onOpenExport={onOpenExport}
+        onPublish={onPublish}
+      />
 
       {publishedScene ? <PublishedPosterCard scene={publishedScene} /> : null}
     </aside>

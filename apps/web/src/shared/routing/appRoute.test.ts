@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildStudioPresetPath, navigateToAppRoute, parseAppRoute, readCurrentAppRoute } from './appRoute.js';
+import {
+  buildStudioPresetPath,
+  navigateToAppRoute,
+  parseAppRoute,
+  readCurrentAppRoute,
+  readCurrentLocationSearch,
+} from './appRoute.js';
 
 describe('appRoute', () => {
   it('phân tích đúng các route S1 (/), S2 (/studio, /studio/:presetRef, /scenes/:sceneId) và /status', () => {
@@ -27,6 +33,13 @@ describe('appRoute', () => {
 
     expect(parseAppRoute('/status')).toEqual({ kind: 'status' });
     expect(parseAppRoute('/status/health')).toEqual({ kind: 'status' });
+    expect(parseAppRoute('/login')).toEqual({ kind: 'login' });
+    expect(parseAppRoute('/login/callback')).toEqual({ kind: 'login' });
+    expect(parseAppRoute('/onboarding/terms')).toEqual({ kind: 'onboarding_terms' });
+  });
+
+  it('readCurrentLocationSearch trả chuỗi rỗng trên môi trường Node không có window', () => {
+    expect(readCurrentLocationSearch()).toBe('');
   });
 
   it('tạo đường dẫn studio an toàn theo slug hoặc id', () => {

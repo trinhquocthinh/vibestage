@@ -8,7 +8,7 @@ interface PresetCatalogCardProps {
 }
 
 interface PresetStaticPreviewMeta {
-  readonly variant: 'tilt' | 'glitch' | 'polaroid' | 'cube' | 'win95';
+  readonly variant: 'tilt' | 'glitch' | 'polaroid' | 'cube' | 'win95' | 'variable' | 'conway' | 'flip';
   readonly badge: string;
   readonly title: string;
   readonly meta: string;
@@ -43,6 +43,27 @@ function resolveStaticPreviewMeta(preset: PresetCatalogItem): PresetStaticPrevie
         badge: 'VIBESTAGE_95.EXE',
         title: 'System Ready',
         meta: 'CLASSIC BEVEL · CRT',
+      };
+    case 'variable-kinetic-font':
+      return {
+        variant: 'variable',
+        badge: 'VARIABLE AXIS',
+        title: 'Variable Motion',
+        meta: 'WGHT 200-900 · INTER VAR',
+      };
+    case 'conway-generative-life':
+      return {
+        variant: 'conway',
+        badge: 'B3/S23 AUTOMATA',
+        title: 'Conway Matrix',
+        meta: 'PRO · PHOSPHOR 60FPS',
+      };
+    case '3d-profile-flip-card':
+      return {
+        variant: 'flip',
+        badge: 'DUAL-SIDED CARD',
+        title: 'Profile Flip 3D',
+        meta: 'PRO · FRONT & DOSSIER',
       };
     default:
       return {

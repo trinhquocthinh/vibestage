@@ -24,21 +24,21 @@ export const SocialExportSlideInputSchema = z.object({
 
 export type SocialExportSlideInputDto = z.infer<typeof SocialExportSlideInputSchema>;
 
-// Chấp nhận chuỗi customHandle bất kỳ ở tầng giao thức để miền nghiệp vụ trả đúng 422 ERR_INVALID_SIGNATURE_HANDLE (TC-016).
+// Chấp nhận chuỗi customHandle bất kỳ ở tầng giao thức để miền nghiệp vụ trả đúng 422 ERR_INVALID_SIGNATURE_HANDLE (TC-016), kèm trần thô 512 ký tự.
 export const SocialExportSignatureInputSchema = z.object({
   mode: CornerSignatureModeSchema.optional(),
-  customHandle: z.string().optional(),
+  customHandle: z.string().max(512).optional(),
 });
 
 export type SocialExportSignatureInputDto = z.infer<typeof SocialExportSignatureInputSchema>;
 
-// Chấp nhận slideCount/slides chưa chặn biên ở Zod để miền nghiệp vụ trả đúng 422 ERR_CAROUSEL_SLIDE_LIMIT (TC-015).
+// Chấp nhận slideCount/slides vượt trần nghiệp vụ ở Zod để domain trả đúng 422 ERR_CAROUSEL_SLIDE_LIMIT (TC-015), nhưng khóa trần thô chống DoS.
 export const AuthorizeSocialExportBodySchema = z.object({
-  presetId: z.string().min(1),
+  presetId: z.string().min(1).max(128),
   aspectRatio: SocialAspectRatioSchema.optional(),
   scale: SocialExportScaleSchema.optional(),
-  slideCount: z.number().int().optional(),
-  slides: z.array(SocialExportSlideInputSchema).optional(),
+  slideCount: z.number().int().max(1000).optional(),
+  slides: z.array(SocialExportSlideInputSchema).max(100).optional(),
   baseParameters: SceneParameterValueMapSchema.optional(),
   signature: SocialExportSignatureInputSchema.optional(),
 });

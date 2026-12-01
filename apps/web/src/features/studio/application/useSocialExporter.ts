@@ -15,6 +15,7 @@ import {
 } from './createSocialExportRunner.js';
 import type { SocialExportExecutionInput, SocialExportExecutionResult } from './orchestrateSocialExport.js';
 
+export { resolveDisplayedExportQuota } from '../domain/studioExportQuota.js';
 export {
   MAX_CAROUSEL_SLIDES,
   MAX_SLIDE_BODY_LENGTH,

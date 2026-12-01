@@ -91,6 +91,22 @@
   background-color: #18181b;
 }
 
+.vs-catalog-card__mock--variable .vs-catalog-card__mock-frame {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: linear-gradient(135deg, #09090b 0%, #172554 100%);
+}
+
+.vs-catalog-card__mock--conway .vs-catalog-card__mock-frame {
+  border-color: rgba(34, 197, 94, 0.6);
+  background: radial-gradient(circle at top right, rgba(34, 197, 94, 0.16), #09090b 72%);
+}
+
+.vs-catalog-card__mock--flip .vs-catalog-card__mock-frame {
+  border-color: rgba(244, 63, 94, 0.55);
+  transform: perspective(600px) rotateY(10deg);
+  background: linear-gradient(145deg, #18181b 0%, #27272a 100%);
+}
+
 .vs-catalog-card__mock-badge {
   font-family: var(--font-mono);
   font-size: 10px;

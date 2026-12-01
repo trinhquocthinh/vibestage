@@ -43,6 +43,34 @@ export type Win95CardParams = {
   readonly floatDepth: number;
 };
 
+export type VariableFontParams = {
+  readonly displayPhrase: string;
+  readonly axisCaption: string;
+  readonly inkColor: string;
+  readonly weightAxis: number;
+  readonly weightContrast: number;
+  readonly waveAmplitude: number;
+};
+
+export type ConwayLifeParams = {
+  readonly headline: string;
+  readonly statusTag: string;
+  readonly cellColor: string;
+  readonly cellDensity: number;
+  readonly simulationSpeed: number;
+  readonly glowStrength: number;
+};
+
+export type FlipCardParams = {
+  readonly profileName: string;
+  readonly frontRole: string;
+  readonly backHeadline: string;
+  readonly backTag: string;
+  readonly accentColor: string;
+  readonly flipProgress: number;
+  readonly autoFlipSpeed: number;
+};
+
 export interface Canvas2dContextLike {
   fillStyle: string | CanvasGradient | CanvasPattern;
   strokeStyle: string | CanvasGradient | CanvasPattern;
@@ -152,3 +180,6 @@ export type CreateGlitchTypeSceneOptions = CreateSceneOptions<GlitchTypeParams>;
 export type CreatePolaroidFilmSceneOptions = CreateSceneOptions<PolaroidFilmParams>;
 export type CreateCubeShowcaseSceneOptions = CreateSceneOptions<CubeShowcaseParams>;
 export type CreateWin95CardSceneOptions = CreateSceneOptions<Win95CardParams>;
+export type CreateVariableFontSceneOptions = CreateSceneOptions<VariableFontParams>;
+export type CreateConwayLifeSceneOptions = CreateSceneOptions<ConwayLifeParams>;
+export type CreateFlipCardSceneOptions = CreateSceneOptions<FlipCardParams>;

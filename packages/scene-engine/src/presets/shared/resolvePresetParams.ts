@@ -1,5 +1,6 @@
 import {
   ERROR_CODE,
+  isPlainParameterObject,
   validateSceneParameters,
   type ParameterGroups,
   type SceneParameterValue,
@@ -15,13 +16,13 @@ function defineOwnField(target: Record<string, unknown>, key: string, value: unk
   });
 }
 
-// Kiểm tra và hợp nhất bản vá tham số mẫu cảnh theo lược đồ chuẩn (TC-003, TC-004).
+// Kiểm tra và hợp nhất bản vá tham số mẫu cảnh theo lược đồ chuẩn; chặn prototype lạ theo [INFO-E2-03] (TC-003, TC-004).
 export function resolvePresetParams<TParams extends Record<string, SceneParameterValue>>(
   parameterGroups: ParameterGroups,
   patch: Partial<TParams> | Record<string, unknown> | undefined,
   previous: TParams,
 ): SceneParamUpdateResult<TParams> {
-  if (patch !== undefined && (typeof patch !== 'object' || patch === null || Array.isArray(patch))) {
+  if (patch !== undefined && !isPlainParameterObject(patch)) {
     return {
       ok: false,
       errorCode: ERROR_CODE.ERR_INVALID_SCENE_PARAMETER,
@@ -30,6 +31,7 @@ export function resolvePresetParams<TParams extends Record<string, SceneParamete
     };
   }
 
+  // Dùng Object.create(null) + defineProperty để truyền nguyên khóa lạ (kể cả __proto__) cho validateSceneParameters báo fieldErrors mà không pollute prototype.
   const candidate = Object.create(null) as Record<string, unknown>;
   for (const [key, value] of Object.entries(previous)) {
     defineOwnField(candidate, key, value);

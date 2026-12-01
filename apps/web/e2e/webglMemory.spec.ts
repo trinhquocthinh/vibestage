@@ -1,6 +1,6 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import type { ScenePresetSummaryDto } from '@vibestage/contracts';
-import { EPIC2_SCENE_PRESETS } from '@vibestage/scene-engine';
+import { BATCH1_SCENE_PRESETS } from '@vibestage/scene-engine';
 
 const HEAP_GROWTH_LIMIT_BYTES = 50 * 1024 * 1024;
 const SWITCH_ITERATIONS = 20;
@@ -19,7 +19,7 @@ interface InstrumentedWindow extends Window {
 
 function buildPresetCatalogPayload(): { readonly items: readonly ScenePresetSummaryDto[] } {
   return {
-    items: EPIC2_SCENE_PRESETS.map((preset) => ({
+    items: BATCH1_SCENE_PRESETS.map((preset) => ({
       id: preset.id,
       slug: preset.slug,
       name: preset.nameEn,
@@ -124,7 +124,7 @@ async function setupStudioPage(page: Page): Promise<{ readonly externalRequests:
   return { externalRequests };
 }
 
-test('TC-055: đổi 5 mẫu 20 lần giữ tăng heap < 50MB, active WebGL <= 1 và phục hồi sau context lost', async ({
+test('TC-055: đổi 8 mẫu Đợt 1 20 lần giữ tăng heap < 50MB, active WebGL <= 1 và phục hồi sau context lost', async ({
   page,
 }) => {
   const { externalRequests } = await setupStudioPage(page);
@@ -132,7 +132,7 @@ test('TC-055: đổi 5 mẫu 20 lần giữ tăng heap < 50MB, active WebGL <= 1
   await cdp.send('Performance.enable');
   await cdp.send('HeapProfiler.enable');
 
-  const presetIds = EPIC2_SCENE_PRESETS.map((p) => p.id);
+  const presetIds = BATCH1_SCENE_PRESETS.map((p) => p.id);
   const select = page.getByTestId('studio-preset-select');
   const canvas = page.locator('.vs-viewport__canvas-host canvas');
 
@@ -165,7 +165,7 @@ test('TC-055: đổi 5 mẫu 20 lần giữ tăng heap < 50MB, active WebGL <= 1
     page.getByText('WebGL context was lost. Switched safely to static preview mode.'),
   ).toBeVisible();
 
-  await select.selectOption(presetIds[4]!);
+  await select.selectOption(presetIds[7]!);
   await expect(canvas).toBeVisible();
   await expect(page.getByText('WEBGL LIVE')).toBeVisible();
   await waitTwoAnimationFrames(page);

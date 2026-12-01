@@ -1,20 +1,14 @@
-import type { MouseEvent } from 'react';
-import { navigateToAppRoute } from '@web/shared/routing/appRoute.js';
+import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
 import type { StudioEditorState } from '../../../application/orchestrateStudioActions.js';
 import './StudioHeader.css';
 
 interface StudioHeaderProps {
   readonly state: StudioEditorState;
   readonly remainingQuota: number;
+  readonly maxDailyQuota?: number | undefined;
   readonly canExport: boolean;
   readonly onSelectPreset: (presetId: string) => void;
   readonly onOpenExport: () => void;
-}
-
-function handleSpaClick(event: MouseEvent<HTMLAnchorElement>, path: string): void {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-  event.preventDefault();
-  navigateToAppRoute(path);
 }
 
 function StudioHeaderIdentity(props: {
@@ -24,7 +18,7 @@ function StudioHeaderIdentity(props: {
   const tier = props.state.activePreset?.tier ?? 'free';
   return (
     <div className="vs-studio-header__identity">
-      <a className="vs-studio-header__brand" href="/" onClick={(e) => handleSpaClick(e, '/')}>
+      <a className="vs-studio-header__brand" href="/" onClick={(e) => handleSpaLinkClick(e, '/')}>
         VibeStage
       </a>
       <span className="vs-studio-header__sep" aria-hidden="true">
@@ -34,7 +28,7 @@ function StudioHeaderIdentity(props: {
         className="vs-studio-header__gallery-link"
         href="/"
         data-testid="studio-presets-link"
-        onClick={(e) => handleSpaClick(e, '/')}
+        onClick={(e) => handleSpaLinkClick(e, '/')}
       >
         Presets
       </a>
@@ -67,6 +61,7 @@ function StudioHeaderIdentity(props: {
 export function StudioHeader({
   state,
   remainingQuota,
+  maxDailyQuota = 3,
   canExport,
   onSelectPreset,
   onOpenExport,
@@ -76,9 +71,9 @@ export function StudioHeader({
       <StudioHeaderIdentity state={state} onSelectPreset={onSelectPreset} />
       <div className="vs-studio-header__meta">
         <span className="vs-studio-quota" data-testid="studio-header-quota">
-          {remainingQuota}/3 exports today
+          {remainingQuota}/{maxDailyQuota} exports today
         </span>
-        <a className="vs-studio-status-link" href="/status" onClick={(e) => handleSpaClick(e, '/status')}>
+        <a className="vs-studio-status-link" href="/status" onClick={(e) => handleSpaLinkClick(e, '/status')}>
           System Status
         </a>
         <button

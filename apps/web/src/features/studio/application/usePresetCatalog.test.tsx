@@ -35,9 +35,7 @@ const SAMPLE_PRESETS: readonly ScenePresetSummaryDto[] = [
 function makeApiPort(overrides: Partial<StudioApiPort> = {}): StudioApiPort {
   return {
     listPresets: vi.fn(async () => SAMPLE_PRESETS),
-    ensureDevSession: vi.fn(async () => {
-      throw new Error('not called');
-    }),
+    getSessionUser: vi.fn(async () => null),
     createDraftScene: vi.fn(async () => {
       throw new Error('not called');
     }),

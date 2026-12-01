@@ -1,20 +1,27 @@
 import type { ScenePreset } from '@vibestage/contracts';
 import type {
+  ConwayLifeParams,
   CreateSceneOptions,
   CubeShowcaseParams,
+  FlipCardParams,
   GlitchTypeParams,
   PolaroidFilmParams,
   SceneContainerLike,
   SceneEngineController,
   TiltCardParams,
+  VariableFontParams,
   Win95CardParams,
 } from '../types/sceneEngineTypes.js';
+import { CONWAY_LIFE_PRESET_ID, CONWAY_LIFE_SLUG } from './conwayLife/conwayLifePreset.js';
+import { createConwayLifeScene } from './conwayLife/createConwayLifeScene.js';
 import { createCubeShowcaseScene } from './cubeShowcase/createCubeShowcaseScene.js';
 import {
   CUBE_SHOWCASE_PRESET,
   CUBE_SHOWCASE_PRESET_ID,
   CUBE_SHOWCASE_SLUG,
 } from './cubeShowcase/cubeShowcasePreset.js';
+import { createFlipCardScene } from './flipCard/createFlipCardScene.js';
+import { FLIP_CARD_PRESET_ID, FLIP_CARD_SLUG } from './flipCard/flipCardPreset.js';
 import { createGlitchTypeScene } from './glitchType/createGlitchTypeScene.js';
 import {
   GLITCH_TYPE_PRESET,
@@ -29,6 +36,8 @@ import {
 } from './polaroidFilm/polaroidFilmPreset.js';
 import { createTiltCardScene } from './tiltCard/createTiltCardScene.js';
 import { TILT_CARD_PRESET, TILT_CARD_PRESET_ID, TILT_CARD_SLUG } from './tiltCard/tiltCardPreset.js';
+import { createVariableFontScene } from './variableFont/createVariableFontScene.js';
+import { VARIABLE_FONT_PRESET_ID, VARIABLE_FONT_SLUG } from './variableFont/variableFontPreset.js';
 import { createWin95CardScene } from './win95Card/createWin95CardScene.js';
 import { WIN95_CARD_PRESET, WIN95_CARD_PRESET_ID, WIN95_CARD_SLUG } from './win95Card/win95CardPreset.js';
 
@@ -37,7 +46,10 @@ export type AnyPresetSceneController =
   | SceneEngineController<GlitchTypeParams>
   | SceneEngineController<PolaroidFilmParams>
   | SceneEngineController<CubeShowcaseParams>
-  | SceneEngineController<Win95CardParams>;
+  | SceneEngineController<Win95CardParams>
+  | SceneEngineController<VariableFontParams>
+  | SceneEngineController<ConwayLifeParams>
+  | SceneEngineController<FlipCardParams>;
 
 // Danh sách đủ 5 mẫu cảnh đinh của Epic 2 (4 free + 1 pro, đồng bộ 1:1 với migration D1).
 export const EPIC2_SCENE_PRESETS: readonly ScenePreset[] = [
@@ -70,6 +82,15 @@ export function mountPresetScene(
     case WIN95_CARD_PRESET_ID:
     case WIN95_CARD_SLUG:
       return createWin95CardScene(container, options);
+    case VARIABLE_FONT_PRESET_ID:
+    case VARIABLE_FONT_SLUG:
+      return createVariableFontScene(container, options);
+    case CONWAY_LIFE_PRESET_ID:
+    case CONWAY_LIFE_SLUG:
+      return createConwayLifeScene(container, options);
+    case FLIP_CARD_PRESET_ID:
+    case FLIP_CARD_SLUG:
+      return createFlipCardScene(container, options);
     default:
       throw new RangeError(`Unsupported scene preset identifier: ${presetIdOrSlug}`);
   }

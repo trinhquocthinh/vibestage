@@ -1,5 +1,12 @@
 export const SESSION_COOKIE_NAME = 'vs_session';
 
+// Sinh chuỗi hex ngẫu nhiên 32 bytes (64 ký tự hex) bằng Web Crypto cho token phiên người dùng.
+export function generateRandomHexToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 // Băm token phiên ngẫu nhiên sang chuỗi hex SHA-256 bằng Web Crypto (05-tech-spec §5.1).
 export async function hashSessionToken(rawToken: string): Promise<string> {
   const bytes = new TextEncoder().encode(rawToken);

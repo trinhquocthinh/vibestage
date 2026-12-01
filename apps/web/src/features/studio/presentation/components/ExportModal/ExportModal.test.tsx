@@ -45,6 +45,7 @@ function renderModal(
   overrides: {
     readonly isOpen?: boolean;
     readonly exporterState?: SocialExporterState;
+    readonly maxDailyQuota?: number;
     readonly isExporting?: boolean;
     readonly initialTab?: 'social' | 'web_code';
     readonly initialMode?: 'single' | 'carousel';
@@ -56,6 +57,7 @@ function renderModal(
       preset={PRESET}
       baseParameters={{ headline: 'Design Engineer', roleTag: 'OPEN' }}
       exporterState={overrides.exporterState ?? IDLE_STATE}
+      maxDailyQuota={overrides.maxDailyQuota}
       isExporting={overrides.isExporting ?? false}
       initialTab={overrides.initialTab}
       initialMode={overrides.initialMode}
@@ -84,6 +86,12 @@ describe('ExportModal (S3)', () => {
     expect(html).toContain('Made with VibeStage');
     expect(html).not.toContain('Made with VibeS...');
     expect(html).not.toContain('Next.js + Three.js + WebGL');
+
+    const freeHtml = renderModal({
+      maxDailyQuota: 20,
+      exporterState: { ...IDLE_STATE, remainingDailyQuota: 19 },
+    });
+    expect(freeHtml).toContain('19/20 exports left today');
   });
 
   it('hiển thị trạng thái Rỗng Carousel (1 trang) với nút + Add Slide (max 10) và khóa nút xuất ZIP', () => {

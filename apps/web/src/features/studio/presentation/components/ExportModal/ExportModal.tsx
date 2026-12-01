@@ -28,6 +28,7 @@ interface ExportModalProps {
   readonly preset: PresetCatalogItem;
   readonly baseParameters: Readonly<Record<string, StudioParamValue>>;
   readonly exporterState: SocialExporterState;
+  readonly maxDailyQuota?: number | undefined;
   readonly isExporting: boolean;
   readonly initialTab?: ExportModalTab | undefined;
   readonly initialMode?: ExportMode | undefined;
@@ -118,6 +119,7 @@ function ExportModalPanel(props: {
   readonly presetId: string;
   readonly presetName: string;
   readonly exporterState: SocialExporterState;
+  readonly maxDailyQuota?: number | undefined;
   readonly isExporting: boolean;
   readonly draft: ExportModalDraft;
   readonly onClose: () => void;
@@ -126,11 +128,13 @@ function ExportModalPanel(props: {
 }) {
   const { draft, exporterState, isExporting, presetId, presetName } = props;
   const progress = resolveProgressInfo(exporterState);
+  const maxDaily = props.maxDailyQuota ?? 3;
   return (
     <div className="vs-export-modal__panel">
       <ExportModalHeader
         presetName={presetName}
-        remainingQuota={exporterState.remainingDailyQuota ?? 3}
+        remainingQuota={exporterState.remainingDailyQuota ?? maxDaily}
+        maxDailyQuota={maxDaily}
         isExporting={isExporting}
         onClose={props.onClose}
       />
@@ -210,6 +214,7 @@ function ExportModalDialog(props: Omit<ExportModalProps, 'isOpen'>) {
         presetId={props.preset.id}
         presetName={props.preset.name}
         exporterState={props.exporterState}
+        maxDailyQuota={props.maxDailyQuota}
         isExporting={props.isExporting}
         draft={draft}
         onClose={handleClose}
