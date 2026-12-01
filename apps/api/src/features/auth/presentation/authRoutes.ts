@@ -15,7 +15,6 @@ import { startOAuthLogin } from '../application/startOAuthLogin.js';
 import { createDrizzleSessionRepository } from '../infrastructure/drizzleSessionRepository.js';
 import { createArcticOAuthGateway } from '../infrastructure/oauthProviders.js';
 import {
-  assertSameOriginRequest,
   AUTH_ERROR_RESPONSE,
   formatAuthCookie,
   OAUTH_STATE_COOKIE_NAME,
@@ -95,7 +94,6 @@ async function readOptionalStartBody(request: Request): Promise<z.infer<typeof S
 
 function registerStartRoute(app: OpenAPIHono<ApiBindings>): void {
   app.openapi(startOAuthRoute, async (c) => {
-    assertSameOriginRequest(c.req.header('sec-fetch-site'), c.req.header('origin'), c.env.APP_PUBLIC_ORIGIN);
     const { provider } = c.req.valid('param');
     const body = c.req.raw.bodyUsed ? (c.req.valid('json') ?? {}) : await readOptionalStartBody(c.req.raw);
     const result = await startOAuthLogin(
@@ -177,7 +175,6 @@ function registerCallbackRoute(app: OpenAPIHono<ApiBindings>): void {
 
 function registerLogoutRoute(app: OpenAPIHono<ApiBindings>): void {
   app.openapi(logoutRoute, async (c) => {
-    assertSameOriginRequest(c.req.header('sec-fetch-site'), c.req.header('origin'), c.env.APP_PUBLIC_ORIGIN);
     const rawSessionToken = parseCookieValue(c.req.header('cookie'), SESSION_COOKIE_NAME);
     await logoutSession({ rawSessionToken }, { sessionRepository: createDrizzleSessionRepository(c.env.DB) });
     c.header('Set-Cookie', formatAuthCookie(SESSION_COOKIE_NAME, '', 0, c.env.ENVIRONMENT), { append: true });

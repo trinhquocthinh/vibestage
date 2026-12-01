@@ -7,7 +7,9 @@ import { registerMediaRoutes } from './features/scenes/presentation/mediaRoutes.
 import { registerSceneRoutes } from './features/scenes/presentation/sceneRoutes.js';
 import { registerSocialExportRoutes } from './features/social-exports/presentation/socialExportRoutes.js';
 import { registerDevSeedSessionRoute } from './shared/auth/registerDevSeedSessionRoute.js';
+import { createCsrfOriginGuard } from './shared/middleware/csrfOriginGuard.js';
 import { apiErrorHandler } from './shared/middleware/errorHandler.js';
+import { registerRequestBodyLimits } from './shared/middleware/requestBodyLimit.js';
 
 export function createApiApp(): OpenAPIHono<ApiBindings> {
   const app = new OpenAPIHono<ApiBindings>({
@@ -37,6 +39,9 @@ export function createApiApp(): OpenAPIHono<ApiBindings> {
       c.header('X-Robots-Tag', 'noindex, nofollow');
     }
   });
+
+  app.use('/api/*', createCsrfOriginGuard());
+  registerRequestBodyLimits(app);
 
   registerHealthRoutes(app);
   registerAuthRoutes(app);

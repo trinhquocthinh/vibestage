@@ -16,7 +16,6 @@ import { readAuthSession } from '../application/readAuthSession.js';
 import { createDrizzleRegistrationRepository } from '../infrastructure/drizzleRegistrationRepository.js';
 import { createDrizzleSessionRepository } from '../infrastructure/drizzleSessionRepository.js';
 import {
-  assertSameOriginRequest,
   AUTH_ERROR_RESPONSE,
   formatAuthCookie,
   PENDING_OAUTH_COOKIE_NAME,
@@ -80,7 +79,6 @@ function registerGetSessionRoute(app: OpenAPIHono<ApiBindings>): void {
 
 function registerCompleteRegistrationRoute(app: OpenAPIHono<ApiBindings>): void {
   app.openapi(completeRegistrationRoute, async (c) => {
-    assertSameOriginRequest(c.req.header('sec-fetch-site'), c.req.header('origin'), c.env.APP_PUBLIC_ORIGIN);
     const cookieHeader = c.req.header('cookie');
     const rawPendingCookie = parseCookieValue(cookieHeader, PENDING_OAUTH_COOKIE_NAME);
     const body = c.req.valid('json');

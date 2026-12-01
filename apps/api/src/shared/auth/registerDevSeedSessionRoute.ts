@@ -77,23 +77,17 @@ async function upsertDevUserAndSession(dbBinding: D1Database, userKey: string, p
   return { rawToken, user: { id: userId, email, displayName, subscriptionPlan: plan } };
 }
 
-// Endpoint nội bộ local/sit để khởi tạo phiên thử nghiệm (không đưa vào OpenAPI công khai).
+// Endpoint nội bộ chỉ dành cho môi trường local/E2E (tắt 404 hoàn toàn trên sit/production — [INFO-E2-01]).
 export function registerDevSeedSessionRoute(app: OpenAPIHono<ApiBindings>): void {
   app.post('/api/v1/dev/seed-session', async (c) => {
-    const environment = c.env.ENVIRONMENT;
-    if (environment !== 'local' && environment !== 'sit') {
+    if (c.env.ENVIRONMENT !== 'local') {
       throw new AppError(ERROR_CODE.ERR_NOT_FOUND, 404, 'The requested endpoint does not exist.');
-    }
-
-    if (c.req.header('sec-fetch-site') === 'cross-site') {
-      throw new AppError(ERROR_CODE.ERR_BAD_REQUEST, 403, 'Cross-site requests are not allowed.');
     }
 
     const { userKey, plan } = await parseOptionalSeedBody(c.req.raw);
     const { rawToken, user } = await upsertDevUserAndSession(c.env.DB, userKey, plan);
-    const secureFlag = environment === 'sit' ? '; Secure' : '';
 
-    c.header('Set-Cookie', `${SESSION_COOKIE_NAME}=${rawToken}; HttpOnly; Path=/; SameSite=Lax${secureFlag}`);
+    c.header('Set-Cookie', `${SESSION_COOKIE_NAME}=${rawToken}; HttpOnly; Path=/; SameSite=Lax`);
     return c.json({ user }, 200);
   });
 }

@@ -9,7 +9,7 @@ import {
 } from '@vibestage/contracts';
 import { AppError } from '@api/shared/errors/AppError.js';
 
-const MAX_BASE64_POSTER_LENGTH = Math.ceil((MAX_SCENE_POSTER_BYTES * 4) / 3) + 4;
+const MAX_RAW_POSTER_CEILING_BYTES = MAX_SCENE_POSTER_BYTES * 2;
 
 export const UpdateSceneMultipartSchema = z.object({
   title: z.string().trim().min(1).max(100).optional(),
@@ -25,9 +25,10 @@ export interface ParsedPatchPayload {
   readonly posterBytes?: Uint8Array | undefined;
 }
 
-function decodeBase64Bytes(base64Input: string): Uint8Array {
+function decodeBase64Bytes(base64Input: string, maxPosterBytes: number): Uint8Array {
   const cleaned = base64Input.replace(/^data:[^;]+;base64,/, '').trim();
-  if (cleaned.length > MAX_BASE64_POSTER_LENGTH) {
+  const maxBase64Length = Math.ceil((maxPosterBytes * 4) / 3) + 4;
+  if (cleaned.length > maxBase64Length) {
     throw new AppError(
       ERROR_CODE.ERR_MEDIA_TOO_LARGE,
       413,
@@ -46,8 +47,11 @@ function decodeBase64Bytes(base64Input: string): Uint8Array {
   }
 }
 
-// Giải mã payload multipart/form-data cho PATCH /api/v1/scenes/{sceneId} với kiểm tra giới hạn 5 MB trước đọc.
-export async function parseMultipartPatchPayload(rawForm: unknown): Promise<ParsedPatchPayload> {
+// Giải mã payload multipart/form-data cho PATCH /api/v1/scenes/{sceneId} với trần thô chống tràn trước kiểm định QuotaPolicy.
+export async function parseMultipartPatchPayload(
+  rawForm: unknown,
+  maxPosterBytes = MAX_RAW_POSTER_CEILING_BYTES,
+): Promise<ParsedPatchPayload> {
   const parsedForm = UpdateSceneMultipartSchema.safeParse(rawForm);
   if (!parsedForm.success) {
     throw new AppError(ERROR_CODE.ERR_BAD_REQUEST, 400, 'Malformed request payload.');
@@ -72,7 +76,7 @@ export async function parseMultipartPatchPayload(rawForm: unknown): Promise<Pars
   let posterBytes: Uint8Array | undefined;
   if (form.poster !== undefined) {
     if (form.poster instanceof Blob) {
-      if (form.poster.size > MAX_SCENE_POSTER_BYTES) {
+      if (form.poster.size > maxPosterBytes) {
         throw new AppError(
           ERROR_CODE.ERR_MEDIA_TOO_LARGE,
           413,
@@ -81,7 +85,7 @@ export async function parseMultipartPatchPayload(rawForm: unknown): Promise<Pars
       }
       posterBytes = new Uint8Array(await form.poster.arrayBuffer());
     } else if (typeof form.poster === 'string' && form.poster.length > 0) {
-      posterBytes = decodeBase64Bytes(form.poster);
+      posterBytes = decodeBase64Bytes(form.poster, maxPosterBytes);
     } else {
       throw new AppError(ERROR_CODE.ERR_BAD_REQUEST, 400, 'Malformed request payload.');
     }
@@ -96,7 +100,10 @@ export async function parseMultipartPatchPayload(rawForm: unknown): Promise<Pars
 }
 
 // Giải mã payload JSON cho PATCH /api/v1/scenes/{sceneId}.
-export function parseJsonPatchPayload(rawJson: unknown): ParsedPatchPayload {
+export function parseJsonPatchPayload(
+  rawJson: unknown,
+  maxPosterBytes = MAX_RAW_POSTER_CEILING_BYTES,
+): ParsedPatchPayload {
   const parsed = UpdateSceneJsonBodySchema.safeParse(rawJson);
   if (!parsed.success) {
     throw new AppError(ERROR_CODE.ERR_BAD_REQUEST, 400, 'Malformed request payload.');
@@ -105,6 +112,8 @@ export function parseJsonPatchPayload(rawJson: unknown): ParsedPatchPayload {
     title: parsed.data.title,
     parameters: parsed.data.parameters,
     targetStatus: parsed.data.targetStatus,
-    posterBytes: parsed.data.posterBase64 ? decodeBase64Bytes(parsed.data.posterBase64) : undefined,
+    posterBytes: parsed.data.posterBase64
+      ? decodeBase64Bytes(parsed.data.posterBase64, maxPosterBytes)
+      : undefined,
   };
 }

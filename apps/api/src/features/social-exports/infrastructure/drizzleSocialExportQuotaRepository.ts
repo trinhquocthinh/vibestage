@@ -1,8 +1,8 @@
 import type { SubscriptionPlan } from '@vibestage/contracts';
 import { and, eq } from 'drizzle-orm';
+import { createDrizzleQuotaRepository } from '@api/features/billing/infrastructure/drizzleQuotaRepository.js';
 import { createDbClient } from '@api/shared/db/createDbClient.js';
 import { dailyExportQuotas } from '@api/shared/db/schema/ops.js';
-import { quotaPolicies } from '@api/shared/db/schema/users.js';
 import type {
   CommitDailyExportInput,
   CommitDailyExportResult,
@@ -115,16 +115,10 @@ export function createDrizzleSocialExportQuotaRepository(
   dbBinding: D1Database,
 ): SocialExportQuotaRepositoryPort {
   const db = createDbClient(dbBinding);
+  const quotaRepository = createDrizzleQuotaRepository(dbBinding);
   return {
     async findQuotaPolicyByPlan(plan: SubscriptionPlan): Promise<QuotaPolicyRecord | null> {
-      const [match] = await db.select().from(quotaPolicies).where(eq(quotaPolicies.plan, plan)).limit(1);
-      if (!match) return null;
-      return {
-        plan,
-        maxDailySocialExports: match.maxDailySocialExports,
-        maxCarouselSlides: match.maxCarouselSlides,
-        maxDailyExportsPerNetwork: match.maxDailyExportsPerNetwork,
-      };
+      return quotaRepository.findByPlan(plan);
     },
 
     async getDailyExportCount(actorKey: string, utcDate: string): Promise<number> {

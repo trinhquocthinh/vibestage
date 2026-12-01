@@ -74,6 +74,21 @@ describe('validateCustomSignatureHandle và lược đồ SocialExport (E2-S3-T1
 
     expect(CommitSocialExportBodySchema.safeParse({ exportToken: '' }).success).toBe(false);
     expect(CommitSocialExportBodySchema.safeParse({ exportToken: 'a'.repeat(2049) }).success).toBe(false);
+
+    // [LOW-E2-01] Trần thô chống DoS Zod trong khi vẫn giữ 422 cho TC-015/TC-016.
+    expect(AuthorizeSocialExportBodySchema.safeParse({ presetId: 'p'.repeat(129) }).success).toBe(false);
+    expect(
+      AuthorizeSocialExportBodySchema.safeParse({
+        presetId: 'preset_3d_tilt',
+        slides: Array.from({ length: 101 }, () => ({ headline: 'Hi' })),
+      }).success,
+    ).toBe(false);
+    expect(
+      AuthorizeSocialExportBodySchema.safeParse({
+        presetId: 'preset_3d_tilt',
+        signature: { mode: CORNER_SIGNATURE_MODE.CUSTOM_HANDLE, customHandle: 'x'.repeat(513) },
+      }).success,
+    ).toBe(false);
   });
 
   it('xác thực đúng định dạng DTO phản hồi của Authorize và Commit', () => {

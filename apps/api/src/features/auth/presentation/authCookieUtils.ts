@@ -1,5 +1,4 @@
-import { ERROR_CODE, ErrorEnvelopeSchema } from '@vibestage/contracts';
-import { AppError } from '@api/shared/errors/AppError.js';
+import { ErrorEnvelopeSchema } from '@vibestage/contracts';
 
 export const OAUTH_STATE_COOKIE_NAME = 'vs_oauth_state';
 export const PENDING_OAUTH_COOKIE_NAME = 'vs_pending_oauth';
@@ -18,25 +17,4 @@ export function formatAuthCookie(
 ): string {
   const secure = environment === 'local' ? '' : '; Secure';
   return `${name}=${value}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
-}
-
-export function assertSameOriginRequest(
-  secFetchSite: string | undefined,
-  originHeader: string | undefined,
-  appPublicOrigin: string,
-): void {
-  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
-    throw new AppError(
-      ERROR_CODE.ERR_BAD_REQUEST,
-      403,
-      'Cross-origin state-changing requests are not allowed.',
-    );
-  }
-  if (originHeader && originHeader !== new URL(appPublicOrigin).origin) {
-    throw new AppError(
-      ERROR_CODE.ERR_BAD_REQUEST,
-      403,
-      'Cross-origin state-changing requests are not allowed.',
-    );
-  }
 }

@@ -47,7 +47,7 @@ export type SceneDto = z.infer<typeof SceneDtoSchema>;
 
 // Dữ liệu đầu vào khởi tạo Scene mới qua POST /api/v1/scenes (SPEC-006).
 export const CreateSceneBodySchema = z.object({
-  presetId: z.string().min(1),
+  presetId: z.string().min(1).max(128),
   title: z.string().trim().min(1).max(100),
   parameters: SceneParameterValueMapSchema,
 });

@@ -69,7 +69,7 @@ describe('Scene Presets Catalog & Dev Seed Session Integration (E1-S1-T2)', () =
     expect(((await invalidRes.json()) as { error: { code: string } }).error.code).toBe('ERR_BAD_REQUEST');
   });
 
-  it('POST /api/v1/dev/seed-session cấp cookie vs_session trên local/sit và trả 404 trên production', async () => {
+  it('POST /api/v1/dev/seed-session chỉ hoạt động trên local và trả 404 trên sit/production ([INFO-E2-01])', async () => {
     const localRes = await SELF.fetch(`${ORIGIN}/api/v1/dev/seed-session`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -81,17 +81,13 @@ describe('Scene Presets Catalog & Dev Seed Session Integration (E1-S1-T2)', () =
     expect(localCookie).toContain('HttpOnly');
 
     const app = createApiApp();
-    const sitRes = await app.fetch(new Request(`${ORIGIN}/api/v1/dev/seed-session`, { method: 'POST' }), {
-      ...env,
-      ENVIRONMENT: 'sit',
-    } as unknown as Env);
-    expect(sitRes.status).toBe(200);
-    expect(sitRes.headers.get('set-cookie')).toContain('Secure');
-
-    const prodRes = await app.fetch(new Request(`${ORIGIN}/api/v1/dev/seed-session`, { method: 'POST' }), {
-      ...env,
-      ENVIRONMENT: 'production',
-    } as unknown as Env);
-    expect(prodRes.status).toBe(404);
+    for (const targetEnv of ['sit', 'production'] as const) {
+      const res = await app.fetch(new Request(`${ORIGIN}/api/v1/dev/seed-session`, { method: 'POST' }), {
+        ...env,
+        ENVIRONMENT: targetEnv,
+      } as unknown as Env);
+      expect(res.status).toBe(404);
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe('ERR_NOT_FOUND');
+    }
   });
 });

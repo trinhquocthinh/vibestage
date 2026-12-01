@@ -4,6 +4,8 @@ import {
   type SceneDto,
   type SceneParameterValueMap,
 } from '@vibestage/contracts';
+import type { QuotaRepositoryPort } from '@api/features/billing/application/ports/quotaRepositoryPort.js';
+import { resolvePosterByteLimit } from '@api/features/billing/domain/quotaPolicy.js';
 import { AppError } from '@api/shared/errors/AppError.js';
 import { evaluateSceneSavePolicy } from '../domain/evaluateSceneSavePolicy.js';
 import { inspectPosterImageBytes, MAX_POSTER_BYTES } from '../domain/inspectPosterImageBytes.js';
@@ -35,6 +37,7 @@ export interface SaveAndPublishSceneDeps {
   readonly presetRepository: ScenePresetRepositoryPort;
   readonly sceneRepository: SceneRepositoryPort;
   readonly mediaStorage: MediaStoragePort;
+  readonly quotaRepository?: QuotaRepositoryPort | undefined;
   readonly now?: () => Date;
   readonly generateId?: () => string;
 }
@@ -82,13 +85,16 @@ async function computeSha256Hex(bytes: Uint8Array): Promise<string> {
 async function uploadPosterObject(
   sceneId: string,
   posterBytes: Uint8Array,
+  actorPlan: 'free' | 'pro',
   nowIso: string,
-  mediaStorage: MediaStoragePort,
+  deps: SaveAndPublishSceneDeps,
 ): Promise<UpsertScenePosterInput> {
-  const inspected = inspectPosterImageBytes(posterBytes, MAX_POSTER_BYTES);
+  const quotaPolicy = deps.quotaRepository ? await deps.quotaRepository.findByPlan(actorPlan) : null;
+  const maxPosterBytes = resolvePosterByteLimit(quotaPolicy, MAX_POSTER_BYTES);
+  const inspected = inspectPosterImageBytes(posterBytes, maxPosterBytes);
   const contentHash = await computeSha256Hex(posterBytes);
   const r2Key = `posters/${sceneId}/${contentHash.slice(0, 16)}.${inspected.extension}`;
-  await mediaStorage.putObject({ key: r2Key, bytes: posterBytes, contentType: inspected.mimeType });
+  await deps.mediaStorage.putObject({ key: r2Key, bytes: posterBytes, contentType: inspected.mimeType });
   return { r2Key, contentHash, width: inspected.width, height: inspected.height, updatedAt: nowIso };
 }
 
@@ -208,7 +214,7 @@ async function handleUpdateScene(
   });
 
   const uploadedPoster = input.posterBytes
-    ? await uploadPosterObject(existing.id, input.posterBytes, nowIso, deps.mediaStorage)
+    ? await uploadPosterObject(existing.id, input.posterBytes, input.actor.subscriptionPlan, nowIso, deps)
     : undefined;
 
   const updated = await persistUpdateAndCleanupPoster(

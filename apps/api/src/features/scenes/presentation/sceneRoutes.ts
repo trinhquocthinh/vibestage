@@ -7,8 +7,9 @@ import {
   SceneDtoSchema,
   UpdateSceneJsonBodySchema,
 } from '@vibestage/contracts';
+import { createDrizzleQuotaRepository } from '@api/features/billing/infrastructure/drizzleQuotaRepository.js';
 import type { ApiBindings } from '@api/features/health/presentation/healthRoutes.js';
-import { resolveAuthenticatedActor } from '@api/shared/auth/resolveAuthenticatedActor.js';
+import { getAuthenticatedActor, requireSessionAuth } from '@api/shared/middleware/sessionAuth.js';
 import { listActiveScenePresets } from '../application/listActiveScenePresets.js';
 import { saveAndPublishScene } from '../application/saveAndPublishScene.js';
 import { createDrizzleScenePresetRepository } from '../infrastructure/drizzleScenePresetRepository.js';
@@ -46,6 +47,7 @@ const listPresetsRoute = createRoute({
 const createSceneRoute = createRoute({
   method: 'post',
   path: '/api/v1/scenes',
+  middleware: [requireSessionAuth] as const,
   request: {
     body: {
       required: true,
@@ -69,6 +71,7 @@ const createSceneRoute = createRoute({
 const updateSceneRoute = createRoute({
   method: 'patch',
   path: '/api/v1/scenes/{sceneId}',
+  middleware: [requireSessionAuth] as const,
   request: {
     params: SceneIdParamSchema,
     body: {
@@ -98,6 +101,7 @@ function createSceneDeps(env: Env) {
     presetRepository: createDrizzleScenePresetRepository(env.DB),
     sceneRepository: createDrizzleSceneRepository(env.DB),
     mediaStorage: createR2MediaStorage(env.MEDIA_BUCKET),
+    quotaRepository: createDrizzleQuotaRepository(env.DB),
   };
 }
 
@@ -110,7 +114,7 @@ export function registerSceneRoutes(app: OpenAPIHono<ApiBindings>): void {
   });
 
   app.openapi(createSceneRoute, async (c) => {
-    const actor = await resolveAuthenticatedActor(c.env.DB, c.req.header('cookie'));
+    const actor = getAuthenticatedActor(c);
     const body = c.req.valid('json');
     const scene = await saveAndPublishScene(
       {
@@ -126,8 +130,9 @@ export function registerSceneRoutes(app: OpenAPIHono<ApiBindings>): void {
   });
 
   app.openapi(updateSceneRoute, async (c) => {
-    const actor = await resolveAuthenticatedActor(c.env.DB, c.req.header('cookie'));
+    const actor = getAuthenticatedActor(c);
     const { sceneId } = c.req.valid('param');
+    const deps = createSceneDeps(c.env);
     const contentType = c.req.header('content-type') ?? '';
     const payload = contentType.includes('multipart/form-data')
       ? await parseMultipartPatchPayload(c.req.valid('form'))
@@ -142,7 +147,7 @@ export function registerSceneRoutes(app: OpenAPIHono<ApiBindings>): void {
         targetStatus: payload.targetStatus,
         posterBytes: payload.posterBytes,
       },
-      createSceneDeps(c.env),
+      deps,
     );
     return c.json(scene, 200);
   });

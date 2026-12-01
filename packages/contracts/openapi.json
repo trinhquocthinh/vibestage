@@ -1480,7 +1480,8 @@
                 "properties": {
                   "presetId": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 128
                   },
                   "title": {
                     "type": "string",
@@ -2207,7 +2208,8 @@
                 "properties": {
                   "presetId": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 128
                   },
                   "aspectRatio": {
                     "type": "string",
@@ -2218,7 +2220,8 @@
                     "enum": ["1x", "2x", "4x"]
                   },
                   "slideCount": {
-                    "type": "integer"
+                    "type": "integer",
+                    "maximum": 1000
                   },
                   "slides": {
                     "type": "array",
@@ -2238,7 +2241,8 @@
                           "maxLength": 500
                         }
                       }
-                    }
+                    },
+                    "maxItems": 100
                   },
                   "baseParameters": {
                     "type": "object",
@@ -2264,7 +2268,8 @@
                         "enum": ["platform_badge", "custom_handle", "none"]
                       },
                       "customHandle": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 512
                       }
                     }
                   }
