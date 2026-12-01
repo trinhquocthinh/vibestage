@@ -52,6 +52,15 @@ export type VariableFontParams = {
   readonly waveAmplitude: number;
 };
 
+export type ConwayLifeParams = {
+  readonly headline: string;
+  readonly statusTag: string;
+  readonly cellColor: string;
+  readonly cellDensity: number;
+  readonly simulationSpeed: number;
+  readonly glowStrength: number;
+};
+
 export interface Canvas2dContextLike {
   fillStyle: string | CanvasGradient | CanvasPattern;
   strokeStyle: string | CanvasGradient | CanvasPattern;
@@ -162,3 +171,4 @@ export type CreatePolaroidFilmSceneOptions = CreateSceneOptions<PolaroidFilmPara
 export type CreateCubeShowcaseSceneOptions = CreateSceneOptions<CubeShowcaseParams>;
 export type CreateWin95CardSceneOptions = CreateSceneOptions<Win95CardParams>;
 export type CreateVariableFontSceneOptions = CreateSceneOptions<VariableFontParams>;
+export type CreateConwayLifeSceneOptions = CreateSceneOptions<ConwayLifeParams>;

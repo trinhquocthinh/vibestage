@@ -32,6 +32,33 @@ export {
   type SocialSlideOverrides,
   type SocialSlideResolution,
 } from './canvas2d/renderSocialSlide.js';
+export {
+  CONWAY_LIFE_FRAGMENT_SHADER,
+  CONWAY_LIFE_VERTEX_SHADER,
+} from './presets/conwayLife/buildConwayLifeStage.js';
+export { createConwayLifeScene } from './presets/conwayLife/createConwayLifeScene.js';
+export {
+  CONWAY_GRID_COLS,
+  CONWAY_GRID_ROWS,
+  CONWAY_HERO_GENERATIONS,
+  createConwayAutomaton,
+  createHeroConwaySnapshot,
+  stepB3S23Raw,
+  type ConwayAutomatonInstance,
+  type ConwayBoardSnapshot,
+} from './presets/conwayLife/conwayAutomaton.js';
+export {
+  CONWAY_LIFE_HERO_KEYFRAME,
+  CONWAY_LIFE_PARAMETER_GROUPS,
+  CONWAY_LIFE_PRESET,
+  CONWAY_LIFE_PRESET_ID,
+  CONWAY_LIFE_SCHEMA_VERSION,
+  CONWAY_LIFE_SLUG,
+  CONWAY_LIFE_SWATCHES,
+  DEFAULT_CONWAY_LIFE_PARAMS,
+  resolveConwayLifeParams,
+} from './presets/conwayLife/conwayLifePreset.js';
+export { paintConwayLifeSurface } from './presets/conwayLife/paintConwayLifeSurface.js';
 export { createCubeShowcaseScene } from './presets/cubeShowcase/createCubeShowcaseScene.js';
 export {
   CUBE_SHOWCASE_HERO_KEYFRAME,
@@ -169,6 +196,8 @@ export { SCENE_INPUT_MODE, type SceneInputMode } from './sensor/sceneInputMode.j
 export type {
   Canvas2dContextLike,
   CanvasSurfaceLike,
+  ConwayLifeParams,
+  CreateConwayLifeSceneOptions,
   CreateCubeShowcaseSceneOptions,
   CreateGlitchTypeSceneOptions,
   CreatePolaroidFilmSceneOptions,
