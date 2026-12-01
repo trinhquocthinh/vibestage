@@ -1,7 +1,6 @@
 import { createRoute, z, type OpenAPIHono } from '@hono/zod-openapi';
 import {
   ERROR_CODE,
-  ErrorEnvelopeSchema,
   OAuthProviderParamSchema,
   StartOAuthLoginBodySchema,
   StartOAuthLoginResponseSchema,
@@ -15,17 +14,18 @@ import { logoutSession } from '../application/logoutSession.js';
 import { startOAuthLogin } from '../application/startOAuthLogin.js';
 import { createDrizzleSessionRepository } from '../infrastructure/drizzleSessionRepository.js';
 import { createArcticOAuthGateway } from '../infrastructure/oauthProviders.js';
+import {
+  assertSameOriginRequest,
+  AUTH_ERROR_RESPONSE,
+  formatAuthCookie,
+  OAUTH_STATE_COOKIE_NAME,
+  PENDING_OAUTH_COOKIE_NAME,
+  THIRTY_DAYS_SECONDS,
+} from './authCookieUtils.js';
+import { registerRegistrationRoutes } from './registrationRoutes.js';
 
-const OAUTH_STATE_COOKIE_NAME = 'vs_oauth_state';
-const PENDING_OAUTH_COOKIE_NAME = 'vs_pending_oauth';
-const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60;
 const TEN_MINUTES_SECONDS = 10 * 60;
 const FIFTEEN_MINUTES_SECONDS = 15 * 60;
-
-const ERROR_RESPONSE = {
-  description: 'Standard API error envelope',
-  content: { 'application/json': { schema: ErrorEnvelopeSchema } },
-};
 
 const OAuthCallbackQuerySchema = z.object({
   code: z.string().optional(),
@@ -48,9 +48,9 @@ const startOAuthRoute = createRoute({
       description: 'OAuth 2.0 PKCE authorize URL',
       content: { 'application/json': { schema: StartOAuthLoginResponseSchema } },
     },
-    400: ERROR_RESPONSE,
-    403: ERROR_RESPONSE,
-    500: ERROR_RESPONSE,
+    400: AUTH_ERROR_RESPONSE,
+    403: AUTH_ERROR_RESPONSE,
+    500: AUTH_ERROR_RESPONSE,
   },
 });
 
@@ -60,8 +60,8 @@ const oauthCallbackRoute = createRoute({
   request: { params: OAuthProviderParamSchema, query: OAuthCallbackQuerySchema },
   responses: {
     302: { description: 'Redirect back to app or onboarding terms' },
-    400: ERROR_RESPONSE,
-    500: ERROR_RESPONSE,
+    400: AUTH_ERROR_RESPONSE,
+    500: AUTH_ERROR_RESPONSE,
   },
 });
 
@@ -70,36 +70,10 @@ const logoutRoute = createRoute({
   path: '/api/v1/auth/logout',
   responses: {
     204: { description: 'Session terminated' },
-    401: ERROR_RESPONSE,
-    403: ERROR_RESPONSE,
+    401: AUTH_ERROR_RESPONSE,
+    403: AUTH_ERROR_RESPONSE,
   },
 });
-
-function formatAuthCookie(name: string, value: string, maxAgeSeconds: number, environment: string): string {
-  const secure = environment === 'local' ? '' : '; Secure';
-  return `${name}=${value}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
-}
-
-function assertSameOriginRequest(
-  secFetchSite: string | undefined,
-  originHeader: string | undefined,
-  appPublicOrigin: string,
-): void {
-  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
-    throw new AppError(
-      ERROR_CODE.ERR_BAD_REQUEST,
-      403,
-      'Cross-origin state-changing requests are not allowed.',
-    );
-  }
-  if (originHeader && originHeader !== new URL(appPublicOrigin).origin) {
-    throw new AppError(
-      ERROR_CODE.ERR_BAD_REQUEST,
-      403,
-      'Cross-origin state-changing requests are not allowed.',
-    );
-  }
-}
 
 async function readOptionalStartBody(request: Request): Promise<z.infer<typeof StartOAuthLoginBodySchema>> {
   const raw = await request.text();
@@ -211,9 +185,10 @@ function registerLogoutRoute(app: OpenAPIHono<ApiBindings>): void {
   });
 }
 
-// Đăng ký các route OAuth PKCE (/start, /callback) và hủy phiên (/logout) (TS §4 & §5.1).
+// Đăng ký toàn bộ route xác thực OAuth PKCE, phiên và hoàn tất điều khoản (TS §4 & §5.1).
 export function registerAuthRoutes(app: OpenAPIHono<ApiBindings>): void {
   registerStartRoute(app);
   registerCallbackRoute(app);
   registerLogoutRoute(app);
+  registerRegistrationRoutes(app);
 }

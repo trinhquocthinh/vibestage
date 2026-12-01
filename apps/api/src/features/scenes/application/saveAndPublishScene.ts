@@ -39,7 +39,7 @@ export interface SaveAndPublishSceneDeps {
   readonly generateId?: () => string;
 }
 
-function toSceneDto(record: SceneRecord): SceneDto {
+export function toSceneDto(record: SceneRecord): SceneDto {
   return {
     id: record.id,
     ownerId: record.ownerId,

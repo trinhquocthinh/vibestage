@@ -1,9 +1,8 @@
 import { type OAuthProvider } from '@vibestage/contracts';
 import { generateRandomHexToken, hashSessionToken } from '@api/shared/auth/hashSessionToken.js';
-import { sha256Hex, signSignedToken, verifySignedToken } from '@api/shared/utils/crypto/hmacSign.js';
+import { sha256Hex, signSignedToken } from '@api/shared/utils/crypto/hmacSign.js';
 import {
   evaluateCallbackAccountAccess,
-  normalizeRedirectAfterLogin,
   PENDING_OAUTH_TTL_MS,
   SESSION_TTL_MS,
 } from '../domain/oauthCallbackPolicy.js';
@@ -13,8 +12,7 @@ import type {
   VerifiedOAuthProfile,
 } from './ports/authPorts.js';
 import { OAUTH_PKCE_STATE_TOKEN_TAG } from './startOAuthLogin.js';
-
-const PENDING_OAUTH_TOKEN_TAG = 'vibestage:pending-oauth:v1';
+import { PENDING_OAUTH_TOKEN_TAG, verifyExpiringSignedCookie } from './verifyPendingOAuthCookie.js';
 
 export interface HandleOAuthCallbackInput {
   readonly provider: OAuthProvider;
@@ -56,44 +54,33 @@ async function verifyPkceStateCookie(
   input: HandleOAuthCallbackInput,
   nowMs: number,
 ): Promise<VerifiedStatePayload | null> {
-  if (!input.code || !input.state || !input.rawStateCookie) {
+  if (!input.code || !input.state) {
     return null;
   }
-  const verifiedJson = await verifySignedToken(
+  const verified = await verifyExpiringSignedCookie(
+    input.rawStateCookie,
     input.sessionSecret,
     OAUTH_PKCE_STATE_TOKEN_TAG,
-    input.rawStateCookie,
+    nowMs,
   );
-  if (!verifiedJson) {
+  if (!verified) {
     return null;
   }
-  try {
-    const parsed = JSON.parse(verifiedJson) as Record<string, unknown>;
-    if (
-      parsed.provider !== input.provider ||
-      parsed.state !== input.state ||
-      typeof parsed.codeVerifier !== 'string' ||
-      parsed.codeVerifier.length === 0 ||
-      typeof parsed.expiresAtMs !== 'number' ||
-      parsed.expiresAtMs <= nowMs
-    ) {
-      return null;
-    }
-    const safeRedirect = normalizeRedirectAfterLogin(
-      typeof parsed.redirectAfterLogin === 'string' ? parsed.redirectAfterLogin : undefined,
-    );
-    if (safeRedirect === null) {
-      return null;
-    }
-    return {
-      provider: input.provider,
-      state: input.state,
-      codeVerifier: parsed.codeVerifier,
-      redirectAfterLogin: safeRedirect,
-    };
-  } catch {
+  const { parsed, redirectAfterLogin } = verified;
+  if (
+    parsed.provider !== input.provider ||
+    parsed.state !== input.state ||
+    typeof parsed.codeVerifier !== 'string' ||
+    parsed.codeVerifier.length === 0
+  ) {
     return null;
   }
+  return {
+    provider: input.provider,
+    state: input.state,
+    codeVerifier: parsed.codeVerifier,
+    redirectAfterLogin,
+  };
 }
 
 async function issuePendingTermsOutput(

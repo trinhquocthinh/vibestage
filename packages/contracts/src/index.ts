@@ -1,13 +1,25 @@
 export { CORNER_SIGNATURE_MODE, type CornerSignatureMode } from './enums/cornerSignatureMode.js';
 export {
+  AuthSessionResponseSchema,
+  CompleteRegistrationBodySchema,
+  CompleteRegistrationResponseSchema,
   OAUTH_PROVIDER,
   OAuthProviderParamSchema,
   OAuthProviderSchema,
+  PendingRegistrationSummarySchema,
   StartOAuthLoginBodySchema,
   StartOAuthLoginResponseSchema,
+  TransientSceneDraftSchema,
+  UserProfileDtoSchema,
+  type AuthSessionResponseDto,
+  type CompleteRegistrationBodyDto,
+  type CompleteRegistrationResponseDto,
   type OAuthProvider,
+  type PendingRegistrationSummaryDto,
   type StartOAuthLoginBodyDto,
   type StartOAuthLoginResponseDto,
+  type TransientSceneDraftDto,
+  type UserProfileDto,
 } from './schemas/auth.js';
 export { ERROR_CODE, type ErrorCode } from './enums/errorCode.js';
 export { PRODUCT_EVENT_NAME, type ProductEventName } from './enums/productEventName.js';
