@@ -5,6 +5,7 @@ import {
   trackPresetOpened,
   trackSocialExportCommitted,
 } from '@web/shared/analytics/trackEvent.js';
+import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   PresetCatalogItem,
@@ -13,6 +14,7 @@ import type {
 } from '../../../application/orchestrateStudioActions.js';
 import type { MountedStudioScene, StudioScenePort } from '../../../application/ports/studioScenePort.js';
 import {
+  resolveDisplayedExportQuota,
   useSocialExporter,
   type SocialExporterState,
   type SocialExportExecutionInput,
@@ -33,12 +35,13 @@ import './StudioPage.css';
 
 interface StudioPageProps {
   readonly presetRef?: string | null | undefined;
+  readonly initialState?: StudioEditorState | undefined;
 }
 
 function StudioFallbackScreen(props: { readonly state: StudioEditorState; readonly onRetry: () => void }) {
   if (props.state.status === 'loading') {
     return (
-      <main className="vs-studio-state" aria-busy="true">
+      <main className="vs-studio-state" aria-busy="true" data-testid="studio-loading-state">
         <div className="vs-studio-state__card" role="status">
           <span className="vs-viewport__spinner" aria-hidden="true" />
           <p className="vs-studio-state__text">Loading active scene presets...</p>
@@ -46,29 +49,31 @@ function StudioFallbackScreen(props: { readonly state: StudioEditorState; readon
       </main>
     );
   }
-  if (props.state.status === 'empty') {
-    return (
-      <main className="vs-studio-state">
-        <section className="vs-studio-state__card vs-studio-state__card--empty">
-          <h2 className="vs-studio-state__heading">No active presets available</h2>
-          <p className="vs-studio-state__text">
-            Run local D1 migrations to seed the default 3D Tilt Card preset, then retry.
-          </p>
-          <button type="button" className="vs-btn-retry" onClick={props.onRetry}>
-            Retry Catalog Load
-          </button>
-        </section>
-      </main>
-    );
-  }
+  const isEmpty = props.state.status === 'empty';
   return (
     <main className="vs-studio-state">
-      <section className="vs-studio-state__card vs-studio-state__card--error" role="alert">
-        <h2 className="vs-studio-state__heading">Unable to load Studio catalog</h2>
-        <p className="vs-studio-state__code">{props.state.loadError}</p>
-        <button type="button" className="vs-btn-retry" onClick={props.onRetry}>
-          Retry
+      <section
+        className={`vs-studio-state__card ${isEmpty ? 'vs-studio-state__card--empty' : 'vs-studio-state__card--error'}`}
+        role={isEmpty ? undefined : 'alert'}
+        data-testid={isEmpty ? 'studio-empty-state' : 'studio-error-state'}
+      >
+        <h2 className="vs-studio-state__heading">
+          {isEmpty ? 'No active presets available' : 'Unable to load Studio catalog'}
+        </h2>
+        {isEmpty ? (
+          <p className="vs-studio-state__text">
+            No active scene presets are currently published. Retry loading the catalog or return to the preset
+            gallery.
+          </p>
+        ) : (
+          <p className="vs-studio-state__code">{props.state.loadError}</p>
+        )}
+        <button type="button" className="vs-btn-retry" data-testid="studio-retry-btn" onClick={props.onRetry}>
+          {isEmpty ? 'Retry Catalog Load' : 'Retry'}
         </button>
+        <a className="vs-studio-status-link" href="/" onClick={(e) => handleSpaLinkClick(e, '/')}>
+          Back to Preset Gallery
+        </a>
       </section>
     </main>
   );
@@ -80,6 +85,7 @@ function StudioReadyWorkspace(props: {
   readonly scenePort: StudioScenePort;
   readonly isExportOpen: boolean;
   readonly exporterState: SocialExporterState;
+  readonly maxDailyQuota: number;
   readonly isExporting: boolean;
   readonly attachSceneHandle: (handle: MountedStudioScene | null) => void;
   readonly onTitleChange: (nextTitle: string) => void;
@@ -123,6 +129,7 @@ function StudioReadyWorkspace(props: {
         preset={props.activePreset}
         baseParameters={props.state.validParameters}
         exporterState={props.exporterState}
+        maxDailyQuota={props.maxDailyQuota}
         isExporting={props.isExporting}
         onStartExport={props.onStartExport}
         onCancelExport={props.onCancelExport}
@@ -178,12 +185,12 @@ function useStudioFunnelAnalytics(
   return { handleTitleChange, handleParameterChange, handleStartExport };
 }
 
-export function StudioPage({ presetRef = null }: StudioPageProps) {
+export function StudioPage({ presetRef = null, initialState }: StudioPageProps) {
   const apiPort = useMemo(() => createHttpStudioApiAdapter(), []);
   const scenePort = useMemo(() => createThreeStudioSceneAdapter(), []);
   const archivePort = useMemo(() => createBrowserSocialExportArchiveAdapter(), []);
   const downloadPort = useMemo(() => createBrowserDownloadAdapter(), []);
-  const editor = useStudioEditor(apiPort, presetRef);
+  const editor = useStudioEditor(apiPort, presetRef, initialState);
   const exporter = useSocialExporter({
     apiPort,
     archivePort,
@@ -192,6 +199,7 @@ export function StudioPage({ presetRef = null }: StudioPageProps) {
   });
   const [isExportOpen, setIsExportOpen] = useState(false);
   const { state } = editor;
+  const quota = resolveDisplayedExportQuota(state.sessionUser, exporter.state.remainingDailyQuota);
   const activePresetId = state.status === 'ready' ? (state.activePreset?.id ?? null) : null;
   const analytics = useStudioFunnelAnalytics(
     activePresetId,
@@ -204,7 +212,8 @@ export function StudioPage({ presetRef = null }: StudioPageProps) {
     <div className="vs-studio-page" data-theme="dark">
       <StudioHeader
         state={state}
-        remainingQuota={exporter.state.remainingDailyQuota ?? 3}
+        remainingQuota={quota.remaining}
+        maxDailyQuota={quota.maxDaily}
         canExport={state.status === 'ready' && state.activePreset !== null}
         onSelectPreset={editor.onSelectPreset}
         onOpenExport={() => setIsExportOpen(true)}
@@ -216,6 +225,7 @@ export function StudioPage({ presetRef = null }: StudioPageProps) {
           scenePort={scenePort}
           isExportOpen={isExportOpen}
           exporterState={exporter.state}
+          maxDailyQuota={quota.maxDaily}
           isExporting={exporter.isExporting}
           attachSceneHandle={editor.attachSceneHandle}
           onTitleChange={analytics.handleTitleChange}

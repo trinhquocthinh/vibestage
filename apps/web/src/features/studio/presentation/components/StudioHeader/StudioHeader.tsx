@@ -5,6 +5,7 @@ import './StudioHeader.css';
 interface StudioHeaderProps {
   readonly state: StudioEditorState;
   readonly remainingQuota: number;
+  readonly maxDailyQuota?: number | undefined;
   readonly canExport: boolean;
   readonly onSelectPreset: (presetId: string) => void;
   readonly onOpenExport: () => void;
@@ -60,6 +61,7 @@ function StudioHeaderIdentity(props: {
 export function StudioHeader({
   state,
   remainingQuota,
+  maxDailyQuota = 3,
   canExport,
   onSelectPreset,
   onOpenExport,
@@ -69,7 +71,7 @@ export function StudioHeader({
       <StudioHeaderIdentity state={state} onSelectPreset={onSelectPreset} />
       <div className="vs-studio-header__meta">
         <span className="vs-studio-quota" data-testid="studio-header-quota">
-          {remainingQuota}/3 exports today
+          {remainingQuota}/{maxDailyQuota} exports today
         </span>
         <a className="vs-studio-status-link" href="/status" onClick={(e) => handleSpaLinkClick(e, '/status')}>
           System Status

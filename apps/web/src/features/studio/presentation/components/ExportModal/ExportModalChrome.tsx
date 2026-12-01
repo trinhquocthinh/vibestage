@@ -30,9 +30,11 @@ export function resolveProgressInfo(state: SocialExporterState): {
 export function ExportModalHeader(props: {
   readonly presetName: string;
   readonly remainingQuota: number;
+  readonly maxDailyQuota?: number | undefined;
   readonly isExporting: boolean;
   readonly onClose: () => void;
 }) {
+  const maxDaily = props.maxDailyQuota ?? 3;
   return (
     <header className="vs-export-header">
       <div className="vs-export-header__left">
@@ -43,7 +45,7 @@ export function ExportModalHeader(props: {
       </div>
       <div className="vs-export-header__right">
         <span className="vs-export-quota-pill" data-testid="export-quota-pill">
-          {props.remainingQuota}/3 exports left today · Resets 00:00 UTC
+          {props.remainingQuota}/{maxDaily} exports left today · Resets 00:00 UTC
         </span>
         <button
           type="button"
@@ -134,7 +136,7 @@ export function ExportErrorAlert(props: {
       </div>
       {isQuota ? (
         <p className="vs-export-alert__hint">
-          Daily guest quota resets at <strong>00:00 UTC</strong>. Upgrade to <strong>Pro $9/mo</strong> for
+          Daily export quota resets at <strong>00:00 UTC</strong>. Upgrade to <strong>Pro $9/mo</strong> for
           higher daily limits.
         </p>
       ) : null}

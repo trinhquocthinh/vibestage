@@ -173,7 +173,7 @@ test.describe.serial('Guest Export & Cube Showcase Performance E2E (TC-058, TC-0
     const startedAt = performance.now();
 
     await page.goto('/?ref=badge');
-    await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 5 of 5 presets');
+    await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 8 of 8 presets');
     await page.getByTestId('catalog-open-3d-tilt-card').click();
     await expect(page).toHaveURL(/\/studio\/3d-tilt-card$/);
     await expect(page.getByText('WEBGL LIVE')).toBeVisible();

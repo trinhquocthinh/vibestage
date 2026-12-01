@@ -1,0 +1,73 @@
+-- Nạp thêm 3 mẫu cảnh Đợt 1 trong Epic 3 (Variable Kinetic Font, Conway Generative Background Pro, 3D Profile Flip Card Pro; idempotent).
+INSERT INTO scene_presets (
+  id,
+  slug,
+  name_en,
+  name_vi,
+  category,
+  tier,
+  status,
+  license_verified,
+  license_source,
+  schema_version,
+  parameter_schema_json,
+  hero_keyframe_json,
+  created_at
+) VALUES
+  (
+    'preset_variable_font',
+    'variable-kinetic-font',
+    'Variable Kinetic Font',
+    'Chữ biến thiên động học',
+    'kinetic-type',
+    'free',
+    'active',
+    1,
+    'MIT — VibeStage Original (Fonts: SIL OFL 1.1)',
+    1,
+    '[{"key":"specimen","label":"Specimen Copy","parameters":[{"type":"string","key":"displayPhrase","label":"Kinetic Phrase","defaultValue":"VARIABLE MOTION","maxLength":36},{"type":"string","key":"axisCaption","label":"Axis Readout","defaultValue":"WGHT 100-900 // INTER VAR","maxLength":34}]},{"key":"axis","label":"Variable Axis","parameters":[{"type":"number","key":"weightAxis","label":"Weight Peak","defaultValue":800,"min":200,"max":900,"step":25},{"type":"number","key":"weightContrast","label":"Weight Contrast","defaultValue":0.75,"min":0,"max":1,"step":0.05}]},{"key":"palette","label":"Ink Palette","parameters":[{"type":"color","key":"inkColor","label":"Highlight Ink","defaultValue":"#FF5500"}]},{"key":"kinetics","label":"Ribbon Wave","parameters":[{"type":"number","key":"waveAmplitude","label":"Wave Amplitude","defaultValue":0.65,"min":0,"max":1,"step":0.05}]}]',
+    '{"cameraPosition":[0,0,5.85],"cameraTarget":[0,0,0],"fovDeg":36,"presetPose":{"elapsedSec":1.45,"pitchRad":-0.06,"yawRad":0.11,"rollRad":-0.02}}',
+    '2026-12-01T00:00:00.000Z'
+  ),
+  (
+    'preset_conway_life',
+    'conway-generative-life',
+    'Conway Generative Background',
+    'Nền sinh thái Conway tự trị',
+    'generative-grid',
+    'pro',
+    'active',
+    1,
+    'MIT — VibeStage Original (Fonts: SIL OFL 1.1)',
+    1,
+    '[{"key":"overlay","label":"Editorial Copy","parameters":[{"type":"string","key":"headline","label":"System Headline","defaultValue":"AUTONOMOUS SYSTEMS IN MOTION","maxLength":44},{"type":"string","key":"statusTag","label":"Automaton Tag","defaultValue":"B3/S23 // CELLULAR AUTOMATA","maxLength":32}]},{"key":"automaton","label":"Automaton Rule","parameters":[{"type":"number","key":"cellDensity","label":"Initial Density","defaultValue":0.32,"min":0.12,"max":0.55,"step":0.04},{"type":"number","key":"simulationSpeed","label":"Generations / Sec","defaultValue":6,"min":2,"max":14,"step":1}]},{"key":"palette","label":"Cell Palette","parameters":[{"type":"color","key":"cellColor","label":"Phosphor Color","defaultValue":"#22C55E"}]},{"key":"optics","label":"Optical Bloom","parameters":[{"type":"number","key":"glowStrength","label":"Matrix Glow","defaultValue":0.75,"min":0.1,"max":1.4,"step":0.05}]}]',
+    '{"cameraPosition":[0,0,5.8],"cameraTarget":[0,0,0],"fovDeg":36,"presetPose":{"elapsedSec":2,"pitchRad":-0.05,"yawRad":0.09,"rollRad":-0.015}}',
+    '2026-12-01T00:00:00.000Z'
+  ),
+  (
+    'preset_flip_card',
+    '3d-profile-flip-card',
+    '3D Profile Flip Card',
+    'Thẻ hồ sơ lật 3D hai mặt',
+    'profile-card',
+    'pro',
+    'active',
+    1,
+    'MIT — VibeStage Original (Fonts: SIL OFL 1.1)',
+    1,
+    '[{"key":"front","label":"Front Identity","parameters":[{"type":"string","key":"profileName","label":"Profile Name","defaultValue":"MINH NGUYEN // CREATIVE DEV","maxLength":40},{"type":"string","key":"frontRole","label":"Role Subtitle","defaultValue":"DESIGN ENGINEER · SAIGON","maxLength":36}]},{"key":"back","label":"Back Dossier","parameters":[{"type":"string","key":"backHeadline","label":"Back Headline","defaultValue":"OPEN FOR SELECT Q1 COLLABS","maxLength":42},{"type":"string","key":"backTag","label":"Stack & Handle","defaultValue":"WEBGL · RUST · @MINH.STAGE","maxLength":34}]},{"key":"palette","label":"Metal & Accent","parameters":[{"type":"color","key":"accentColor","label":"Foil Accent","defaultValue":"#FF5500"}]},{"key":"flip","label":"3D Flip Motion","parameters":[{"type":"number","key":"flipProgress","label":"Card Flip State","defaultValue":0,"min":0,"max":1,"step":0.05},{"type":"number","key":"autoFlipSpeed","label":"Orbit Cadence","defaultValue":0.65,"min":0,"max":1.5,"step":0.05}]}]',
+    '{"cameraPosition":[0,0,6.35],"cameraTarget":[0,0,0],"fovDeg":36,"presetPose":{"elapsedSec":1.6,"pitchRad":-0.07,"yawRad":0.28,"rollRad":-0.02}}',
+    '2026-12-01T00:00:00.000Z'
+  )
+ON CONFLICT(id) DO UPDATE SET
+  slug = excluded.slug,
+  name_en = excluded.name_en,
+  name_vi = excluded.name_vi,
+  category = excluded.category,
+  tier = excluded.tier,
+  status = excluded.status,
+  license_verified = excluded.license_verified,
+  license_source = excluded.license_source,
+  schema_version = excluded.schema_version,
+  parameter_schema_json = excluded.parameter_schema_json,
+  hero_keyframe_json = excluded.hero_keyframe_json;

@@ -69,8 +69,12 @@ function handlePublishResult(
   setState((p) => applyPublishFailure(p, res.errorMessage, res.titleError));
 }
 
-export function useStudioEditor(apiPort: StudioApiPort, preferredPresetRef?: string | null) {
-  const [state, setState] = useState<StudioEditorState>(createInitialStudioState);
+export function useStudioEditor(
+  apiPort: StudioApiPort,
+  preferredPresetRef?: string | null,
+  initialState?: StudioEditorState,
+) {
+  const [state, setState] = useState<StudioEditorState>(() => initialState ?? createInitialStudioState());
   const [reloadTick, setReloadTick] = useState(0);
   const sceneRef = useRef<MountedStudioScene | null>(null);
   const stateRef = useRef(state);
@@ -80,6 +84,7 @@ export function useStudioEditor(apiPort: StudioApiPort, preferredPresetRef?: str
   }, [state]);
 
   useEffect(() => {
+    if (initialState && reloadTick === 0) return undefined;
     let active = true;
     void loadInitialStudioCatalog(apiPort, preferredPresetRef, buildRestoreContext()).then((next) => {
       if (active) setState(next);
@@ -87,7 +92,7 @@ export function useStudioEditor(apiPort: StudioApiPort, preferredPresetRef?: str
     return () => {
       active = false;
     };
-  }, [apiPort, preferredPresetRef, reloadTick]);
+  }, [apiPort, initialState, preferredPresetRef, reloadTick]);
 
   const attachSceneHandle = useCallback((handle: MountedStudioScene | null) => {
     sceneRef.current = handle;

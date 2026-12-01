@@ -48,7 +48,7 @@ async function assertMobileTouchAndWidth(page: Page, testId: string): Promise<vo
 async function startGuestTiltSaveFlow(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?ref=remix');
-  await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 5 of 5 presets');
+  await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 8 of 8 presets');
   await page.getByTestId('catalog-open-3d-tilt-card').click();
 
   await expect(page).toHaveURL(/\/studio\/3d-tilt-card$/);
@@ -120,6 +120,7 @@ async function verifyTermsAndCompleteFreeSignup(page: Page): Promise<void> {
   await submitBtn.click();
 
   await expect(page).toHaveURL(/\/studio\/3d-tilt-card$/);
+  await expect(page.getByTestId('studio-header-quota')).toHaveText('20/20 exports today');
   await expect(page.getByTestId('studio-saved-scene-card')).toContainText('DRAFT');
   await expect(page.locator('#studio-scene-title')).toHaveValue('Minh Saved Tilt');
   await expect(page.getByLabel('Card Headline', { exact: true })).toHaveValue('Minh Launch Draft');
