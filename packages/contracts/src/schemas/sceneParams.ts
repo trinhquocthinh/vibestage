@@ -225,3 +225,17 @@ export function validateSceneParameters(
 
   return { ok: true, value: validated };
 }
+
+export {
+  getRegisteredPresetMigrations,
+  isPlainParameterObject,
+  migrateSceneParameters,
+  PRESET_PARAMETER_MIGRATIONS,
+  sanitizeParameterRecord,
+  validatePresetMigrationChain,
+  type MigrateSceneParametersInput,
+  type MigrateSceneParametersResult,
+  type PresetParameterMigrationStep,
+  type ValidatePresetMigrationChainInput,
+  type ValidatePresetMigrationChainResult,
+} from './sceneMigration.js';

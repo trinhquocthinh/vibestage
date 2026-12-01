@@ -233,4 +233,14 @@ describe('completeRegistration (E3-S1-T2a, SPEC-003, TC-006..008, TC-063)', () =
     expect(out.response.promotedScene).toBeNull();
     expect(deps.sessionRepository.createSession).toHaveBeenCalledOnce();
   });
+
+  it('SPEC-020: từ chối ERR_SCHEMA_MIGRATION_MISSING nếu transientDraft.schemaVersion lệch mẫu mà thiếu hàm nâng cấp', async () => {
+    const presetV2 = { ...makePreset('free'), schemaVersion: 2 };
+    await expect(
+      runReg(makeDeps(presetV2), {
+        acceptedTerms: true,
+        transientDraft: { presetId: 'preset_3d_tilt', schemaVersion: 1, parameters: VALID_PARAMS },
+      }),
+    ).rejects.toMatchObject({ code: ERROR_CODE.ERR_SCHEMA_MIGRATION_MISSING, httpStatus: 500 });
+  });
 });

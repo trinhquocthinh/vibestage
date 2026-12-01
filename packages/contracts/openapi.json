@@ -525,6 +525,10 @@
                         "minLength": 1,
                         "maxLength": 128
                       },
+                      "schemaVersion": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
                       "title": {
                         "type": "string",
                         "minLength": 1,

@@ -145,4 +145,37 @@ describe('restoreStudioDraft (E3-S1-T2b)', () => {
     expect(guestConsume).not.toHaveBeenCalled();
     expect(guestState.title).toBe('Guest Back Draft');
   });
+
+  it('SPEC-020: tự nâng cấp transientDraft từ schemaVersion=1 sang schemaVersion=2 của mẫu hiện hành khi khôi phục', async () => {
+    const presetV2: ScenePresetSummaryDto = { ...PRESET, schemaVersion: 2 };
+    const guestState = await loadInitialStudioCatalog(makeApi([presetV2], null), '3d-tilt-card', {
+      transientDraft: {
+        presetId: presetV2.id,
+        presetSlug: presetV2.slug,
+        presetName: presetV2.name,
+        presetTier: 'free',
+        schemaVersion: 1,
+        title: 'V1 Guest Draft',
+        parameters: { headline: 'Migrated Headline', accentColor: '#22D3EE', glow: 1.25 },
+        savedAtMs: Date.now(),
+      },
+      presetMigrations: {
+        preset_3d_tilt: [
+          {
+            fromVersion: 1,
+            toVersion: 2,
+            migrate: ({ glow, ...rest }) => ({
+              ...rest,
+              lightIntensity: typeof glow === 'number' ? glow : 0.9,
+            }),
+          },
+        ],
+      },
+    });
+    expect(guestState.validParameters).toEqual({
+      headline: 'Migrated Headline',
+      accentColor: '#22D3EE',
+      lightIntensity: 1.25,
+    });
+  });
 });

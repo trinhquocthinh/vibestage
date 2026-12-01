@@ -1,5 +1,6 @@
 import {
   ERROR_CODE,
+  migrateSceneParameters,
   validateSceneParameters,
   type SceneParameterValueMap,
   type TransientSceneDraftDto,
@@ -42,6 +43,36 @@ export async function validateTransientDraft(
       'One or more scene parameters are out of valid bounds.',
     );
   }
+  const parameters = resolvePromotedDraftParameters(preset, draft);
+  return {
+    preset,
+    title: resolvePromotedSceneTitle(draft.title, preset.nameEn),
+    parameters,
+  };
+}
+
+function resolvePromotedDraftParameters(
+  preset: ScenePresetRecord,
+  draft: TransientSceneDraftDto,
+): SceneParameterValueMap {
+  if (draft.schemaVersion !== undefined && draft.schemaVersion !== preset.schemaVersion) {
+    const migrated = migrateSceneParameters({
+      presetId: preset.id,
+      fromVersion: draft.schemaVersion,
+      targetVersion: preset.schemaVersion,
+      targetParameterGroups: preset.parameterGroups,
+      parameters: draft.parameters,
+    });
+    if (!migrated.ok) {
+      throw new AppError(
+        migrated.errorCode,
+        migrated.errorCode === ERROR_CODE.ERR_SCHEMA_MIGRATION_MISSING ? 500 : 422,
+        migrated.message,
+      );
+    }
+    return migrated.parameters;
+  }
+
   const validation = validateSceneParameters(preset.parameterGroups, draft.parameters);
   if (!validation.ok) {
     throw new AppError(
@@ -50,11 +81,7 @@ export async function validateTransientDraft(
       'One or more scene parameters are out of valid bounds.',
     );
   }
-  return {
-    preset,
-    title: resolvePromotedSceneTitle(draft.title, preset.nameEn),
-    parameters: validation.value,
-  };
+  return validation.value;
 }
 
 export function buildPromotedSceneInput(

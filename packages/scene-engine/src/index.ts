@@ -76,6 +76,18 @@ export {
   mountPresetScene,
   type AnyPresetSceneController,
 } from './presets/mountPresetScene.js';
+export {
+  ACTIVE_PRESET_VERSION_FIXTURES,
+  EVOLUTION_SIMULATION_FIXTURES,
+  type EvolutionSimulationFixture,
+  type LegacySceneFixture,
+} from './presets/migrations/legacySceneFixtures.js';
+export {
+  assertPublishablePresetMigrations,
+  SCENE_ENGINE_PRESET_MIGRATIONS,
+  upgradePresetSceneParameters,
+  type PresetMigrationManifest,
+} from './presets/migrations/presetMigrations.js';
 export { createPolaroidFilmScene } from './presets/polaroidFilm/createPolaroidFilmScene.js';
 export {
   paintPolaroidPaperMargin,

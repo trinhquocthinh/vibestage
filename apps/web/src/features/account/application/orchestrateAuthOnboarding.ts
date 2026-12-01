@@ -159,6 +159,7 @@ export async function submitTermsAcceptance(
         ? {
             transientDraft: {
               presetId: draft.presetId,
+              ...(draft.schemaVersion !== undefined ? { schemaVersion: draft.schemaVersion } : {}),
               ...(draft.title.trim().length > 0 ? { title: draft.title.trim() } : {}),
               parameters: draft.parameters,
             },

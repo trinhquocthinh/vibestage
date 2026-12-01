@@ -44,6 +44,7 @@ export type UserProfileDto = z.infer<typeof UserProfileDtoSchema>;
 // Giữ parameters là record tự do tại Zod để tham số sai miền đi vào use case trả 422 ERR_INVALID_SCENE_PARAMETER.
 export const TransientSceneDraftSchema = z.object({
   presetId: z.string().min(1).max(128),
+  schemaVersion: z.number().int().min(1).optional(),
   title: z.string().trim().min(1).max(100).optional(),
   parameters: z.record(z.string(), z.unknown()).refine((obj) => Object.keys(obj).length <= 64),
 });

@@ -382,6 +382,7 @@ export interface paths {
             acceptedTerms: boolean;
             transientDraft?: {
               presetId: string;
+              schemaVersion?: number;
               title?: string;
               parameters: {
                 [key: string]: unknown;

@@ -1,8 +1,11 @@
 import {
   extractDefaultSceneParameters,
+  migrateSceneParameters,
   validateSceneParameters,
   type ParameterGroups,
+  type PresetParameterMigrationStep,
   type SceneDto,
+  type SceneParameterValueMap,
 } from '@vibestage/contracts';
 import type {
   StoredStudioAuthHandoff,
@@ -21,6 +24,7 @@ import type { StudioApiPort } from './ports/studioApiPort.js';
 export interface StudioLoadRestoreContext {
   readonly handoff?: StoredStudioAuthHandoff | null | undefined;
   readonly transientDraft?: StoredTransientSceneDraft | null | undefined;
+  readonly presetMigrations?: Readonly<Record<string, readonly PresetParameterMigrationStep[]>> | undefined;
   readonly onConsumeTransientDraft?: (() => void) | undefined;
 }
 
@@ -39,6 +43,38 @@ export function toPublishedSceneSnapshot(scene: SceneDto): PublishedSceneSnapsho
 
 function matchesPreset(preset: PresetCatalogItem, presetId: string, presetSlug: string): boolean {
   return preset.id === presetId || preset.slug === presetSlug;
+}
+
+function resolveDraftParametersForPreset(
+  chosen: PresetCatalogItem,
+  draft: StoredTransientSceneDraft,
+  defaults: SceneParameterValueMap,
+  customMigrations?: Readonly<Record<string, readonly PresetParameterMigrationStep[]>>,
+): SceneParameterValueMap {
+  const groups = chosen.parameterGroups as ParameterGroups;
+  const fromVersion =
+    typeof draft.schemaVersion === 'number' &&
+    Number.isInteger(draft.schemaVersion) &&
+    draft.schemaVersion >= 1
+      ? draft.schemaVersion
+      : 1;
+
+  if (fromVersion !== chosen.schemaVersion) {
+    const migrated = migrateSceneParameters({
+      presetId: chosen.id,
+      fromVersion,
+      targetVersion: chosen.schemaVersion,
+      targetParameterGroups: groups,
+      parameters: { ...draft.parameters },
+      customMigrations,
+    });
+    if (migrated.ok) {
+      return migrated.parameters;
+    }
+  }
+
+  const validated = validateSceneParameters(groups, draft.parameters, defaults);
+  return validated.ok ? validated.value : validated.previousValidParameters;
 }
 
 export async function restoreStudioDraftFromContext(
@@ -69,8 +105,7 @@ export async function restoreStudioDraftFromContext(
     return applyRestoredSceneDraft(state, { sessionUser });
   }
 
-  const validated = validateSceneParameters(groups, draft.parameters, defaults);
-  const params = validated.ok ? validated.value : validated.previousValidParameters;
+  const params = resolveDraftParametersForPreset(chosen, draft, defaults, restoreContext?.presetMigrations);
   if (!sessionUser) {
     return applyRestoredSceneDraft(state, { title: draft.title, parameters: params, sessionUser: null });
   }

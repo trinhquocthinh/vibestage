@@ -176,6 +176,7 @@ describe('orchestrateStudioActions', () => {
         presetSlug: PRESET.slug,
         presetName: PRESET.name,
         presetTier: PRESET.tier,
+        schemaVersion: PRESET.schemaVersion,
         title: 'My Tilt Card',
         parameters: PARAMS,
       },

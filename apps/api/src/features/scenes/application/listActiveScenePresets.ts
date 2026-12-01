@@ -1,7 +1,9 @@
-import type {
-  ListScenePresetsQueryDto,
-  ListScenePresetsResponseDto,
-  ScenePresetSummaryDto,
+import {
+  getRegisteredPresetMigrations,
+  validatePresetMigrationChain,
+  type ListScenePresetsQueryDto,
+  type ListScenePresetsResponseDto,
+  type ScenePresetSummaryDto,
 } from '@vibestage/contracts';
 import { filterPublishablePresets } from '../domain/filterPublishablePresets.js';
 import type { ScenePresetRecord, ScenePresetRepositoryPort } from './ports/scenePresetRepositoryPort.js';
@@ -21,7 +23,15 @@ function toSummaryDto(record: ScenePresetRecord): ScenePresetSummaryDto {
   };
 }
 
-// Use case liệt kê kho mẫu cảnh đang hoạt động và đã xác thực bản quyền (SPEC-001).
+function hasCompleteSchemaMigrationChain(record: ScenePresetRecord): boolean {
+  return validatePresetMigrationChain({
+    presetId: record.id,
+    targetVersion: record.schemaVersion,
+    steps: getRegisteredPresetMigrations(record.id),
+  }).ok;
+}
+
+// Use case liệt kê kho mẫu cảnh đang hoạt động, đã xác thực bản quyền và đủ chuỗi nâng cấp schema (SPEC-001, BR-049).
 export async function listActiveScenePresets(
   query: ListScenePresetsQueryDto,
   repository: ScenePresetRepositoryPort,
@@ -30,7 +40,7 @@ export async function listActiveScenePresets(
   const publishable = filterPublishablePresets(allPresets, {
     category: query.category,
     tier: query.tier,
-  });
+  }).filter(hasCompleteSchemaMigrationChain);
 
   return {
     items: publishable.map(toSummaryDto),

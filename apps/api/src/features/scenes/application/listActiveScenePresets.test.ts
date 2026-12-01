@@ -72,4 +72,19 @@ describe('listActiveScenePresets (SPEC-001)', () => {
     const freeOnly = await listActiveScenePresets({ tier: 'free' }, repository);
     expect(freeOnly.items.map((item) => item.id)).toEqual(['preset_free']);
   });
+
+  it('BR-049 & TC-071: ẩn mẫu có schemaVersion > 1 nhưng thiếu mắt xích chuyển đổi hợp lệ khỏi danh sách kích hoạt', async () => {
+    const repository: ScenePresetRepositoryPort = {
+      listAllPresets: vi
+        .fn()
+        .mockResolvedValue([
+          makePreset({ id: 'preset_v1_ok', schemaVersion: 1 }),
+          makePreset({ id: 'preset_broken_v2', schemaVersion: 2 }),
+        ]),
+      findPresetById: vi.fn(),
+    };
+
+    const result = await listActiveScenePresets({}, repository);
+    expect(result.items.map((item) => item.id)).toEqual(['preset_v1_ok']);
+  });
 });

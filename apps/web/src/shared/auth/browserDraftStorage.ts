@@ -9,6 +9,7 @@ export interface StoredTransientSceneDraft {
   readonly presetSlug: string;
   readonly presetName: string;
   readonly presetTier: 'free' | 'pro';
+  readonly schemaVersion?: number | undefined;
   readonly title: string;
   readonly parameters: Readonly<Record<string, string | number | boolean>>;
   readonly savedAtMs: number;

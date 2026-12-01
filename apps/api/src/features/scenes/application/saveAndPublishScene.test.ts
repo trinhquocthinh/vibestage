@@ -101,6 +101,7 @@ function makeDeps(opts?: { existing?: SceneRecord | null; quotaMaxUploadBytes?: 
     ),
     updateSceneWithPoster: vi.fn().mockImplementation(async (input) => ({
       ...(existing ?? createExistingScene()),
+      schemaVersion: input.schemaVersion,
       title: input.title,
       parameters: input.parameters,
       status: input.status,
@@ -223,5 +224,42 @@ describe('saveAndPublishScene (SPEC-006, TR-4, BR-012)', () => {
     ).rejects.toMatchObject({ code: ERROR_CODE.ERR_MEDIA_TOO_LARGE, httpStatus: 413 });
     expect(deps.quotaRepository?.findByPlan).toHaveBeenCalledWith('free');
     expect(deps.mediaStorage.putObject).not.toHaveBeenCalled();
+  });
+
+  it('SPEC-020: nâng cấp tham số Scene cũ từ v1 lên schemaVersion=2 của mẫu và trả 500 nếu thiếu bước chuyển đổi', async () => {
+    const v1Scene = createExistingScene({
+      schemaVersion: 1,
+      parameters: { headline: 'Old V1', accentColor: '#FF5500', glow: 1.2 },
+    });
+    const deps = makeDeps({ existing: v1Scene });
+    deps.presetRepository.findPresetById = vi.fn().mockResolvedValue(createPreset({ schemaVersion: 2 }));
+
+    const upgraded = await saveAndPublishScene(
+      { actor: { userId: 'usr_a', subscriptionPlan: 'free' }, sceneId: 'scn_01', title: 'Upgraded' },
+      {
+        ...deps,
+        presetMigrations: {
+          preset_3d_tilt: [
+            {
+              fromVersion: 1,
+              toVersion: 2,
+              migrate: ({ glow, ...rest }) => ({
+                ...rest,
+                lightIntensity: typeof glow === 'number' ? glow : 0.9,
+              }),
+            },
+          ],
+        },
+      },
+    );
+    expect(upgraded.schemaVersion).toBe(2);
+    expect(upgraded.parameters).toEqual({ headline: 'Old V1', accentColor: '#FF5500', lightIntensity: 1.2 });
+
+    await expect(
+      saveAndPublishScene(
+        { actor: { userId: 'usr_a', subscriptionPlan: 'free' }, sceneId: 'scn_01', title: 'Missing' },
+        { ...deps, presetMigrations: { preset_3d_tilt: [] } },
+      ),
+    ).rejects.toMatchObject({ code: ERROR_CODE.ERR_SCHEMA_MIGRATION_MISSING, httpStatus: 500 });
   });
 });

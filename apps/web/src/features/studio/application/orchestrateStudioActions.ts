@@ -40,6 +40,7 @@ interface TransientDraftCapture {
   readonly presetSlug: string;
   readonly presetName: string;
   readonly presetTier: 'free' | 'pro';
+  readonly schemaVersion: number;
   readonly title: string;
   readonly parameters: Readonly<Record<string, StudioParamValue>>;
 }
@@ -175,6 +176,7 @@ export async function publishStudioSceneFlow(
     presetSlug: input.activePreset.slug,
     presetName: input.activePreset.name,
     presetTier: input.activePreset.tier,
+    schemaVersion: input.activePreset.schemaVersion,
     title: titleCheck.value,
     parameters: validParams,
   };
