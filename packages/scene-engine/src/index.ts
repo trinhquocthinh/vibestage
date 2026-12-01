@@ -122,6 +122,23 @@ export {
   TILT_CARD_SWATCHES,
 } from './presets/tiltCard/tiltCardPreset.js';
 export { TILT_CARD_FRAGMENT_SHADER, TILT_CARD_VERTEX_SHADER } from './presets/tiltCard/tiltCardShader.js';
+export { createVariableFontScene } from './presets/variableFont/createVariableFontScene.js';
+export { paintVariableFontSurface } from './presets/variableFont/paintVariableFontSurface.js';
+export {
+  DEFAULT_VARIABLE_FONT_PARAMS,
+  resolveVariableFontParams,
+  VARIABLE_FONT_HERO_KEYFRAME,
+  VARIABLE_FONT_PARAMETER_GROUPS,
+  VARIABLE_FONT_PRESET,
+  VARIABLE_FONT_PRESET_ID,
+  VARIABLE_FONT_SCHEMA_VERSION,
+  VARIABLE_FONT_SLUG,
+  VARIABLE_FONT_SWATCHES,
+} from './presets/variableFont/variableFontPreset.js';
+export {
+  VARIABLE_FONT_FRAGMENT_SHADER,
+  VARIABLE_FONT_VERTEX_SHADER,
+} from './presets/variableFont/variableFontShader.js';
 export { createWin95CardScene } from './presets/win95Card/createWin95CardScene.js';
 export { paintWin95CardSurface } from './presets/win95Card/paintWin95CardSurface.js';
 export {
@@ -157,6 +174,7 @@ export type {
   CreatePolaroidFilmSceneOptions,
   CreateSceneOptions,
   CreateTiltCardSceneOptions,
+  CreateVariableFontSceneOptions,
   CreateWin95CardSceneOptions,
   CubeShowcaseParams,
   GlitchTypeParams,
@@ -166,6 +184,7 @@ export type {
   SceneEngineController,
   SceneParamUpdateResult,
   TiltCardParams,
+  VariableFontParams,
   WebGLRendererLike,
   Win95CardParams,
 } from './types/sceneEngineTypes.js';

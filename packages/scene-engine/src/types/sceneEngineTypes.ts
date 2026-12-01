@@ -43,6 +43,15 @@ export type Win95CardParams = {
   readonly floatDepth: number;
 };
 
+export type VariableFontParams = {
+  readonly displayPhrase: string;
+  readonly axisCaption: string;
+  readonly inkColor: string;
+  readonly weightAxis: number;
+  readonly weightContrast: number;
+  readonly waveAmplitude: number;
+};
+
 export interface Canvas2dContextLike {
   fillStyle: string | CanvasGradient | CanvasPattern;
   strokeStyle: string | CanvasGradient | CanvasPattern;
@@ -152,3 +161,4 @@ export type CreateGlitchTypeSceneOptions = CreateSceneOptions<GlitchTypeParams>;
 export type CreatePolaroidFilmSceneOptions = CreateSceneOptions<PolaroidFilmParams>;
 export type CreateCubeShowcaseSceneOptions = CreateSceneOptions<CubeShowcaseParams>;
 export type CreateWin95CardSceneOptions = CreateSceneOptions<Win95CardParams>;
+export type CreateVariableFontSceneOptions = CreateSceneOptions<VariableFontParams>;

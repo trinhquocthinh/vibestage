@@ -7,6 +7,7 @@ import type {
   SceneContainerLike,
   SceneEngineController,
   TiltCardParams,
+  VariableFontParams,
   Win95CardParams,
 } from '../types/sceneEngineTypes.js';
 import { createCubeShowcaseScene } from './cubeShowcase/createCubeShowcaseScene.js';
@@ -29,6 +30,8 @@ import {
 } from './polaroidFilm/polaroidFilmPreset.js';
 import { createTiltCardScene } from './tiltCard/createTiltCardScene.js';
 import { TILT_CARD_PRESET, TILT_CARD_PRESET_ID, TILT_CARD_SLUG } from './tiltCard/tiltCardPreset.js';
+import { createVariableFontScene } from './variableFont/createVariableFontScene.js';
+import { VARIABLE_FONT_PRESET_ID, VARIABLE_FONT_SLUG } from './variableFont/variableFontPreset.js';
 import { createWin95CardScene } from './win95Card/createWin95CardScene.js';
 import { WIN95_CARD_PRESET, WIN95_CARD_PRESET_ID, WIN95_CARD_SLUG } from './win95Card/win95CardPreset.js';
 
@@ -37,7 +40,8 @@ export type AnyPresetSceneController =
   | SceneEngineController<GlitchTypeParams>
   | SceneEngineController<PolaroidFilmParams>
   | SceneEngineController<CubeShowcaseParams>
-  | SceneEngineController<Win95CardParams>;
+  | SceneEngineController<Win95CardParams>
+  | SceneEngineController<VariableFontParams>;
 
 // Danh sách đủ 5 mẫu cảnh đinh của Epic 2 (4 free + 1 pro, đồng bộ 1:1 với migration D1).
 export const EPIC2_SCENE_PRESETS: readonly ScenePreset[] = [
@@ -70,6 +74,9 @@ export function mountPresetScene(
     case WIN95_CARD_PRESET_ID:
     case WIN95_CARD_SLUG:
       return createWin95CardScene(container, options);
+    case VARIABLE_FONT_PRESET_ID:
+    case VARIABLE_FONT_SLUG:
+      return createVariableFontScene(container, options);
     default:
       throw new RangeError(`Unsupported scene preset identifier: ${presetIdOrSlug}`);
   }
