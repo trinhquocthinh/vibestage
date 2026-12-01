@@ -5,7 +5,7 @@ import { useStudioEditor } from './useStudioEditor.js';
 
 const MOCK_API_PORT: StudioApiPort = {
   listPresets: vi.fn(async () => []),
-  ensureDevSession: vi.fn(async () => ({
+  getSessionUser: vi.fn(async () => ({
     id: 'usr_dev_studio',
     email: 'studio@dev.vibestage.local',
     displayName: 'Dev studio',

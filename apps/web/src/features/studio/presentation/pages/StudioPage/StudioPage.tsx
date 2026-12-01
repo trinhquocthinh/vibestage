@@ -110,6 +110,7 @@ function StudioReadyWorkspace(props: {
           fieldErrors={props.state.fieldErrors}
           isPublishing={props.state.isPublishing}
           publishError={props.state.publishError}
+          handoffNotice={props.state.handoffNotice}
           publishedScene={props.state.publishedScene}
           onTitleChange={props.onTitleChange}
           onParameterChange={props.onParameterChange}

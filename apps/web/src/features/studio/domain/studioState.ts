@@ -86,6 +86,7 @@ export interface StudioEditorState {
   readonly loadError: string | null;
   readonly isPublishing: boolean;
   readonly publishError: string | null;
+  readonly handoffNotice: string | null;
   readonly sessionUser: StudioSessionIdentity | null;
   readonly publishedScene: PublishedSceneSnapshot | null;
 }
@@ -127,6 +128,7 @@ export function createInitialStudioState(): StudioEditorState {
     loadError: null,
     isPublishing: false,
     publishError: null,
+    handoffNotice: null,
     sessionUser: null,
     publishedScene: null,
   };
@@ -155,7 +157,31 @@ export function applyCatalogLoaded(
     fieldErrors: {},
     loadError: null,
     publishError: null,
+    handoffNotice: null,
     publishedScene: null,
+  };
+}
+
+export function applyRestoredSceneDraft(
+  state: StudioEditorState,
+  restore: {
+    readonly title?: string;
+    readonly parameters?: Readonly<Record<string, StudioParamValue>>;
+    readonly promotedScene?: PublishedSceneSnapshot | null;
+    readonly sessionUser?: StudioSessionIdentity | null;
+    readonly handoffNotice?: string | null;
+  },
+): StudioEditorState {
+  const nextParams = restore.parameters ? { ...restore.parameters } : state.validParameters;
+  return {
+    ...state,
+    sceneId: restore.promotedScene?.id ?? state.sceneId,
+    title: restore.title && restore.title.trim().length > 0 ? restore.title : state.title,
+    validParameters: nextParams,
+    draftInputs: nextParams,
+    publishedScene: restore.promotedScene !== undefined ? restore.promotedScene : state.publishedScene,
+    sessionUser: restore.sessionUser !== undefined ? restore.sessionUser : state.sessionUser,
+    handoffNotice: restore.handoffNotice !== undefined ? restore.handoffNotice : state.handoffNotice,
   };
 }
 

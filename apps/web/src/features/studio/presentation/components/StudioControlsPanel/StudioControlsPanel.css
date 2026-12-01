@@ -46,6 +46,17 @@
   line-height: 1.45;
 }
 
+.vs-handoff-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background-color: rgba(251, 191, 36, 0.08);
+  color: var(--color-warning-text);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .vs-btn-primary {
   width: 100%;
   min-height: 44px;

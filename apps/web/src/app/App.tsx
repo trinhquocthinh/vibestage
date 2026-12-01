@@ -1,18 +1,33 @@
 import { useEffect, useState } from 'react';
+import { LoginPage } from '../features/account/presentation/pages/LoginPage/LoginPage.js';
+import { TermsOnboardingPage } from '../features/account/presentation/pages/TermsOnboardingPage/TermsOnboardingPage.js';
 import { PresetCatalogPage } from '../features/studio/presentation/pages/PresetCatalogPage/PresetCatalogPage.js';
 import { StudioPage } from '../features/studio/presentation/pages/StudioPage/StudioPage.js';
 import { SystemStatusPage } from '../features/system-status/presentation/pages/SystemStatusPage/SystemStatusPage.js';
 import { captureInitialReferral } from '../shared/analytics/trackEvent.js';
-import { parseAppRoute, readCurrentAppRoute, type AppRoute } from '../shared/routing/appRoute.js';
+import {
+  parseAppRoute,
+  readCurrentAppRoute,
+  readCurrentLocationSearch,
+  type AppRoute,
+} from '../shared/routing/appRoute.js';
 
 export function App() {
-  const [route, setRoute] = useState<AppRoute>(readCurrentAppRoute);
+  const [locationState, setLocationState] = useState<{ readonly route: AppRoute; readonly search: string }>(
+    () => ({
+      route: readCurrentAppRoute(),
+      search: readCurrentLocationSearch(),
+    }),
+  );
 
   useEffect(() => {
     captureInitialReferral();
     const syncRoute = () => {
       captureInitialReferral();
-      setRoute(parseAppRoute(window.location.pathname));
+      setLocationState({
+        route: parseAppRoute(window.location.pathname),
+        search: readCurrentLocationSearch(),
+      });
     };
     window.addEventListener('popstate', syncRoute);
     return () => {
@@ -20,11 +35,17 @@ export function App() {
     };
   }, []);
 
-  if (route.kind === 'status') {
+  if (locationState.route.kind === 'status') {
     return <SystemStatusPage />;
   }
-  if (route.kind === 'studio') {
-    return <StudioPage presetRef={route.presetRef} />;
+  if (locationState.route.kind === 'login') {
+    return <LoginPage search={locationState.search} />;
+  }
+  if (locationState.route.kind === 'onboarding_terms') {
+    return <TermsOnboardingPage search={locationState.search} />;
+  }
+  if (locationState.route.kind === 'studio') {
+    return <StudioPage presetRef={locationState.route.presetRef} />;
   }
   return <PresetCatalogPage />;
 }

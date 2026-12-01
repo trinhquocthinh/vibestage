@@ -1,4 +1,5 @@
 import {
+  AuthSessionResponseSchema,
   AuthorizeSocialExportResponseSchema,
   CommitSocialExportResponseSchema,
   ErrorEnvelopeSchema,
@@ -36,38 +37,22 @@ async function readJsonSafe(response: Response): Promise<unknown> {
   }
 }
 
-function parseSeedSessionUser(payload: unknown): StudioSessionIdentity | null {
-  if (!payload || typeof payload !== 'object' || !('user' in payload)) return null;
-  const user = (payload as { user?: Record<string, unknown> }).user;
-  if (!user || typeof user !== 'object') return null;
-  const { id, email, displayName, subscriptionPlan } = user;
-  if (
-    typeof id !== 'string' ||
-    typeof email !== 'string' ||
-    typeof displayName !== 'string' ||
-    (subscriptionPlan !== 'free' && subscriptionPlan !== 'pro')
-  ) {
+async function fetchSessionUser(baseUrl: string): Promise<StudioSessionIdentity | null> {
+  try {
+    const response = await fetch(`${baseUrl}/api/v1/auth/session`, {
+      method: 'GET',
+      credentials: 'include',
+    });
+    if (!response.ok) return null;
+    const parsed = AuthSessionResponseSchema.safeParse(await readJsonSafe(response));
+    if (!parsed.success || !parsed.data.authenticated || !parsed.data.user) {
+      return null;
+    }
+    const { id, email, displayName, subscriptionPlan } = parsed.data.user;
+    return { id, email, displayName, subscriptionPlan };
+  } catch {
     return null;
   }
-  return { id, email, displayName, subscriptionPlan };
-}
-
-async function seedStudioDevSession(baseUrl: string): Promise<StudioSessionIdentity> {
-  const response = await fetch(`${baseUrl}/api/v1/dev/seed-session`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ userKey: 'studio', plan: 'free' }),
-  });
-  const payload = await readJsonSafe(response);
-  if (!response.ok) {
-    throw parseApiError(payload, 'Unable to seed local development session.', response.status);
-  }
-  const user = parseSeedSessionUser(payload);
-  if (!user) {
-    throw new StudioApiError('ERR_INTERNAL', 'Malformed dev session response.', response.status);
-  }
-  return user;
 }
 
 async function patchSceneWithPoster(baseUrl: string, input: PublishSceneWithPosterInput): Promise<SceneDto> {
@@ -134,7 +119,7 @@ export function createHttpStudioApiAdapter(baseUrl = ''): StudioApiPort & Social
       return data.items as ScenePresetSummaryDto[];
     },
 
-    ensureDevSession: () => seedStudioDevSession(baseUrl),
+    getSessionUser: () => fetchSessionUser(baseUrl),
 
     async createDraftScene(input: CreateDraftSceneInput): Promise<SceneDto> {
       const { data, error, response } = await client.POST('/api/v1/scenes', {

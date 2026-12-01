@@ -85,7 +85,7 @@ const PUBLISHED: SceneDto = {
 
 const mockApi = (overrides: Partial<StudioApiPort> = {}): StudioApiPort => ({
   listPresets: vi.fn(async () => [PRESET]),
-  ensureDevSession: vi.fn(async () => USER),
+  getSessionUser: vi.fn(async () => USER),
   createDraftScene: vi.fn(async () => DRAFT),
   publishSceneWithPoster: vi.fn(async () => PUBLISHED),
   ...overrides,
@@ -162,17 +162,33 @@ describe('orchestrateStudioActions', () => {
     expect(tooLong.fieldErrors.headline).toBeDefined();
   });
 
-  it('publishStudioSceneFlow seed session, chụp poster, tạo draft mới hoặc tái sử dụng sceneId', async () => {
+  it('publishStudioSceneFlow trả requiresAuth + transientDraft cho guest và tạo draft -> publish khi có sessionUser', async () => {
+    const guestFlow = await publishStudioSceneFlow(
+      publishInput({ sessionUser: null }),
+      mockApi(),
+      mockScene(),
+    );
+    expect(guestFlow).toEqual({
+      ok: false,
+      requiresAuth: true,
+      transientDraft: {
+        presetId: PRESET.id,
+        presetSlug: PRESET.slug,
+        presetName: PRESET.name,
+        presetTier: PRESET.tier,
+        title: 'My Tilt Card',
+        parameters: PARAMS,
+      },
+    });
+
     const api = mockApi();
     const scene = mockScene();
-
-    const first = await publishStudioSceneFlow(publishInput(), api, scene);
+    const first = await publishStudioSceneFlow(publishInput({ sessionUser: USER }), api, scene);
     expect(first.ok).toBe(true);
     if (first.ok) {
       expect(first.scene.poster?.url).toBe('/media/posters/scn_draft_1.webp');
       expect(toPublishedSnapshot(first.scene).status).toBe('published');
     }
-    expect(api.ensureDevSession).toHaveBeenCalledTimes(1);
     expect(api.createDraftScene).toHaveBeenCalledTimes(1);
 
     const reuseApi = mockApi();
@@ -182,7 +198,6 @@ describe('orchestrateStudioActions', () => {
       scene,
     );
     expect(reused.ok).toBe(true);
-    expect(reuseApi.ensureDevSession).not.toHaveBeenCalled();
     expect(reuseApi.createDraftScene).not.toHaveBeenCalled();
   });
 
@@ -202,9 +217,9 @@ describe('orchestrateStudioActions', () => {
         Promise.reject(new StudioApiError('ERR_POSTER_REQUIRED', 'No poster', 422)),
       ),
     });
-    const failed = await publishStudioSceneFlow(publishInput(), failApi, scene);
+    const failed = await publishStudioSceneFlow(publishInput({ sessionUser: USER }), failApi, scene);
     expect(failed.ok).toBe(false);
-    if (!failed.ok) expect(failed.errorMessage).toContain('ERR_POSTER_REQUIRED');
+    if (!failed.ok && !failed.requiresAuth) expect(failed.errorMessage).toContain('ERR_POSTER_REQUIRED');
   });
 
   it('selectStudioPreset đổi mẫu hợp lệ, đặt lại tham số mặc định và giữ nguyên state nếu không khớp', async () => {

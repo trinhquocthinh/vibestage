@@ -1,8 +1,10 @@
-// Router nhẹ dùng History API không phụ thuộc thư viện ngoài cho S1 (/), S2 (/studio, /scenes) và /status.
+// Router nhẹ dùng History API không phụ thuộc thư viện ngoài cho S1 (/), S2 (/studio, /scenes), S7 (/login, /onboarding/terms) và /status.
 
 export type AppRoute =
   | { readonly kind: 'catalog' }
   | { readonly kind: 'studio'; readonly presetRef: string | null; readonly sceneId: string | null }
+  | { readonly kind: 'login' }
+  | { readonly kind: 'onboarding_terms' }
   | { readonly kind: 'status' };
 
 function normalizePathname(rawPath: string): string {
@@ -24,6 +26,12 @@ export function parseAppRoute(rawPathname: string): AppRoute {
   const pathname = normalizePathname(rawPathname);
   if (pathname === '/status' || pathname.startsWith('/status/')) {
     return { kind: 'status' };
+  }
+  if (pathname === '/login' || pathname.startsWith('/login/')) {
+    return { kind: 'login' };
+  }
+  if (pathname === '/onboarding/terms' || pathname.startsWith('/onboarding/terms/')) {
+    return { kind: 'onboarding_terms' };
   }
   if (pathname === '/studio') {
     return { kind: 'studio', presetRef: null, sceneId: null };
@@ -50,6 +58,11 @@ export function parseAppRoute(rawPathname: string): AppRoute {
 export function readCurrentAppRoute(): AppRoute {
   if (typeof window === 'undefined') return { kind: 'catalog' };
   return parseAppRoute(window.location.pathname);
+}
+
+export function readCurrentLocationSearch(): string {
+  if (typeof window === 'undefined') return '';
+  return window.location.search ?? '';
 }
 
 export function buildStudioPresetPath(presetRef: string): string {
@@ -99,4 +112,20 @@ export function navigateToAppRoute(path: string): void {
     window.history.pushState({}, '', target);
   }
   window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
+export function handleSpaLinkClick(
+  event: {
+    readonly metaKey: boolean;
+    readonly ctrlKey: boolean;
+    readonly shiftKey: boolean;
+    readonly altKey: boolean;
+    readonly button: number;
+    preventDefault(): void;
+  },
+  path: string,
+): void {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  event.preventDefault();
+  navigateToAppRoute(path);
 }
