@@ -84,3 +84,41 @@ export function resolveSafePosterUrl(rawUrl: string | null): string | null {
   }
   return rawUrl;
 }
+
+export interface SelectActiveStageBlockInput {
+  readonly blockIds: readonly string[];
+  readonly visibleRatios: Readonly<Record<string, number>>;
+  readonly preferredBlockId: string | null;
+  readonly prefersReducedMotion: boolean;
+  readonly contextLostBlockIds?: ReadonlySet<string>;
+}
+
+const PREFERRED_VISIBILITY_MIN = 0.2;
+const DEFAULT_VISIBILITY_MIN = 0.25;
+
+// Chọn tối đa 1 khối được cấp slot WebGL duy nhất tại mỗi thời điểm (SPEC-008, BR-030, TC-024, TC-025).
+export function selectActiveStageBlockId(input: SelectActiveStageBlockInput): string | null {
+  if (input.prefersReducedMotion) return null;
+  const lost = input.contextLostBlockIds;
+
+  if (
+    input.preferredBlockId &&
+    input.blockIds.includes(input.preferredBlockId) &&
+    !lost?.has(input.preferredBlockId) &&
+    (input.visibleRatios[input.preferredBlockId] ?? 0) >= PREFERRED_VISIBILITY_MIN
+  ) {
+    return input.preferredBlockId;
+  }
+
+  let bestId: string | null = null;
+  let bestRatio = 0;
+  for (const id of input.blockIds) {
+    if (lost?.has(id)) continue;
+    const ratio = input.visibleRatios[id] ?? 0;
+    if (ratio >= DEFAULT_VISIBILITY_MIN && ratio > bestRatio) {
+      bestId = id;
+      bestRatio = ratio;
+    }
+  }
+  return bestId;
+}

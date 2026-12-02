@@ -4,6 +4,7 @@ import {
   isValidPublicHandleFormat,
   resolveSafeBlockLink,
   resolveSafePosterUrl,
+  selectActiveStageBlockId,
 } from './publicStagePolicy.js';
 
 describe('publicStagePolicy (SPEC-008, BR-041, BR-045)', () => {
@@ -75,5 +76,54 @@ describe('publicStagePolicy (SPEC-008, BR-041, BR-045)', () => {
     ]) {
       expect(resolveSafePosterUrl(bad)).toBeNull();
     }
+  });
+
+  it('selectActiveStageBlockId chọn tối đa 1 khối hiển thị rõ nhất, ưu tiên preferredBlockId, tắt hẳn khi reducedMotion và bỏ qua contextLost', () => {
+    const blockIds = ['b1', 'b2', 'b3'];
+    expect(
+      selectActiveStageBlockId({
+        blockIds,
+        visibleRatios: { b1: 0.9, b2: 0.8 },
+        preferredBlockId: 'b1',
+        prefersReducedMotion: true,
+      }),
+    ).toBeNull();
+
+    expect(
+      selectActiveStageBlockId({
+        blockIds,
+        visibleRatios: { b1: 0.35, b2: 0.9, b3: 0.5 },
+        preferredBlockId: 'b1',
+        prefersReducedMotion: false,
+      }),
+    ).toBe('b1');
+
+    expect(
+      selectActiveStageBlockId({
+        blockIds,
+        visibleRatios: { b1: 0.1, b2: 0.75, b3: 0.75 },
+        preferredBlockId: 'b1',
+        prefersReducedMotion: false,
+      }),
+    ).toBe('b2');
+
+    expect(
+      selectActiveStageBlockId({
+        blockIds,
+        visibleRatios: { b1: 0.8, b2: 0.5 },
+        preferredBlockId: 'b1',
+        prefersReducedMotion: false,
+        contextLostBlockIds: new Set(['b1']),
+      }),
+    ).toBe('b2');
+
+    expect(
+      selectActiveStageBlockId({
+        blockIds,
+        visibleRatios: { b1: 0.24, b2: 0.1 },
+        preferredBlockId: null,
+        prefersReducedMotion: false,
+      }),
+    ).toBeNull();
   });
 });

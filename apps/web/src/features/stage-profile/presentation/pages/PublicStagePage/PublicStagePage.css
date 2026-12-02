@@ -42,23 +42,23 @@
   display: grid;
   gap: 12px;
 }
-:is(.vs-pub-side, .vs-pub-grid, .vs-pub-tile, .vs-pub-status__copy) {
+:is(.vs-pub-side, .vs-pub-grid, .vs-pub-status__copy) {
   min-width: 0;
 }
-:is(.vs-pub-avatar, .vs-pub-tile, .vs-pub-status, .vs-pub-sk--av) {
+:is(.vs-pub-avatar, .vs-pub-status, .vs-pub-sk--av) {
   border-radius: 16px;
 }
-:is(.vs-pub-theme__seg, .vs-pub-badge, .vs-pub-tile, .vs-pub-status, .vs-pub-status__code, .vs-pub-sk) {
+:is(.vs-pub-theme__seg, .vs-pub-badge, .vs-pub-status, .vs-pub-status__code, .vs-pub-sk) {
   border: 1px solid var(--color-border);
 }
 :is(.vs-pub-handle, .vs-pub-bio, .vs-pub-theme__lbl, .vs-pub-theme__btn, .vs-pub-status__desc) {
   color: var(--color-text-secondary);
 }
-:is(.vs-pub-avatar, .vs-pub-poster-ph, .vs-pub-center) {
+:is(.vs-pub-avatar, .vs-pub-center) {
   display: grid;
   place-items: center;
 }
-:is(.vs-pub-theme, .vs-pub-foot, .vs-pub-status) {
+:is(.vs-pub-theme, .vs-pub-status) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -125,59 +125,6 @@
   grid-auto-flow: dense;
   gap: 20px;
 }
-.vs-pub-tile {
-  position: relative;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  background: #09090b;
-  overflow: hidden;
-}
-.vs-pub-tile--1x1 {
-  aspect-ratio: 1;
-}
-.vs-pub-tile--2x1 {
-  grid-column: span 2;
-  aspect-ratio: 16 / 9;
-}
-.vs-pub-tile--2x2 {
-  grid-column: span 2;
-  aspect-ratio: 4 / 3;
-}
-.vs-pub-media {
-  display: grid;
-  min-height: 0;
-}
-.vs-pub-poster {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.vs-pub-poster-ph {
-  background: radial-gradient(circle at 50% 40%, #1c1917 0%, #09090b 75%);
-}
-.vs-pub-poster-ring {
-  width: 48px;
-  height: 48px;
-  border-radius: 999px;
-  border: 1px solid var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-}
-.vs-pub-foot {
-  padding: 12px 16px;
-  background: color-mix(in srgb, #09090b 92%, transparent);
-  border-top: 1px solid #27272a;
-}
-:is(.vs-pub-card-title, .vs-pub-card-link:hover) {
-  color: #fafafa;
-}
-.vs-pub-card-title {
-  font: 700 0.9375rem/1.3 var(--font-display);
-}
-.vs-pub-card-link {
-  gap: 4px;
-  color: #a1a1aa;
-  font: 500 0.75rem/1.3 var(--font-mono);
-}
 .vs-pub-center {
   min-height: 100dvh;
   padding: 24px 16px;
@@ -242,9 +189,5 @@
 @media (max-width: 639px) {
   .vs-pub-grid {
     grid-template-columns: 1fr;
-  }
-  :is(.vs-pub-tile--2x1, .vs-pub-tile--2x2) {
-    grid-column: span 1;
-    aspect-ratio: 4 / 3;
   }
 }

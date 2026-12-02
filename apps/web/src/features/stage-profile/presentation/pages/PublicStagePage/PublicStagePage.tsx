@@ -1,18 +1,20 @@
-import { PRODUCT_EVENT_NAME, type PublicStageBlockDto, type PublicStageViewDto } from '@vibestage/contracts';
+import { PRODUCT_EVENT_NAME, type PublicStageViewDto } from '@vibestage/contracts';
 import { trackEvent } from '@web/shared/analytics/trackEvent.js';
 import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   buildInitialsMonogram,
   loadPublicStageProfile,
-  resolveSafeBlockLink,
-  resolveSafePosterUrl,
   type PublicStageLoadState,
 } from '../../../application/orchestratePublicStage.js';
+import { usePublicStageHydration } from '../../../application/usePublicStageHydration.js';
 import { createHttpPublicStageAdapter } from '../../../infrastructure/httpPublicStageAdapter.js';
+import { createStageWebglTileAdapter } from '../../../infrastructure/stageWebglTileAdapter.js';
+import { LazySceneTile } from '../../components/LazySceneTile/LazySceneTile.js';
 import './PublicStagePage.css';
 
 const PUBLIC_STAGE_PORT = createHttpPublicStageAdapter();
+const STAGE_WEBGL_PORT = createStageWebglTileAdapter();
 const FOOTER_BADGE_HREF = '/?ref=footer';
 
 type StageTheme = 'light' | 'dark';
@@ -50,58 +52,6 @@ function ThemeToggle({
   );
 }
 
-function PublicStageBlockTile({
-  block,
-  isHero,
-}: {
-  readonly block: PublicStageBlockDto;
-  readonly isHero: boolean;
-}) {
-  const safePosterUrl = resolveSafePosterUrl(block.posterUrl);
-  const safeLink = resolveSafeBlockLink(block.targetUrl);
-  return (
-    <article
-      className={`vs-pub-tile vs-pub-tile--${block.gridSpan}`}
-      data-grid-span={block.gridSpan}
-      data-testid={`public-stage-block-${block.sceneId}`}
-    >
-      <div className="vs-pub-media">
-        {safePosterUrl ? (
-          <img
-            className="vs-pub-poster"
-            src={safePosterUrl}
-            width={block.posterWidth ?? 1080}
-            height={block.posterHeight ?? 1350}
-            alt={block.title}
-            fetchPriority={isHero ? 'high' : undefined}
-            loading={isHero ? undefined : 'lazy'}
-            decoding="async"
-          />
-        ) : (
-          <div className="vs-pub-poster-ph" aria-hidden="true">
-            <span className="vs-pub-poster-ring" />
-          </div>
-        )}
-      </div>
-      <div className="vs-pub-foot">
-        <h2 className="vs-pub-card-title">{block.title}</h2>
-        {safeLink ? (
-          <a
-            className="vs-pub-card-link"
-            href={safeLink.href}
-            target={safeLink.external ? '_blank' : undefined}
-            rel={safeLink.external ? 'noopener noreferrer' : undefined}
-            data-testid={`public-stage-link-${block.sceneId}`}
-          >
-            <span>{safeLink.label}</span>
-            <span aria-hidden="true">{safeLink.external ? '↗' : '→'}</span>
-          </a>
-        ) : null}
-      </div>
-    </article>
-  );
-}
-
 function PublicStageReadyView({
   profile,
   theme,
@@ -111,7 +61,10 @@ function PublicStageReadyView({
   readonly theme: StageTheme;
   readonly onThemeChange: (next: StageTheme) => void;
 }) {
+  const blockIds = useMemo(() => profile.blocks.map((b) => b.id), [profile.blocks]);
+  const hydration = usePublicStageHydration(blockIds, STAGE_WEBGL_PORT);
   const initials = buildInitialsMonogram(profile.displayName, profile.handle);
+
   return (
     <main className="vs-pub-shell">
       <aside className="vs-pub-side" aria-label="Creator profile">
@@ -143,7 +96,17 @@ function PublicStageReadyView({
       </aside>
       <section className="vs-pub-grid" aria-label="Interactive 3D showcase" data-testid="public-stage-grid">
         {profile.blocks.map((block, index) => (
-          <PublicStageBlockTile key={block.id} block={block} isHero={index === 0} />
+          <LazySceneTile
+            key={block.id}
+            block={block}
+            isHero={index === 0}
+            isActive={hydration.activeBlockId === block.id}
+            prefersReducedMotion={hydration.prefersReducedMotion}
+            webglPort={STAGE_WEBGL_PORT}
+            onTileRef={hydration.registerTileRef}
+            onPrefer={hydration.preferBlock}
+            onContextLost={hydration.markContextLost}
+          />
         ))}
       </section>
     </main>
@@ -212,7 +175,7 @@ function PublicStageStatusCard({
   );
 }
 
-// Màn hình S5 Hồ sơ Công khai (/stages/:handle): mặc định Light #FAFAFA, hiển thị tức thì ScenePoster & nhãn BR-031.
+// Màn hình S5 Hồ sơ Công khai (/stages/:handle): mặc định Light #FAFAFA, Lazy WebGL Pool (<= 1) & nhãn BR-031.
 export function PublicStagePage({ handle, initialState }: PublicStagePageProps) {
   const [theme, setTheme] = useState<StageTheme>('light');
   const [reloadNonce, setReloadNonce] = useState(0);
