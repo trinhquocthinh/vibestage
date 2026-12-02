@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { captureInitialReferral } from '../shared/analytics/trackEvent.js';
+import { PublicStagePage } from '../features/stage-profile/presentation/pages/PublicStagePage/PublicStagePage.js';
+import { captureSessionRef } from '../shared/analytics/measurementSession.js';
+import { prefetchPublicStageResponse } from '../shared/http/publicStagePrefetch.js';
 import {
   parseAppRoute,
   readCurrentAppRoute,
@@ -22,11 +24,12 @@ const StageBuilderPage = lazy(() =>
     default: m.StageBuilderPage,
   })),
 );
-const PublicStagePage = lazy(() =>
-  import('../features/stage-profile/presentation/pages/PublicStagePage/PublicStagePage.js').then((m) => ({
-    default: m.PublicStagePage,
-  })),
-);
+if (typeof window !== 'undefined') {
+  const initialRoute = readCurrentAppRoute();
+  if (initialRoute.kind === 'public_stage') {
+    prefetchPublicStageResponse(initialRoute.handle);
+  }
+}
 const PresetCatalogPage = lazy(() =>
   import('../features/studio/presentation/pages/PresetCatalogPage/PresetCatalogPage.js').then((m) => ({
     default: m.PresetCatalogPage,
@@ -71,9 +74,9 @@ export function App() {
   );
 
   useEffect(() => {
-    captureInitialReferral();
+    captureSessionRef();
     const syncRoute = () => {
-      captureInitialReferral();
+      captureSessionRef();
       setLocationState({
         route: parseAppRoute(window.location.pathname),
         search: readCurrentLocationSearch(),

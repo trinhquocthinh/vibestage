@@ -1,4 +1,4 @@
-import { ERROR_CODE, validateSafeUrl, type PublicStageViewDto } from '@vibestage/contracts';
+import { ERROR_CODE, validateSafeUrl, type PublicStageViewDto } from '@vibestage/contracts/public';
 import {
   buildInitialsMonogram,
   isValidPublicHandleFormat,

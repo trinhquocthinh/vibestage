@@ -4,10 +4,40 @@ import type { PublicStageWebGLPort } from './ports/publicStagePort.js';
 
 const IO_THRESHOLDS = [0, 0.2, 0.25, 0.5, 0.75, 1];
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+const HYDRATION_GESTURE_EVENTS = [
+  'pointerdown',
+  'pointermove',
+  'touchstart',
+  'wheel',
+  'scroll',
+  'keydown',
+] as const;
 
 function readPrefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
+
+// Chỉ mở khóa tải WebGL sau tương tác đầu tiên của người dùng để bảo vệ LCP/TBT Mobile 4G (TC-054, NFR-1).
+function useInteractionHydrationGate(disabled: boolean) {
+  const [unlocked, setUnlocked] = useState(false);
+
+  useEffect(() => {
+    if (disabled || unlocked || typeof window === 'undefined') return;
+    if (typeof window.addEventListener !== 'function') return;
+    const unlock = () => setUnlocked(true);
+    for (const eventName of HYDRATION_GESTURE_EVENTS) {
+      window.addEventListener(eventName, unlock, { passive: true, once: true });
+    }
+    return () => {
+      for (const eventName of HYDRATION_GESTURE_EVENTS) {
+        window.removeEventListener(eventName, unlock);
+      }
+    };
+  }, [disabled, unlocked]);
+
+  const unlockNow = useCallback(() => setUnlocked(true), []);
+  return { unlocked: !disabled && unlocked, unlockNow };
 }
 
 function useReducedMotionPreference(webglPort?: PublicStageWebGLPort): boolean {
@@ -78,16 +108,21 @@ function useTileVisibilityRatios(webglPort?: PublicStageWebGLPort) {
   return { visibleRatios, registerTileRef };
 }
 
-// Hook điều phối Lazy WebGL Hydration (<= 1 khối active) theo IntersectionObserver & prefers-reduced-motion (TC-024, TC-025).
+// Hook điều phối Lazy WebGL Hydration (<= 1 khối active) theo IntersectionObserver, tương tác đầu & prefers-reduced-motion (TC-024, TC-025, TC-054).
 export function usePublicStageHydration(blockIds: readonly string[], webglPort?: PublicStageWebGLPort) {
   const prefersReducedMotion = useReducedMotionPreference(webglPort);
+  const { unlocked, unlockNow } = useInteractionHydrationGate(prefersReducedMotion);
   const { visibleRatios, registerTileRef } = useTileVisibilityRatios(webglPort);
   const [preferredBlockId, setPreferredBlockId] = useState<string | null>(null);
   const [contextLostIds, setContextLostIds] = useState<ReadonlySet<string>>(() => new Set());
 
-  const preferBlock = useCallback((blockId: string) => {
-    setPreferredBlockId(blockId);
-  }, []);
+  const preferBlock = useCallback(
+    (blockId: string) => {
+      unlockNow();
+      setPreferredBlockId(blockId);
+    },
+    [unlockNow],
+  );
 
   const markContextLost = useCallback((blockId: string) => {
     setContextLostIds((prev) => {
@@ -100,14 +135,16 @@ export function usePublicStageHydration(blockIds: readonly string[], webglPort?:
 
   const activeBlockId = useMemo(
     () =>
-      selectActiveStageBlockId({
-        blockIds,
-        visibleRatios,
-        preferredBlockId,
-        prefersReducedMotion,
-        contextLostBlockIds: contextLostIds,
-      }),
-    [blockIds, visibleRatios, preferredBlockId, prefersReducedMotion, contextLostIds],
+      unlocked
+        ? selectActiveStageBlockId({
+            blockIds,
+            visibleRatios,
+            preferredBlockId,
+            prefersReducedMotion,
+            contextLostBlockIds: contextLostIds,
+          })
+        : null,
+    [unlocked, blockIds, visibleRatios, preferredBlockId, prefersReducedMotion, contextLostIds],
   );
 
   return { activeBlockId, prefersReducedMotion, registerTileRef, preferBlock, markContextLost };

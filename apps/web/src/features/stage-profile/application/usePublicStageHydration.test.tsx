@@ -99,6 +99,7 @@ function createFakeBrowserEnv(initialReducedMotion: boolean) {
     }
   }
 
+  const windowListeners = new Map<string, Set<() => void>>();
   const fakeWindow = {
     matchMedia: vi.fn(() => ({
       get matches() {
@@ -108,6 +109,14 @@ function createFakeBrowserEnv(initialReducedMotion: boolean) {
       removeEventListener: (_type: string, fn: (event: { matches: boolean }) => void) =>
         mediaListeners.delete(fn),
     })),
+    addEventListener: (type: string, fn: () => void) => {
+      const set = windowListeners.get(type) ?? new Set<() => void>();
+      set.add(fn);
+      windowListeners.set(type, set);
+    },
+    removeEventListener: (type: string, fn: () => void) => {
+      windowListeners.get(type)?.delete(fn);
+    },
   };
 
   vi.stubGlobal('window', fakeWindow);
@@ -117,6 +126,9 @@ function createFakeBrowserEnv(initialReducedMotion: boolean) {
     disconnect,
     triggerIntersection(entries: readonly { target: Element; intersectionRatio: number }[]) {
       ioCallback?.(entries);
+    },
+    triggerUserGesture(type = 'scroll') {
+      for (const fn of [...(windowListeners.get(type) ?? [])]) fn();
     },
     setReducedMotion(next: boolean) {
       reducedMatches = next;
@@ -161,6 +173,10 @@ describe('usePublicStageHydration (SPEC-008, BR-030, TC-024, TC-025)', () => {
       { target: el2, intersectionRatio: 0.85 },
     ]);
 
+    const beforeGesture = hookHarness.render(() => usePublicStageHydration(['b1', 'b2'], webglPort));
+    expect(beforeGesture.activeBlockId).toBeNull();
+
+    env.triggerUserGesture('scroll');
     const r2 = hookHarness.render(() => usePublicStageHydration(['b1', 'b2'], webglPort));
     expect(r2.activeBlockId).toBe('b2');
 

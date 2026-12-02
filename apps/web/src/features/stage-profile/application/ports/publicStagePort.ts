@@ -1,4 +1,4 @@
-import type { PublicStageBlockDto, PublicStageViewDto } from '@vibestage/contracts';
+import type { PublicStageBlockDto, PublicStageViewDto } from '@vibestage/contracts/public';
 
 // Lỗi chuẩn hóa từ API đọc trang Hồ sơ Công khai GET /api/v1/stage-profiles/public/:handle.
 export class PublicStageClientError extends Error {

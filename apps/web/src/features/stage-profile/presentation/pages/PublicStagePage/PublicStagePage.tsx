@@ -1,5 +1,4 @@
-import { PRODUCT_EVENT_NAME, type PublicStageViewDto } from '@vibestage/contracts';
-import { trackEvent } from '@web/shared/analytics/trackEvent.js';
+import { PRODUCT_EVENT_NAME, type PublicStageViewDto } from '@vibestage/contracts/public';
 import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -52,6 +51,12 @@ function ThemeToggle({
   );
 }
 
+function trackFooterBadgeClick(): void {
+  void import('@web/shared/analytics/trackEvent.js').then(({ trackEvent }) => {
+    trackEvent(PRODUCT_EVENT_NAME.BADGE_CLICKED, { ref: 'footer' });
+  });
+}
+
 function PublicStageReadyView({
   profile,
   theme,
@@ -85,7 +90,7 @@ function PublicStageReadyView({
             href={FOOTER_BADGE_HREF}
             data-testid="public-stage-footer-badge"
             onClick={(e) => {
-              trackEvent(PRODUCT_EVENT_NAME.BADGE_CLICKED, { ref: 'footer' });
+              trackFooterBadgeClick();
               handleSpaLinkClick(e, FOOTER_BADGE_HREF);
             }}
           >

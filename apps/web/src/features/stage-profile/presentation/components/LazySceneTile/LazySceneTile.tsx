@@ -1,4 +1,4 @@
-import type { PublicStageBlockDto } from '@vibestage/contracts';
+import type { PublicStageBlockDto } from '@vibestage/contracts/public';
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { resolveSafeBlockLink, resolveSafePosterUrl } from '../../../application/orchestratePublicStage.js';
 import type {

@@ -176,11 +176,13 @@ test('TC-024: trang công khai trên di động hiển thị ngay 3 ScenePoster,
       await expect(posters.nth(i)).toBeVisible();
     }
 
-    await expect(page.getByTestId('public-stage-live-scene-1')).toBeVisible({ timeout: 10000 });
-    for (const sceneId of ['scene-1', 'scene-2', 'scene-3']) {
+    for (const sceneId of ['scene-2', 'scene-3']) {
       await page.getByTestId(`public-stage-block-${sceneId}`).scrollIntoViewIfNeeded();
       await waitRaf(page);
     }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await waitRaf(page);
+    await expect(page.getByTestId('public-stage-live-scene-1')).toBeVisible({ timeout: 10000 });
 
     const stats = await readStageGlStats(page);
     expect(stats.max).toBeLessThanOrEqual(1);

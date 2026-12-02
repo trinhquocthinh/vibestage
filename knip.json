@@ -14,10 +14,10 @@
     "apps/web": {
       "entry": ["src/main.tsx!", "vite.config.ts"],
       "project": ["src/**/*.{ts,tsx,css}!"],
-      "ignoreDependencies": ["@vibestage/scene-engine", "tailwindcss", "wrangler", "zod"]
+      "ignoreDependencies": ["@vibestage/scene-engine", "lighthouse", "tailwindcss", "wrangler", "zod"]
     },
     "packages/contracts": {
-      "entry": ["src/index.ts!", "src/generated/openapi.gen.ts!"],
+      "entry": ["src/index.ts!", "src/public.ts!", "src/generated/openapi.gen.ts!"],
       "project": ["src/**/*.ts!"]
     },
     "packages/scene-engine": {
