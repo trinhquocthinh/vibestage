@@ -38,6 +38,11 @@ describe('appRoute', () => {
     expect(parseAppRoute('/onboarding/terms')).toEqual({ kind: 'onboarding_terms' });
     expect(parseAppRoute('/builder')).toEqual({ kind: 'builder' });
     expect(parseAppRoute('/builder/')).toEqual({ kind: 'builder' });
+    expect(parseAppRoute('/stages/minh-design')).toEqual({ kind: 'public_stage', handle: 'minh-design' });
+    expect(parseAppRoute('/stages/minh-design/')).toEqual({ kind: 'public_stage', handle: 'minh-design' });
+    expect(parseAppRoute('/stages')).toEqual({ kind: 'public_stage', handle: '' });
+    expect(parseAppRoute('/stages/')).toEqual({ kind: 'public_stage', handle: '' });
+    expect(parseAppRoute('/stages/a/b')).toEqual({ kind: 'public_stage', handle: '' });
   });
 
   it('readCurrentLocationSearch trả chuỗi rỗng trên môi trường Node không có window', () => {
