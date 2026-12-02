@@ -1,4 +1,8 @@
-import type { PublicStageBlockDto, PublicStageViewDto } from '@vibestage/contracts/public';
+import type {
+  PublicStageBlockDto,
+  PublicStageViewDto,
+  RemixPublicSceneResponse,
+} from '@vibestage/contracts/public';
 
 // Lỗi chuẩn hóa từ API đọc trang Hồ sơ Công khai GET /api/v1/stage-profiles/public/:handle.
 export class PublicStageClientError extends Error {
@@ -13,9 +17,10 @@ export class PublicStageClientError extends Error {
   }
 }
 
-// Cổng giao tiếp tải dữ liệu hồ sơ công khai không gửi cookie phiên (BR-041).
+// Cổng giao tiếp tải hồ sơ công khai (credentials: 'omit') và nhân bản cảnh công khai (credentials: 'include').
 export interface PublicStageApiPort {
   getPublicStage(normalizedHandle: string): Promise<PublicStageViewDto>;
+  remixPublicScene(sceneId: string): Promise<RemixPublicSceneResponse>;
 }
 
 // Tay cầm điều khiển 1 ô WebGL đang hoạt động trong Single WebGL Pool của trang công khai (BR-030).

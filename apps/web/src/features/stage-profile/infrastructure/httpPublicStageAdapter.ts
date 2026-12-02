@@ -3,6 +3,7 @@ import {
   SCENE_PRESET_TIER,
   type PublicStageBlockDto,
   type PublicStageViewDto,
+  type RemixPublicSceneResponse,
   type SceneParameterValue,
   type SceneParameterValueMap,
   type ScenePresetTier,
@@ -54,58 +55,55 @@ function parseParameterMap(raw: unknown): SceneParameterValueMap | null {
   return out;
 }
 
-function parsePublicStageBlock(raw: unknown): PublicStageBlockDto | null {
-  if (!isPlainRecord(raw)) return null;
-  const id = asNonEmptyString(raw.id);
-  const sceneId = asNonEmptyString(raw.sceneId);
-  const title = asNonEmptyString(raw.title);
+function parsePresetTier(raw: unknown): ScenePresetTier | null {
+  return raw === SCENE_PRESET_TIER.FREE || raw === SCENE_PRESET_TIER.PRO ? raw : null;
+}
+
+function parseSharedSceneFields(raw: Record<string, unknown>) {
   const presetId = asNonEmptyString(raw.presetId);
   const presetSlug = asNonEmptyString(raw.presetSlug);
-  const presetTier =
-    raw.presetTier === SCENE_PRESET_TIER.FREE || raw.presetTier === SCENE_PRESET_TIER.PRO
-      ? (raw.presetTier as ScenePresetTier)
-      : null;
+  const presetTier = parsePresetTier(raw.presetTier);
+  const schemaVersion = asPositiveIntOrNull(raw.schemaVersion);
+  const title = asNonEmptyString(raw.title);
+  const parameters = parseParameterMap(raw.parameters);
+  if (!presetId || !presetSlug || !presetTier || typeof schemaVersion !== 'number' || !title || !parameters) {
+    return null;
+  }
+  return { presetId, presetSlug, presetTier, schemaVersion, title, parameters };
+}
+
+function parsePublicStageBlock(raw: unknown): PublicStageBlockDto | null {
+  if (!isPlainRecord(raw)) return null;
+  const base = parseSharedSceneFields(raw);
+  const id = asNonEmptyString(raw.id);
+  const sceneId = asNonEmptyString(raw.sceneId);
   const gridSpan =
     typeof raw.gridSpan === 'string' && VALID_GRID_SPANS.has(raw.gridSpan)
       ? (raw.gridSpan as StageGridSpan)
       : null;
-  const schemaVersion = asPositiveIntOrNull(raw.schemaVersion);
   const orderIndex = asNonNegativeInt(raw.orderIndex);
   const targetUrl = asNullableString(raw.targetUrl);
   const posterUrl = asNullableString(raw.posterUrl);
   const posterWidth = asPositiveIntOrNull(raw.posterWidth);
   const posterHeight = asPositiveIntOrNull(raw.posterHeight);
-  const parameters = parseParameterMap(raw.parameters);
-
   if (
+    !base ||
     !id ||
     !sceneId ||
-    !title ||
-    !presetId ||
-    !presetSlug ||
-    !presetTier ||
     !gridSpan ||
-    typeof schemaVersion !== 'number' ||
     orderIndex === null ||
     typeof raw.allowRemix !== 'boolean' ||
     targetUrl === undefined ||
     posterUrl === undefined ||
     posterWidth === undefined ||
-    posterHeight === undefined ||
-    !parameters
+    posterHeight === undefined
   ) {
     return null;
   }
-
   return {
+    ...base,
     id,
     sceneId,
-    title,
-    presetId,
-    presetSlug,
-    presetTier,
-    schemaVersion,
-    parameters,
     allowRemix: raw.allowRemix,
     gridSpan,
     orderIndex,
@@ -173,22 +171,67 @@ async function fetchPublicStageRaw(normalizedHandle: string): Promise<Prefetched
   return { ok: response.ok, status: response.status, payload: await parseJsonSafe(response) };
 }
 
-// Adapter HTTP ẩn danh (credentials: 'omit') gọi GET /api/v1/stage-profiles/public/:handle (SPEC-008, BR-041).
+function parseRemixPublicSceneResponse(raw: unknown): RemixPublicSceneResponse {
+  const invalid = () =>
+    new PublicStageClientError(ERROR_CODE.ERR_INTERNAL, 'Unexpected response payload from remix API.', 500);
+  if (
+    !isPlainRecord(raw) ||
+    typeof raw.requiresProToSave !== 'boolean' ||
+    !isPlainRecord(raw.remixedSceneDraft)
+  ) {
+    throw invalid();
+  }
+  const d = raw.remixedSceneDraft;
+  const id = d.id === null ? null : asNonEmptyString(d.id);
+  const base = parseSharedSceneFields(d);
+  const invalidIdInvariant = raw.requiresProToSave ? id !== null : id === null;
+  if ((d.id !== null && !id) || invalidIdInvariant || !base || d.status !== 'draft') {
+    throw invalid();
+  }
+  return {
+    requiresProToSave: raw.requiresProToSave,
+    remixedSceneDraft: { ...base, id, status: 'draft' },
+  };
+}
+
+function throwApiError(payload: unknown, status: number, fallbackCode: string, fallbackMsg: string): never {
+  const envelope = parseErrorEnvelope(payload);
+  if (envelope) throw new PublicStageClientError(envelope.code, envelope.message, status);
+  throw new PublicStageClientError(fallbackCode, fallbackMsg, status);
+}
+
+// Adapter HTTP 0-Zod cho trang công khai: GET ẩn danh (credentials: 'omit') và POST remix có phiên (credentials: 'include').
 export function createHttpPublicStageAdapter(): PublicStageApiPort {
   return {
     async getPublicStage(normalizedHandle: string): Promise<PublicStageViewDto> {
       const prefetched = takePrefetchedPublicStage(normalizedHandle);
       const result = (prefetched ? await prefetched : null) ?? (await fetchPublicStageRaw(normalizedHandle));
       if (!result.ok) {
-        const envelope = parseErrorEnvelope(result.payload);
-        if (envelope) throw new PublicStageClientError(envelope.code, envelope.message, result.status);
-        throw new PublicStageClientError(
+        throwApiError(
+          result.payload,
+          result.status,
           result.status === 404 ? ERROR_CODE.ERR_STAGE_NOT_AVAILABLE : ERROR_CODE.ERR_INTERNAL,
           'Unable to load stage profile.',
-          result.status,
         );
       }
       return parsePublicStageResponse(result.payload);
+    },
+
+    async remixPublicScene(sceneId: string): Promise<RemixPublicSceneResponse> {
+      const response = await fetch(`/api/v1/scenes/${encodeURIComponent(sceneId)}/remix`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      const payload = await parseJsonSafe(response);
+      if (!response.ok) {
+        throwApiError(
+          payload,
+          response.status,
+          response.status === 401 ? ERROR_CODE.ERR_UNAUTHORIZED : ERROR_CODE.ERR_INTERNAL,
+          'Unable to remix this scene right now.',
+        );
+      }
+      return parseRemixPublicSceneResponse(payload);
     },
   };
 }

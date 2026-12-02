@@ -152,4 +152,81 @@ describe('createHttpPublicStageAdapter (0-Zod, SPEC-008, BR-041)', () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('remixPublicScene gọi POST với credentials=include, parse 201/200 requiresProToSave, chặn __proto__ và ánh xạ lỗi 401/403', async () => {
+    const draft201 = {
+      remixedSceneDraft: {
+        id: 'scn_new_1',
+        presetId: 'preset_3d_tilt',
+        presetSlug: '3d-tilt-card',
+        presetTier: 'free',
+        schemaVersion: 1,
+        title: '3D Glass Tilt Card',
+        parameters: JSON.parse('{"headline":"Default","accentColor":"#00DDAA","__proto__":{"p":1}}'),
+        status: 'draft',
+      },
+      requiresProToSave: false,
+    };
+    const draft200 = {
+      remixedSceneDraft: {
+        ...draft201.remixedSceneDraft,
+        id: null,
+        presetId: 'preset_cube_showcase',
+        presetSlug: '3d-cube-showcase',
+        presetTier: 'pro',
+      },
+      requiresProToSave: true,
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(draft201, 201))
+      .mockResolvedValueOnce(jsonResponse(draft200, 200))
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { code: 'ERR_UNAUTHORIZED', message: 'Login required' } }, 401),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { code: 'ERR_REMIX_DISABLED', message: 'Remix disabled' } }, 403),
+      )
+      .mockResolvedValueOnce(jsonResponse({ bad: true }, 201))
+      .mockResolvedValueOnce(
+        jsonResponse({ ...draft201, remixedSceneDraft: { ...draft201.remixedSceneDraft, id: null } }, 201),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { ...draft200, remixedSceneDraft: { ...draft200.remixedSceneDraft, id: 'scn_bad' } },
+          200,
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const adapter = createHttpPublicStageAdapter();
+    const res201 = await adapter.remixPublicScene('scn_a1');
+    expect(res201.requiresProToSave).toBe(false);
+    expect(res201.remixedSceneDraft.id).toBe('scn_new_1');
+    expect(Object.prototype.hasOwnProperty.call(res201.remixedSceneDraft.parameters, '__proto__')).toBe(
+      false,
+    );
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/scenes/scn_a1/remix', {
+      method: 'POST',
+      credentials: 'include',
+    });
+
+    const res200 = await adapter.remixPublicScene('scn_pro');
+    expect(res200.requiresProToSave).toBe(true);
+    expect(res200.remixedSceneDraft.id).toBeNull();
+    expect(res200.remixedSceneDraft.presetTier).toBe('pro');
+
+    await expect(adapter.remixPublicScene('scn_a1')).rejects.toMatchObject({
+      code: 'ERR_UNAUTHORIZED',
+      status: 401,
+    });
+    await expect(adapter.remixPublicScene('scn_locked')).rejects.toMatchObject({
+      code: 'ERR_REMIX_DISABLED',
+      status: 403,
+    });
+    for (let i = 0; i < 3; i += 1) {
+      await expect(adapter.remixPublicScene('scn_bad')).rejects.toBeInstanceOf(PublicStageClientError);
+    }
+  });
 });

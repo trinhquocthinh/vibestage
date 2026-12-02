@@ -5,6 +5,7 @@ import type {
   PublicStageWebGLHandle,
   PublicStageWebGLPort,
 } from '../../../application/ports/publicStagePort.js';
+import { RemixButton } from '../RemixButton/RemixButton.js';
 import './LazySceneTile.css';
 
 export interface LazySceneTileProps {
@@ -16,6 +17,10 @@ export interface LazySceneTileProps {
   readonly onTileRef: (blockId: string, element: HTMLElement | null) => void;
   readonly onPrefer: (blockId: string) => void;
   readonly onContextLost: (blockId: string) => void;
+  readonly onRemix?: ((block: PublicStageBlockDto) => void) | undefined;
+  readonly isRemixing?: boolean | undefined;
+  readonly remixDisabled?: boolean | undefined;
+  readonly remixError?: string | null | undefined;
 }
 
 function observeTileResize(container: HTMLElement, handle: PublicStageWebGLHandle): ResizeObserver | null {
@@ -98,7 +103,19 @@ function useActiveWebglMount({
   return { overlayRef, handleRef, isLive: shouldMount && liveBlockId === block.id };
 }
 
-function TileFooter({ block }: { readonly block: PublicStageBlockDto }) {
+function TileFooter({
+  block,
+  onRemix,
+  isRemixing,
+  remixDisabled,
+  remixError,
+}: {
+  readonly block: PublicStageBlockDto;
+  readonly onRemix?: ((block: PublicStageBlockDto) => void) | undefined;
+  readonly isRemixing: boolean;
+  readonly remixDisabled: boolean;
+  readonly remixError: string | null;
+}) {
   const safeLink = resolveSafeBlockLink(block.targetUrl);
   return (
     <div className="vs-pub-foot">
@@ -117,7 +134,17 @@ function TileFooter({ block }: { readonly block: PublicStageBlockDto }) {
           </a>
         ) : null}
       </div>
-      {/* Khe trống sạch cho nút Remix (E4-S3-T2) */}
+      {onRemix ? (
+        <RemixButton
+          sceneId={block.sceneId}
+          sceneTitle={block.title}
+          allowRemix={block.allowRemix}
+          isPending={isRemixing}
+          disabled={remixDisabled}
+          error={remixError}
+          onClick={() => onRemix(block)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -146,16 +173,9 @@ function TilePoster({ block, isHero }: { readonly block: PublicStageBlockDto; re
 }
 
 // Ô Bento Lazy WebGL cho màn S5 (/stages/:handle): hiển thị ngay ScenePoster và nâng cấp WebGL khi được cấp slot (TC-024, TC-025).
-export function LazySceneTile({
-  block,
-  isHero,
-  isActive,
-  prefersReducedMotion,
-  webglPort,
-  onTileRef,
-  onPrefer,
-  onContextLost,
-}: LazySceneTileProps) {
+export function LazySceneTile(props: LazySceneTileProps) {
+  const { block, isHero, isActive, prefersReducedMotion, webglPort, onTileRef, onPrefer, onContextLost } =
+    props;
   const shouldMount = isActive && !prefersReducedMotion;
   const { overlayRef, handleRef, isLive } = useActiveWebglMount({
     shouldMount,
@@ -201,7 +221,13 @@ export function LazySceneTile({
           </span>
         ) : null}
       </div>
-      <TileFooter block={block} />
+      <TileFooter
+        block={block}
+        onRemix={props.onRemix}
+        isRemixing={props.isRemixing ?? false}
+        remixDisabled={props.remixDisabled ?? false}
+        remixError={props.remixError ?? null}
+      />
     </article>
   );
 }

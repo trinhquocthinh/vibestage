@@ -57,7 +57,7 @@ function renderActiveRoute(route: AppRoute, search: string) {
     case 'builder':
       return <StageBuilderPage />;
     case 'public_stage':
-      return <PublicStagePage key={route.handle} handle={route.handle} />;
+      return <PublicStagePage key={route.handle} handle={route.handle} search={search} />;
     case 'studio':
       return <StudioPage presetRef={route.presetRef} sceneId={route.sceneId} />;
     case 'catalog':

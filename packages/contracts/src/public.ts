@@ -5,4 +5,5 @@ export { PRODUCT_EVENT_NAME, type ProductEventName } from './enums/productEventN
 export type { StageGridSpan } from './enums/stageGridSpan.js';
 export { validateSafeUrl, type SafeUrlValidationResult } from './schemas/safeUrl.js';
 export type { SceneParameterValue, SceneParameterValueMap } from './schemas/sceneParams.js';
+export type { RemixedSceneDraftDto, RemixPublicSceneResponse } from './schemas/scene.js';
 export type { PublicStageBlockDto, PublicStageViewDto } from './schemas/stageProfile.js';
