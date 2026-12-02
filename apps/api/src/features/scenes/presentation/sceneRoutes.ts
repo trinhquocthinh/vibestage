@@ -4,16 +4,19 @@ import {
   ErrorEnvelopeSchema,
   ListScenePresetsQuerySchema,
   ListScenePresetsResponseSchema,
+  RemixPublicSceneResponseSchema,
   SceneDtoSchema,
   UpdateSceneJsonBodySchema,
 } from '@vibestage/contracts';
 import { createDrizzleQuotaRepository } from '@api/features/billing/infrastructure/drizzleQuotaRepository.js';
 import type { ApiBindings } from '@api/features/health/presentation/healthRoutes.js';
 import { getAuthenticatedActor, requireSessionAuth } from '@api/shared/middleware/sessionAuth.js';
+import { createRemixScene } from '../application/createRemixScene.js';
 import { getMyScene } from '../application/getMyScene.js';
 import { listActiveScenePresets } from '../application/listActiveScenePresets.js';
 import { saveAndPublishScene } from '../application/saveAndPublishScene.js';
 import { createDrizzleScenePresetRepository } from '../infrastructure/drizzleScenePresetRepository.js';
+import { createDrizzleSceneRemixRepository } from '../infrastructure/drizzleSceneRemixRepository.js';
 import { createDrizzleSceneRepository } from '../infrastructure/drizzleSceneRepository.js';
 import { createR2MediaStorage } from '../infrastructure/r2MediaStorage.js';
 import {
@@ -115,6 +118,29 @@ const updateSceneRoute = createRoute({
   },
 });
 
+const remixSceneRoute = createRoute({
+  method: 'post',
+  path: '/api/v1/scenes/{sceneId}/remix',
+  middleware: [requireSessionAuth] as const,
+  request: { params: SceneIdParamSchema },
+  responses: {
+    200: {
+      description: 'Sanitized remix draft requiring Pro plan before saving',
+      content: { 'application/json': { schema: RemixPublicSceneResponseSchema } },
+    },
+    201: {
+      description: 'Created and persisted remixed draft scene',
+      content: { 'application/json': { schema: RemixPublicSceneResponseSchema } },
+    },
+    401: ERROR_RESPONSE,
+    403: ERROR_RESPONSE,
+    404: ERROR_RESPONSE,
+    409: ERROR_RESPONSE,
+    422: ERROR_RESPONSE,
+    500: ERROR_RESPONSE,
+  },
+});
+
 function createSceneDeps(env: Env) {
   return {
     presetRepository: createDrizzleScenePresetRepository(env.DB),
@@ -176,5 +202,14 @@ export function registerSceneRoutes(app: OpenAPIHono<ApiBindings>): void {
       deps,
     );
     return c.json(scene, 200);
+  });
+
+  app.openapi(remixSceneRoute, async (c) => {
+    const actor = getAuthenticatedActor(c);
+    const { sceneId } = c.req.valid('param');
+    const result = await createRemixScene(actor, sceneId, {
+      remixRepository: createDrizzleSceneRemixRepository(c.env.DB),
+    });
+    return c.json(result.body, result.httpStatus);
   });
 }

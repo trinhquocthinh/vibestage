@@ -1258,6 +1258,168 @@ export interface paths {
     };
     trace?: never;
   };
+  '/api/v1/scenes/{sceneId}/remix': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          sceneId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Sanitized remix draft requiring Pro plan before saving */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              remixedSceneDraft: {
+                id: string | null;
+                presetId: string;
+                presetSlug: string;
+                /** @enum {string} */
+                presetTier: 'free' | 'pro';
+                schemaVersion: number;
+                title: string;
+                parameters: {
+                  [key: string]: string | number | boolean;
+                };
+                /** @enum {string} */
+                status: 'draft';
+              };
+              requiresProToSave: boolean;
+            };
+          };
+        };
+        /** @description Created and persisted remixed draft scene */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              remixedSceneDraft: {
+                id: string | null;
+                presetId: string;
+                presetSlug: string;
+                /** @enum {string} */
+                presetTier: 'free' | 'pro';
+                schemaVersion: number;
+                title: string;
+                parameters: {
+                  [key: string]: string | number | boolean;
+                };
+                /** @enum {string} */
+                status: 'draft';
+              };
+              requiresProToSave: boolean;
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/social-exports/authorize': {
     parameters: {
       query?: never;
