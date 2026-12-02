@@ -6,6 +6,7 @@ import { registerHealthRoutes, type ApiBindings } from './features/health/presen
 import { registerMediaRoutes } from './features/scenes/presentation/mediaRoutes.js';
 import { registerSceneRoutes } from './features/scenes/presentation/sceneRoutes.js';
 import { registerSocialExportRoutes } from './features/social-exports/presentation/socialExportRoutes.js';
+import { registerStageProfileRoutes } from './features/stage-profiles/presentation/stageProfileRoutes.js';
 import { registerDevSeedSessionRoute } from './shared/auth/registerDevSeedSessionRoute.js';
 import { createCsrfOriginGuard } from './shared/middleware/csrfOriginGuard.js';
 import { apiErrorHandler } from './shared/middleware/errorHandler.js';
@@ -49,6 +50,7 @@ export function createApiApp(): OpenAPIHono<ApiBindings> {
   registerSceneRoutes(app);
   registerMediaRoutes(app);
   registerSocialExportRoutes(app);
+  registerStageProfileRoutes(app);
   registerDevSeedSessionRoute(app);
 
   app.notFound((c) =>
