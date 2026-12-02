@@ -1,18 +1,11 @@
-import type { MouseEvent } from 'react';
-import { navigateToAppRoute } from '@web/shared/routing/appRoute.js';
+import { handleSpaLinkClick, navigateToAppRoute } from '@web/shared/routing/appRoute.js';
 import './PresetCatalogHeader.css';
-
-function handleSpaNav(event: MouseEvent<HTMLAnchorElement>, targetPath: string): void {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-  event.preventDefault();
-  navigateToAppRoute(targetPath);
-}
 
 export function PresetCatalogHeader() {
   return (
     <header className="vs-catalog-header">
       <div className="vs-catalog-header__left">
-        <a className="vs-catalog-header__brand" href="/" onClick={(e) => handleSpaNav(e, '/')}>
+        <a className="vs-catalog-header__brand" href="/" onClick={(e) => handleSpaLinkClick(e, '/')}>
           <span className="vs-catalog-header__mark" aria-hidden="true">
             VS
           </span>
@@ -23,14 +16,30 @@ export function PresetCatalogHeader() {
             className="vs-catalog-header__link vs-catalog-header__link--active"
             href="/"
             aria-current="page"
-            onClick={(e) => handleSpaNav(e, '/')}
+            onClick={(e) => handleSpaLinkClick(e, '/')}
           >
             Presets
           </a>
-          <a className="vs-catalog-header__link" href="/studio" onClick={(e) => handleSpaNav(e, '/studio')}>
+          <a
+            className="vs-catalog-header__link"
+            href="/studio"
+            onClick={(e) => handleSpaLinkClick(e, '/studio')}
+          >
             Studio
           </a>
-          <a className="vs-catalog-header__link" href="/status" onClick={(e) => handleSpaNav(e, '/status')}>
+          <a
+            className="vs-catalog-header__link"
+            href="/builder"
+            data-testid="catalog-builder-link"
+            onClick={(e) => handleSpaLinkClick(e, '/builder')}
+          >
+            Stage Builder
+          </a>
+          <a
+            className="vs-catalog-header__link"
+            href="/status"
+            onClick={(e) => handleSpaLinkClick(e, '/status')}
+          >
             System Status
           </a>
         </nav>

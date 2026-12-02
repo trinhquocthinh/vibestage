@@ -1,4 +1,3 @@
-import type { UserProfileDto } from '@vibestage/contracts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { handleSpaLinkClick, navigateToAppRoute } from '@web/shared/routing/appRoute.js';
 import {
@@ -12,27 +11,28 @@ import {
   type StageBuilderQuotaInfo,
   type StageBuilderReadyState,
 } from '../../../application/orchestrateStageBuilder.js';
+import {
+  applyStageBlockAction,
+  type StageBlockMutationAction,
+} from '../../../application/stageBuilderBlockActions.js';
 import { createHttpStageBuilderAdapter } from '../../../infrastructure/httpStageBuilderAdapter.js';
+import { BentoBlockGrid } from '../../components/BentoBlockGrid/BentoBlockGrid.js';
+import { MyScenesRail } from '../../components/MyScenesRail/MyScenesRail.js';
 import { StageProfileForm } from '../../components/StageProfileForm/StageProfileForm.js';
 import './StageBuilderPage.css';
 
-const NAV_ITEMS = [
+const NAV = [
   ['/', 'Presets'],
   ['/studio', 'Studio'],
   ['/builder', 'Stage Builder'],
 ] as const;
-const EMPTY_STEPS = [
-  ['01', 'Pick a preset in Studio'],
-  ['02', 'Arrange your Bento blocks'],
-  ['03', 'Claim @handle & publish'],
-] as const;
+const STEPS = ['Pick a preset in Studio', 'Arrange your Bento blocks', 'Claim @handle & publish'] as const;
 
 function BuilderTopBar(p: {
-  readonly user: UserProfileDto | null;
+  readonly ready: StageBuilderReadyState | null;
   readonly quota: StageBuilderQuotaInfo | null;
   readonly onSignOut: () => void;
 }) {
-  const { user, quota, onSignOut } = p;
   return (
     <header className="vs-bld-bar">
       <div className="vs-stage-row">
@@ -43,7 +43,7 @@ function BuilderTopBar(p: {
           <span>VibeStage</span>
         </a>
         <nav className="vs-stage-row" aria-label="Primary navigation">
-          {NAV_ITEMS.map(([path, label]) => (
+          {NAV.map(([path, label]) => (
             <a
               key={path}
               className={`vs-bld-link${path === '/builder' ? ' vs-bld-link--on' : ''}`}
@@ -56,19 +56,18 @@ function BuilderTopBar(p: {
           ))}
         </nav>
       </div>
-      {user ? (
+      {p.ready && p.quota ? (
         <div className="vs-stage-row">
-          {quota ? (
-            <span className="vs-bld-pill" data-testid="builder-plan-pill">
-              {user.subscriptionPlan.toUpperCase()} · {quota.activeCount}/{quota.effectiveMax} BLOCKS
-            </span>
-          ) : null}
-          <span className="vs-stage-mono">{user.email}</span>
+          <span className="vs-bld-pill" data-testid="builder-plan-pill">
+            {p.ready.user.subscriptionPlan.toUpperCase()} · {p.quota.activeCount}/{p.quota.effectiveMax}{' '}
+            BLOCKS
+          </span>
+          <span className="vs-stage-mono">{p.ready.user.email}</span>
           <button
             type="button"
             className="vs-stage-btn vs-stage-btn--ghost"
             data-testid="builder-signout-btn"
-            onClick={onSignOut}
+            onClick={p.onSignOut}
           >
             Sign out
           </button>
@@ -78,59 +77,37 @@ function BuilderTopBar(p: {
   );
 }
 
-function BlocksOrEmptySection({ ready }: { readonly ready: StageBuilderReadyState }) {
-  if (ready.draft.blocks.length === 0) {
-    return (
-      <section className="vs-bld-empty" data-testid="stage-empty-state" aria-labelledby="stage-empty-heading">
-        <div className="vs-bld-empty__col">
-          <span className="vs-bld-empty__tag">FIRST-TIME STAGE SETUP</span>
-          <h2 id="stage-empty-heading" className="vs-bld-h2">
-            Build your interactive 3D Bento link-in-bio in 3 steps
-          </h2>
-          <ol className="vs-bld-steps">
-            {EMPTY_STEPS.map(([num, label]) => (
-              <li key={num} className="vs-bld-step">
-                <span className="vs-bld-step__n">{num}</span>
-                <span>{label}</span>
-              </li>
-            ))}
-          </ol>
-          <button
-            type="button"
-            className="vs-stage-btn vs-stage-btn--pri"
-            data-testid="stage-empty-cta-btn"
-            onClick={() => navigateToAppRoute('/')}
-          >
-            Choose a preset to create your first block →
-          </button>
-        </div>
-        <div className="vs-bld-wf" aria-hidden="true">
-          <div className="vs-bld-wf__t vs-bld-wf__w">2x1 tile</div>
-          <div className="vs-bld-wf__t">1x1</div>
-          <div className="vs-bld-wf__t">1x1</div>
-          <div className="vs-bld-wf__t vs-bld-wf__a">+ empty slot</div>
-        </div>
-      </section>
-    );
-  }
-  const titles = new Map(ready.scenes.map((s) => [s.sceneId, s.title]));
+function EmptyStageCard() {
   return (
-    <section className="vs-stage-card vs-bld-stack" data-testid="stage-active-blocks-summary">
-      <div className="vs-bld-between">
-        <h2 className="vs-bld-h2">Active Stage Blocks ({ready.draft.blocks.length})</h2>
-        <span className="vs-stage-mono">Ordered Bento tiles on your public profile</span>
+    <section className="vs-bld-empty" data-testid="stage-empty-state" aria-labelledby="stage-empty-heading">
+      <div className="vs-bld-empty__col">
+        <span className="vs-bld-empty__tag">FIRST-TIME STAGE SETUP</span>
+        <h2 id="stage-empty-heading" className="vs-bld-h2">
+          Build your interactive 3D Bento link-in-bio in 3 steps
+        </h2>
+        <ol className="vs-bld-steps">
+          {STEPS.map((label, idx) => (
+            <li key={label} className="vs-bld-step">
+              <span className="vs-bld-step__n">0{idx + 1}</span>
+              <span>{label}</span>
+            </li>
+          ))}
+        </ol>
+        <button
+          type="button"
+          className="vs-stage-btn vs-stage-btn--pri"
+          data-testid="stage-empty-cta-btn"
+          onClick={() => navigateToAppRoute('/')}
+        >
+          Choose a preset to create your first block →
+        </button>
       </div>
-      <ul className="vs-bld-list">
-        {ready.draft.blocks.map((block, index) => (
-          <li key={block.sceneId} className="vs-bld-item">
-            <span className="vs-stage-mono">
-              #{index + 1} · {block.gridSpan}
-            </span>
-            <span className="vs-bld-item__t">{titles.get(block.sceneId) ?? block.sceneId}</span>
-            {block.targetUrl ? <span className="vs-stage-mono">{block.targetUrl}</span> : null}
-          </li>
-        ))}
-      </ul>
+      <div className="vs-bld-wf" aria-hidden="true">
+        <div className="vs-bld-wf__t vs-bld-wf__w">2x1 tile</div>
+        <div className="vs-bld-wf__t">1x1</div>
+        <div className="vs-bld-wf__t">1x1</div>
+        <div className="vs-bld-wf__t vs-bld-wf__a">+ empty slot</div>
+      </div>
     </section>
   );
 }
@@ -171,6 +148,10 @@ function useStageBuilderModel() {
       setState((p) => (p.kind === 'ready' ? { ...p, errors: { ...p.errors, [f]: undefined } } : p)),
     [],
   );
+  const onBlockAction = useCallback(
+    (a: StageBlockMutationAction) => setState((p) => applyStageBlockAction(p, a)),
+    [],
+  );
   const retry = () => {
     setState({ kind: 'loading' });
     setReloadNonce((n) => n + 1);
@@ -181,7 +162,7 @@ function useStageBuilderModel() {
       .catch(() => undefined)
       .finally(() => navigateToAppRoute('/login'));
   const quota = useMemo(() => computeQuotaFromPageState(state), [state]);
-  return { state, quota, submit, onDraftChange, onClearFieldError, retry, signOut };
+  return { state, quota, submit, onDraftChange, onClearFieldError, onBlockAction, retry, signOut };
 }
 
 function StatusFallback(p: { readonly state: StageBuilderPageState; readonly onRetry: () => void }) {
@@ -206,27 +187,33 @@ function StatusFallback(p: { readonly state: StageBuilderPageState; readonly onR
   );
 }
 
-// Màn hình S4 StageProfile Builder (/builder): điều phối phiên, biểu mẫu danh tính/công bố và Empty State 3 bước.
+function focusScenesRail(): void {
+  const rail = document.getElementById('stage-my-scenes-rail');
+  rail?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  rail?.focus();
+}
+
+// Màn hình S4 StageProfile Builder (/builder): phiên, biểu mẫu hồ sơ, lưới Bento & bảng My Scenes.
 export function StageBuilderPage() {
   const m = useStageBuilderModel();
   const ready = m.state.kind === 'ready' && m.quota ? m.state : null;
   return (
     <div className="vs-bld-page">
-      <BuilderTopBar user={ready ? ready.user : null} quota={m.quota} onSignOut={m.signOut} />
+      <BuilderTopBar ready={ready} quota={m.quota} onSignOut={m.signOut} />
       <main className="vs-bld-main">
         <StatusFallback state={m.state} onRetry={m.retry} />
         {ready && m.quota ? (
           <>
-            {ready.notice ? (
+            {ready.notice && (
               <div className="vs-bld-ok" role="status" data-testid="stage-builder-notice">
                 {ready.notice}
               </div>
-            ) : null}
-            {ready.errors.form ? (
+            )}
+            {ready.errors.form && (
               <div className="vs-stage-alert" role="alert" data-testid="stage-form-error">
                 {ready.errors.form}
               </div>
-            ) : null}
+            )}
             <StageProfileForm
               ready={ready}
               quota={m.quota}
@@ -234,12 +221,24 @@ export function StageBuilderPage() {
               onClearFieldError={m.onClearFieldError}
               onSubmit={(s) => void m.submit(s)}
             />
-            {ready.errors.blocks ? (
+            {ready.errors.blocks && (
               <div className="vs-stage-alert" role="alert" data-testid="stage-blocks-error">
                 {ready.errors.blocks}
               </div>
-            ) : null}
-            <BlocksOrEmptySection ready={ready} />
+            )}
+            <div className="vs-bld-ws">
+              {ready.draft.blocks.length === 0 ? (
+                <EmptyStageCard />
+              ) : (
+                <BentoBlockGrid
+                  ready={ready}
+                  quota={m.quota}
+                  onAction={m.onBlockAction}
+                  onFocusScenesRail={focusScenesRail}
+                />
+              )}
+              <MyScenesRail ready={ready} quota={m.quota} onAction={m.onBlockAction} />
+            </div>
           </>
         ) : null}
       </main>
