@@ -214,14 +214,16 @@ describe('usePublicStageRemix (SPEC-009, BR-032, TC-059)', () => {
     expect(port.remixPublicScene).not.toHaveBeenCalled();
     expect(navigateSpy).not.toHaveBeenCalled();
 
-    // Có intent hợp lệ + allowRemix=true: chạy đúng 1 lần kể cả khi StrictMode mount kép.
+    // Có intent hợp lệ + allowRemix=true: chạy đúng 1 lần kể cả StrictMode mount kép và giữ nguyên ?lang=vi khi xóa ?remix=.
     hookHarness.reset();
+    replaceStateSpy.mockReset();
     releaseRemixResumeClaim('minh-design', 'scn_1');
     saveRemixResumeIntent('minh-design', 'scn_1');
-    hookHarness.render(() => usePublicStageRemix(PROFILE, '?remix=scn_1', port));
+    hookHarness.render(() => usePublicStageRemix(PROFILE, '?lang=vi&remix=scn_1', port));
     hookHarness.unmount();
-    hookHarness.render(() => usePublicStageRemix(PROFILE, '?remix=scn_1', port));
+    hookHarness.render(() => usePublicStageRemix(PROFILE, '?lang=vi&remix=scn_1', port));
     await flushMicrotasks();
+    expect(replaceStateSpy).toHaveBeenCalledWith(null, '', '/stages/minh-design?lang=vi');
     expect(port.remixPublicScene).toHaveBeenCalledTimes(1);
     expect(navigateSpy).toHaveBeenCalledWith('/scenes/scn_new_1');
 

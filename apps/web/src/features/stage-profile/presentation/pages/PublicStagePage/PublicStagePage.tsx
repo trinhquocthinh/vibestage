@@ -1,6 +1,8 @@
+import { EN_COMMON_MESSAGES, EN_STAGE_MESSAGES, type InterfaceLocale } from '@vibestage/contracts/i18n';
 import { PRODUCT_EVENT_NAME, type PublicStageViewDto } from '@vibestage/contracts/public';
+import { createWebTranslator, resolveActiveWebLocale } from '@web/shared/i18n/webI18n.js';
 import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildInitialsMonogram,
   loadPublicStageProfile,
@@ -17,7 +19,17 @@ const PUBLIC_STAGE_PORT = createHttpPublicStageAdapter();
 const STAGE_WEBGL_PORT = createStageWebglTileAdapter();
 const FOOTER_BADGE_HREF = '/?ref=footer';
 
+const SKELETON_SIDE_MODS = ['--av', '--h1', '', '--bio'] as const;
+const SKELETON_TILE_SPANS = ['2x1', '1x1', '1x1'] as const;
+
 type StageTheme = 'light' | 'dark';
+
+interface StageViewProps {
+  readonly profile: PublicStageViewDto;
+  readonly theme: StageTheme;
+  readonly locale: InterfaceLocale;
+  readonly onThemeChange: (next: StageTheme) => void;
+}
 
 interface PublicStagePageProps {
   readonly handle: string;
@@ -31,14 +43,12 @@ function trackFooterBadgeClick(): void {
   });
 }
 
-function PublicStageSidebar(p: {
-  readonly profile: PublicStageViewDto;
-  readonly theme: StageTheme;
-  readonly onThemeChange: (next: StageTheme) => void;
-}) {
-  const { profile, theme, onThemeChange } = p;
+function PublicStageSidebar({ profile, theme, locale, onThemeChange }: StageViewProps) {
+  const tStage = createWebTranslator(EN_STAGE_MESSAGES, locale);
+  const tCommon = createWebTranslator(EN_COMMON_MESSAGES, locale);
+
   return (
-    <aside className="vs-pub-side" aria-label="Creator profile">
+    <aside className="vs-pub-side" aria-label={tStage('creatorProfileAriaLabel')}>
       <div className="vs-pub-avatar" aria-hidden="true" data-testid="public-stage-monogram">
         {buildInitialsMonogram(profile.displayName, profile.handle)}
       </div>
@@ -49,8 +59,8 @@ function PublicStageSidebar(p: {
         @{profile.handle}
       </p>
       {profile.bio ? <p className="vs-pub-bio">{profile.bio}</p> : null}
-      <div className="vs-pub-theme" role="group" aria-label="Stage appearance">
-        <span className="vs-pub-theme__lbl">Appearance</span>
+      <div className="vs-pub-theme" role="group" aria-label={tStage('appearanceAriaLabel')}>
+        <span className="vs-pub-theme__lbl">{tStage('appearanceLabel')}</span>
         <div className="vs-pub-theme__seg">
           {(['light', 'dark'] as const).map((mode) => (
             <button
@@ -61,7 +71,7 @@ function PublicStageSidebar(p: {
               data-testid={`public-stage-theme-${mode}`}
               onClick={() => onThemeChange(mode)}
             >
-              {mode === 'light' ? 'Light' : 'Dark'}
+              {mode === 'light' ? tStage('themeLight') : tStage('themeDark')}
             </button>
           ))}
         </div>
@@ -77,31 +87,27 @@ function PublicStageSidebar(p: {
           }}
         >
           <span className="vs-pub-badge__dot" aria-hidden="true" />
-          <span>Made with VibeStage</span>
+          <span>{tCommon('madeWithVibeStage')}</span>
         </a>
       ) : null}
     </aside>
   );
 }
 
-function PublicStageReadyView(p: {
-  readonly profile: PublicStageViewDto;
-  readonly search: string;
-  readonly theme: StageTheme;
-  readonly onThemeChange: (next: StageTheme) => void;
-}) {
+function PublicStageReadyView(p: StageViewProps & { readonly search: string }) {
+  const tStage = createWebTranslator(EN_STAGE_MESSAGES, p.locale);
   const blockIds = useMemo(() => p.profile.blocks.map((b) => b.id), [p.profile.blocks]);
   const hydration = usePublicStageHydration(blockIds, STAGE_WEBGL_PORT);
-  const { remixingSceneId, remixErrors, handleRemixBlock } = usePublicStageRemix(
-    p.profile,
-    p.search,
-    PUBLIC_STAGE_PORT,
-  );
+  const remix = usePublicStageRemix(p.profile, p.search, PUBLIC_STAGE_PORT, p.locale);
 
   return (
     <main className="vs-pub-shell">
-      <PublicStageSidebar profile={p.profile} theme={p.theme} onThemeChange={p.onThemeChange} />
-      <section className="vs-pub-grid" aria-label="Interactive 3D showcase" data-testid="public-stage-grid">
+      <PublicStageSidebar {...p} />
+      <section
+        className="vs-pub-grid"
+        aria-label={tStage('showcaseAriaLabel')}
+        data-testid="public-stage-grid"
+      >
         {p.profile.blocks.map((block, index) => (
           <LazySceneTile
             key={block.id}
@@ -110,13 +116,14 @@ function PublicStageReadyView(p: {
             isActive={hydration.activeBlockId === block.id}
             prefersReducedMotion={hydration.prefersReducedMotion}
             webglPort={STAGE_WEBGL_PORT}
+            locale={p.locale}
             onTileRef={hydration.registerTileRef}
             onPrefer={hydration.preferBlock}
             onContextLost={hydration.markContextLost}
-            onRemix={handleRemixBlock}
-            isRemixing={remixingSceneId === block.sceneId}
-            remixDisabled={remixingSceneId !== null}
-            remixError={remixErrors[block.sceneId] ?? null}
+            onRemix={remix.handleRemixBlock}
+            isRemixing={remix.remixingSceneId === block.sceneId}
+            remixDisabled={remix.remixingSceneId !== null}
+            remixError={remix.remixErrors[block.sceneId] ?? null}
           />
         ))}
       </section>
@@ -126,8 +133,11 @@ function PublicStageReadyView(p: {
 
 function PublicStageStatusCard(p: {
   readonly state: Extract<PublicStageLoadState, { readonly status: 'not_found' | 'error' }>;
+  readonly locale: InterfaceLocale;
   readonly onRetry: () => void;
 }) {
+  const tStage = createWebTranslator(EN_STAGE_MESSAGES, p.locale);
+  const tCommon = createWebTranslator(EN_COMMON_MESSAGES, p.locale);
   const nf = p.state.status === 'not_found';
   return (
     <main className="vs-pub-center">
@@ -137,12 +147,14 @@ function PublicStageStatusCard(p: {
         data-testid={nf ? 'public-stage-not-found' : 'public-stage-error'}
       >
         <div className="vs-pub-status__copy">
-          <span className="vs-pub-status__code">{nf ? `404 · ${p.state.code}` : 'CONNECTION ERROR'}</span>
+          <span className="vs-pub-status__code">
+            {nf ? tStage('stageUnavailableCode', { code: p.state.code }) : tStage('connectionErrorBadge')}
+          </span>
           <h1 className="vs-pub-status__title">
-            {nf ? 'This stage is unavailable' : 'Unable to load this stage'}
+            {nf ? tStage('stageUnavailableTitle') : tStage('loadErrorTitle')}
           </h1>
           <p className="vs-pub-status__desc">
-            {nf ? 'This profile does not exist or has been temporarily paused.' : p.state.message}
+            {nf ? tStage('stageUnavailableDescription') : p.state.message}
           </p>
         </div>
         {nf ? (
@@ -152,11 +164,11 @@ function PublicStageStatusCard(p: {
             data-testid="public-stage-explore-link"
             onClick={(e) => handleSpaLinkClick(e, '/')}
           >
-            Explore VibeStage →
+            {tStage('exploreVibeStageCta')}
           </a>
         ) : (
           <button type="button" className="vs-pub-cta" onClick={p.onRetry}>
-            Try again
+            {tCommon('tryAgain')}
           </button>
         )}
       </section>
@@ -164,8 +176,28 @@ function PublicStageStatusCard(p: {
   );
 }
 
+function PublicStageLoadingSkeleton({ label }: { readonly label: string }) {
+  return (
+    <main className="vs-pub-shell" aria-busy="true" data-testid="public-stage-loading">
+      <aside className="vs-pub-side">
+        {SKELETON_SIDE_MODS.map((m) => (
+          <div key={m || 'base'} className={`vs-pub-sk${m ? ` vs-pub-sk${m}` : ''}`} />
+        ))}
+      </aside>
+      <section className="vs-pub-grid" aria-label={label}>
+        {SKELETON_TILE_SPANS.map((span, i) => (
+          <div key={`${span}-${i}`} className={`vs-pub-sk vs-pub-tile vs-pub-tile--${span}`} />
+        ))}
+      </section>
+    </main>
+  );
+}
+
 // Màn hình S5 Hồ sơ Công khai (/stages/:handle): mặc định Light #FAFAFA, Lazy WebGL Pool (<= 1), nhãn BR-031 & luồng Remix.
 export function PublicStagePage({ handle, search = '', initialState }: PublicStagePageProps) {
+  const locale = resolveActiveWebLocale(search);
+  const localeRef = useRef(locale);
+  const tStage = createWebTranslator(EN_STAGE_MESSAGES, locale);
   const [theme, setTheme] = useState<StageTheme>('light');
   const [reloadNonce, setReloadNonce] = useState(0);
   const requestKey = `${handle}:${reloadNonce}`;
@@ -176,9 +208,13 @@ export function PublicStagePage({ handle, search = '', initialState }: PublicSta
     loaded.forKey === requestKey ? loaded.state : { status: 'loading' };
 
   useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
+
+  useEffect(() => {
     if (initialState && reloadNonce === 0) return;
     let active = true;
-    void loadPublicStageProfile(handle, PUBLIC_STAGE_PORT).then((next) => {
+    void loadPublicStageProfile(handle, PUBLIC_STAGE_PORT, localeRef.current).then((next) => {
       if (active) setLoaded({ forKey: requestKey, state: next });
     });
     return () => {
@@ -186,33 +222,24 @@ export function PublicStagePage({ handle, search = '', initialState }: PublicSta
     };
   }, [handle, initialState, reloadNonce, requestKey]);
 
+  const retry = () => setReloadNonce((n) => n + 1);
+
   return (
     <div className="vs-pub-page" data-theme={theme} data-testid="public-stage-page">
       {activeState.status === 'loading' ? (
-        <main className="vs-pub-shell" aria-busy="true" data-testid="public-stage-loading">
-          <aside className="vs-pub-side">
-            <div className="vs-pub-sk vs-pub-sk--av" />
-            <div className="vs-pub-sk vs-pub-sk--h1" />
-            <div className="vs-pub-sk" />
-            <div className="vs-pub-sk vs-pub-sk--bio" />
-          </aside>
-          <section className="vs-pub-grid" aria-label="Loading stage blocks">
-            <div className="vs-pub-sk vs-pub-tile vs-pub-tile--2x1" />
-            <div className="vs-pub-sk vs-pub-tile vs-pub-tile--1x1" />
-            <div className="vs-pub-sk vs-pub-tile vs-pub-tile--1x1" />
-          </section>
-        </main>
+        <PublicStageLoadingSkeleton label={tStage('loadingBlocksAriaLabel')} />
       ) : null}
       {activeState.status === 'ready' ? (
         <PublicStageReadyView
           profile={activeState.profile}
           search={search}
           theme={theme}
+          locale={locale}
           onThemeChange={setTheme}
         />
       ) : null}
       {activeState.status === 'not_found' || activeState.status === 'error' ? (
-        <PublicStageStatusCard state={activeState} onRetry={() => setReloadNonce((n) => n + 1)} />
+        <PublicStageStatusCard state={activeState} locale={locale} onRetry={retry} />
       ) : null}
     </div>
   );

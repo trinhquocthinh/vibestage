@@ -1,3 +1,4 @@
+import { EN_STAGE_MESSAGES, type InterfaceLocale } from '@vibestage/contracts/i18n';
 import {
   ERROR_CODE,
   PRODUCT_EVENT_NAME,
@@ -5,6 +6,7 @@ import {
   type PublicStageViewDto,
   type RemixedSceneDraftDto,
 } from '@vibestage/contracts/public';
+import { createWebTranslator, formatWebError } from '@web/shared/i18n/webI18n.js';
 import {
   buildInitialsMonogram,
   isValidPublicHandleFormat,
@@ -44,6 +46,7 @@ export interface RemixPublicStageSceneInput {
   readonly handle: string;
   readonly sceneId: string;
   readonly port: PublicStageApiPort;
+  readonly locale?: InterfaceLocale | undefined;
   readonly writeProPreviewHandoff?: (draft: RemixedSceneDraftDto) => Promise<void> | void;
 }
 
@@ -51,6 +54,7 @@ export interface RemixPublicStageSceneInput {
 export async function loadPublicStageProfile(
   rawHandle: string,
   port: PublicStageApiPort,
+  locale?: InterfaceLocale,
 ): Promise<PublicStageLoadState> {
   const trimmed = rawHandle.trim();
   if (!isValidPublicHandleFormat(trimmed)) {
@@ -65,9 +69,11 @@ export async function loadPublicStageProfile(
       if (error.status === 404 || error.code === ERROR_CODE.ERR_STAGE_NOT_AVAILABLE) {
         return { status: 'not_found', code: ERROR_CODE.ERR_STAGE_NOT_AVAILABLE };
       }
-      return { status: 'error', message: `${error.code} — ${error.message}` };
+      const detail = error.message.trim() || formatWebError(error.code, undefined, locale);
+      return { status: 'error', message: `${error.code} — ${detail}` };
     }
-    return { status: 'error', message: 'Unable to load this stage right now. Please try again.' };
+    const tStage = createWebTranslator(EN_STAGE_MESSAGES, locale);
+    return { status: 'error', message: tStage('loadErrorFallback') };
   }
 }
 
@@ -190,12 +196,14 @@ export async function remixPublicStageScene(
           targetPath: buildRemixLoginRedirectPath(input.handle, input.sceneId),
         };
       }
-      return { status: 'error', code: error.code, message: error.message };
+      const detail = error.message.trim() || formatWebError(error.code, undefined, input.locale);
+      return { status: 'error', code: error.code, message: detail };
     }
+    const tStage = createWebTranslator(EN_STAGE_MESSAGES, input.locale);
     return {
       status: 'error',
       code: ERROR_CODE.ERR_INTERNAL,
-      message: 'Unable to remix this scene right now. Please try again.',
+      message: tStage('remixGenericError'),
     };
   }
 }

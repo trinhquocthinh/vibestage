@@ -1,4 +1,6 @@
+import { EN_STAGE_MESSAGES, type InterfaceLocale } from '@vibestage/contracts/i18n';
 import type { PublicStageBlockDto } from '@vibestage/contracts/public';
+import { createWebTranslator } from '@web/shared/i18n/webI18n.js';
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { resolveSafeBlockLink, resolveSafePosterUrl } from '../../../application/orchestratePublicStage.js';
 import type {
@@ -14,6 +16,7 @@ export interface LazySceneTileProps {
   readonly isActive: boolean;
   readonly prefersReducedMotion: boolean;
   readonly webglPort: PublicStageWebGLPort;
+  readonly locale?: InterfaceLocale | undefined;
   readonly onTileRef: (blockId: string, element: HTMLElement | null) => void;
   readonly onPrefer: (blockId: string) => void;
   readonly onContextLost: (blockId: string) => void;
@@ -105,12 +108,14 @@ function useActiveWebglMount({
 
 function TileFooter({
   block,
+  locale,
   onRemix,
   isRemixing,
   remixDisabled,
   remixError,
 }: {
   readonly block: PublicStageBlockDto;
+  readonly locale?: InterfaceLocale | undefined;
   readonly onRemix?: ((block: PublicStageBlockDto) => void) | undefined;
   readonly isRemixing: boolean;
   readonly remixDisabled: boolean;
@@ -142,6 +147,7 @@ function TileFooter({
           isPending={isRemixing}
           disabled={remixDisabled}
           error={remixError}
+          locale={locale}
           onClick={() => onRemix(block)}
         />
       ) : null}
@@ -176,6 +182,7 @@ function TilePoster({ block, isHero }: { readonly block: PublicStageBlockDto; re
 export function LazySceneTile(props: LazySceneTileProps) {
   const { block, isHero, isActive, prefersReducedMotion, webglPort, onTileRef, onPrefer, onContextLost } =
     props;
+  const tStage = createWebTranslator(EN_STAGE_MESSAGES, props.locale);
   const shouldMount = isActive && !prefersReducedMotion;
   const { overlayRef, handleRef, isLive } = useActiveWebglMount({
     shouldMount,
@@ -217,12 +224,13 @@ export function LazySceneTile(props: LazySceneTileProps) {
         {isLive ? (
           <span className="vs-tile-live" data-testid={`public-stage-live-${block.sceneId}`}>
             <span className="vs-tile-live__dot" aria-hidden="true" />
-            LIVE 3D
+            {tStage('live3dBadge')}
           </span>
         ) : null}
       </div>
       <TileFooter
         block={block}
+        locale={props.locale}
         onRemix={props.onRemix}
         isRemixing={props.isRemixing ?? false}
         remixDisabled={props.remixDisabled ?? false}

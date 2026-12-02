@@ -1,4 +1,6 @@
+import { EN_STAGE_MESSAGES, type InterfaceLocale } from '@vibestage/contracts/i18n';
 import { ERROR_CODE, type PublicStageBlockDto, type PublicStageViewDto } from '@vibestage/contracts/public';
+import { createWebTranslator, formatWebError } from '@web/shared/i18n/webI18n.js';
 import { navigateToAppRoute } from '@web/shared/routing/appRoute.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -24,11 +26,18 @@ function clearErrorForScene(
   return next;
 }
 
+function buildCleanStageUrl(handle: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete('remix');
+  const remaining = params.toString();
+  return `/stages/${encodeURIComponent(handle)}${remaining ? `?${remaining}` : ''}`;
+}
+
 function claimAuthorizedResumeBlock(profile: PublicStageViewDto, search: string): PublicStageBlockDto | null {
   const pendingId = extractPendingRemixSceneId(search);
   if (!pendingId) return null;
   if (typeof window !== 'undefined') {
-    window.history.replaceState(null, '', `/stages/${encodeURIComponent(profile.handle)}`);
+    window.history.replaceState(null, '', buildCleanStageUrl(profile.handle, search));
   }
   if (!claimRemixResumeOnce(profile.handle, pendingId)) return null;
   const block = profile.blocks.find((b) => b.sceneId === pendingId && b.allowRemix);
@@ -40,7 +49,12 @@ function claimAuthorizedResumeBlock(profile: PublicStageViewDto, search: string)
 }
 
 // Hook điều phối nút Remix & tự tiếp tục ?remix=<sceneId> có xác thực sessionStorage intent chống confused-deputy (SPEC-009, TC-059).
-export function usePublicStageRemix(profile: PublicStageViewDto, search: string, port: PublicStageApiPort) {
+export function usePublicStageRemix(
+  profile: PublicStageViewDto,
+  search: string,
+  port: PublicStageApiPort,
+  locale?: InterfaceLocale,
+) {
   const [remixingSceneId, setRemixingSceneId] = useState<string | null>(null);
   const [remixErrors, setRemixErrors] = useState<Readonly<Record<string, string>>>({});
   const busyRef = useRef(false);
@@ -61,7 +75,7 @@ export function usePublicStageRemix(profile: PublicStageViewDto, search: string,
       setRemixErrors((prev) => clearErrorForScene(prev, sceneId));
       if (mode === 'click') trackRemixStageEvent('clicked', presetId);
 
-      const res = await remixPublicStageScene({ handle: profile.handle, sceneId, port });
+      const res = await remixPublicStageScene({ handle: profile.handle, sceneId, port, locale });
       if (!mountedRef.current) return;
       if (res.status === 'navigate') {
         if (res.completed) trackRemixStageEvent('completed', presetId);
@@ -76,13 +90,14 @@ export function usePublicStageRemix(profile: PublicStageViewDto, search: string,
       releaseRemixResumeClaim(profile.handle, sceneId);
       busyRef.current = false;
       setRemixingSceneId(null);
+      const tStage = createWebTranslator(EN_STAGE_MESSAGES, locale);
       const errMsg =
         res.status === 'redirect_login'
-          ? `${ERROR_CODE.ERR_UNAUTHORIZED} — Please sign in again to remix this scene.`
-          : `${res.code} — ${res.message}`;
+          ? `${ERROR_CODE.ERR_UNAUTHORIZED} — ${tStage('remixSignInAgain')}`
+          : `${res.code} — ${formatWebError(res.code, res.message, locale)}`;
       setRemixErrors((prev) => ({ ...prev, [sceneId]: errMsg }));
     },
-    [port, profile.handle],
+    [locale, port, profile.handle],
   );
 
   useEffect(() => {
