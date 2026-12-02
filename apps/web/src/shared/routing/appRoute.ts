@@ -3,6 +3,7 @@
 export type AppRoute =
   | { readonly kind: 'catalog' }
   | { readonly kind: 'studio'; readonly presetRef: string | null; readonly sceneId: string | null }
+  | { readonly kind: 'builder' }
   | { readonly kind: 'login' }
   | { readonly kind: 'onboarding_terms' }
   | { readonly kind: 'status' };
@@ -32,6 +33,9 @@ export function parseAppRoute(rawPathname: string): AppRoute {
   }
   if (pathname === '/onboarding/terms' || pathname.startsWith('/onboarding/terms/')) {
     return { kind: 'onboarding_terms' };
+  }
+  if (pathname === '/builder' || pathname.startsWith('/builder/')) {
+    return { kind: 'builder' };
   }
   if (pathname === '/studio') {
     return { kind: 'studio', presetRef: null, sceneId: null };

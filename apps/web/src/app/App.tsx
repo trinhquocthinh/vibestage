@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LoginPage } from '../features/account/presentation/pages/LoginPage/LoginPage.js';
 import { TermsOnboardingPage } from '../features/account/presentation/pages/TermsOnboardingPage/TermsOnboardingPage.js';
+import { StageBuilderPage } from '../features/stage-profile/presentation/pages/StageBuilderPage/StageBuilderPage.js';
 import { PresetCatalogPage } from '../features/studio/presentation/pages/PresetCatalogPage/PresetCatalogPage.js';
 import { StudioPage } from '../features/studio/presentation/pages/StudioPage/StudioPage.js';
 import { SystemStatusPage } from '../features/system-status/presentation/pages/SystemStatusPage/SystemStatusPage.js';
@@ -43,6 +44,9 @@ export function App() {
   }
   if (locationState.route.kind === 'onboarding_terms') {
     return <TermsOnboardingPage search={locationState.search} />;
+  }
+  if (locationState.route.kind === 'builder') {
+    return <StageBuilderPage />;
   }
   if (locationState.route.kind === 'studio') {
     return <StudioPage presetRef={locationState.route.presetRef} />;

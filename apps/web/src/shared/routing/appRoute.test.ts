@@ -36,6 +36,8 @@ describe('appRoute', () => {
     expect(parseAppRoute('/login')).toEqual({ kind: 'login' });
     expect(parseAppRoute('/login/callback')).toEqual({ kind: 'login' });
     expect(parseAppRoute('/onboarding/terms')).toEqual({ kind: 'onboarding_terms' });
+    expect(parseAppRoute('/builder')).toEqual({ kind: 'builder' });
+    expect(parseAppRoute('/builder/')).toEqual({ kind: 'builder' });
   });
 
   it('readCurrentLocationSearch trả chuỗi rỗng trên môi trường Node không có window', () => {
