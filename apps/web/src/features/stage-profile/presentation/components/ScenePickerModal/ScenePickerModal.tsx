@@ -1,6 +1,7 @@
 import type { MyStageProfileSceneItem } from '@vibestage/contracts';
 import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { getBuilderI18n } from '../../../application/builderI18n.js';
 import type {
   StageBuilderQuotaInfo,
   StageBuilderReadyState,
@@ -8,7 +9,6 @@ import type {
 import './ScenePickerModal.css';
 
 type PickerFilter = 'all' | 'published' | 'draft';
-
 interface ScenePickerModalProps {
   readonly isOpen: boolean;
   readonly ready: StageBuilderReadyState;
@@ -17,12 +17,11 @@ interface ScenePickerModalProps {
   readonly onSelectScene: (sceneId: string) => void;
   readonly onClose: () => void;
 }
-
 const FILTERS = [
-  ['all', 'All'],
-  ['published', 'Published'],
-  ['draft', 'Draft'],
-] as const satisfies readonly (readonly [PickerFilter, string])[];
+  ['all', 'pickerTabAll'],
+  ['published', 'pickerTabPublished'],
+  ['draft', 'pickerTabDraft'],
+] as const;
 const FALLBACK_FOCUS_SEL =
   '[data-testid="stage-bento-grid"] button:not(:disabled), [data-testid="stage-bento-grid"] a[href]';
 function handleTabArrowKey(
@@ -46,6 +45,7 @@ function PickerRowAction(p: {
   readonly onAdd: () => void;
   readonly onClose: () => void;
 }) {
+  const { tb } = getBuilderI18n();
   if (p.scene.status === 'draft') {
     const href = `/scenes/${encodeURIComponent(p.scene.sceneId)}`;
     return (
@@ -58,24 +58,24 @@ function PickerRowAction(p: {
           handleSpaLinkClick(e, href);
         }}
       >
-        Edit &amp; Publish in Studio →
+        {tb('pickerEditPublishLink')}
       </a>
     );
   }
   if (p.inStage) {
     return (
       <span className="vs-picker-pill" data-testid={`scene-picker-status-${p.scene.sceneId}`}>
-        In Stage
+        {tb('inStageBadge')}
       </span>
     );
   }
   const disabledLabel =
     p.scene.status === 'archived_by_downgrade'
-      ? 'Pro plan required'
+      ? tb('proPlanRequiredButton')
       : p.scene.status === 'suspended'
-        ? 'Suspended'
+        ? tb('suspendedButton')
         : p.isAtLimit
-          ? 'Quota reached'
+          ? tb('quotaReachedButton')
           : null;
   if (disabledLabel)
     return (
@@ -91,7 +91,7 @@ function PickerRowAction(p: {
       disabled={p.locked}
       onClick={p.onAdd}
     >
-      + Add to Stage
+      {tb('pickerAddToStageButton')}
     </button>
   );
 }
@@ -104,21 +104,20 @@ function PickerHeaderAndTabs(p: {
   readonly onFilter: (next: PickerFilter) => void;
   readonly onClose: () => void;
 }) {
+  const { tb } = getBuilderI18n();
   return (
     <>
       <header className="vs-picker-hd">
         <div>
           <h2 id="scene-picker-title" className="vs-picker-title">
-            Add Scene to Stage Grid
+            {tb('pickerTitle')}
           </h2>
-          <p className="vs-stage-help">
-            Pick a published scene to attach, or open a draft in Studio to capture its ScenePoster.
-          </p>
+          <p className="vs-stage-help">{tb('pickerHelp')}</p>
         </div>
         <button
           type="button"
           className="vs-picker-close"
-          aria-label="Close scene picker"
+          aria-label={tb('pickerCloseAriaLabel')}
           data-testid="scene-picker-close-btn"
           data-autofocus="true"
           onClick={p.onClose}
@@ -126,8 +125,8 @@ function PickerHeaderAndTabs(p: {
           ×
         </button>
       </header>
-      <div className="vs-picker-tabs" role="tablist" aria-label="Filter scenes by status">
-        {FILTERS.map(([id, label], idx) => (
+      <div className="vs-picker-tabs" role="tablist" aria-label={tb('pickerFilterAriaLabel')}>
+        {FILTERS.map(([id, key], idx) => (
           <button
             key={id}
             id={`scene-picker-tab-${id}`}
@@ -141,23 +140,23 @@ function PickerHeaderAndTabs(p: {
             onClick={() => p.onFilter(id)}
             onKeyDown={(e) => handleTabArrowKey(e, idx, p.onFilter)}
           >
-            {label} <span className="vs-picker-tab__n">{countByFilter(p.scenes, id)}</span>
+            {tb(key)} <span className="vs-picker-tab__n">{countByFilter(p.scenes, id)}</span>
           </button>
         ))}
       </div>
       {p.quota.isAtLimit && (
         <div className="vs-picker-warn" role="alert" data-testid="scene-picker-quota-warning">
-          ERR_STAGE_BLOCK_QUOTA_EXCEEDED — {p.quota.activeCount}/{p.quota.effectiveMax} active blocks used.
+          {tb('pickerQuotaWarning', { active: p.quota.activeCount, max: p.quota.effectiveMax })}
         </div>
       )}
     </>
   );
 }
-
 function PickerSceneList(
   p: Omit<ScenePickerModalProps, 'isOpen'> & { readonly filtered: readonly MyStageProfileSceneItem[] },
 ) {
-  if (p.filtered.length === 0) return <p className="vs-stage-help">No scenes match this filter.</p>;
+  const { tb } = getBuilderI18n();
+  if (p.filtered.length === 0) return <p className="vs-stage-help">{tb('pickerEmptyFilter')}</p>;
   const activeIds = new Set(p.ready.draft.blocks.map((b) => b.sceneId));
   const locked = p.ready.profile?.status === 'suspended';
   return (
@@ -167,7 +166,7 @@ function PickerSceneList(
           <div className="vs-picker-info">
             <strong className="vs-picker-name">{scene.title}</strong>
             <span className="vs-stage-mono">
-              {scene.status.toUpperCase()} · {scene.remixCount} remixes
+              {scene.status.toUpperCase()} · {tb('remixesCount', { count: scene.remixCount })}
             </span>
           </div>
           <PickerRowAction
@@ -186,7 +185,6 @@ function PickerSceneList(
     </ul>
   );
 }
-
 function PickerDialogContent(p: Omit<ScenePickerModalProps, 'isOpen'>) {
   const [filter, setFilter] = useState<PickerFilter>('all');
   const dialogRef = useRef<HTMLDialogElement | null>(null);

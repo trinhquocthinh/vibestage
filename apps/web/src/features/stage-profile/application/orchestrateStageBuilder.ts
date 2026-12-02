@@ -7,14 +7,15 @@ import {
   type SubscriptionPlan,
   type UserProfileDto,
 } from '@vibestage/contracts';
+import { formatWebError } from '@web/shared/i18n/webI18n.js';
 import {
   computeStageBlockQuota,
   createInitialBuilderDraft,
-  mapStageProfileErrorToFields,
   type StageBuilderDraft,
   type StageBuilderFieldErrors,
   type StageBuilderQuotaInfo,
 } from '../domain/stageBuilderState.js';
+import { formatBuilderCodeError, mapBuilderApiErrorToFields } from './builderI18n.js';
 import { StageBuilderClientError, type StageBuilderPort } from './ports/stageBuilderPort.js';
 
 export interface StageBuilderReadyState {
@@ -93,7 +94,11 @@ function toClientFailure(error: unknown, fallback: string) {
   if (error instanceof StageBuilderClientError) {
     return error.httpStatus === 401 || error.code === ERROR_CODE.ERR_UNAUTHORIZED
       ? { unauth: true as const }
-      : { unauth: false as const, code: error.code, message: error.message };
+      : {
+          unauth: false as const,
+          code: error.code,
+          message: error.message.trim() || formatWebError(error.code, fallback),
+        };
   }
   return {
     unauth: false as const,
@@ -141,17 +146,17 @@ function validateStageProfileBeforeSubmit(
   else if (nameLen > 60) errors.displayName = 'Display name must be at most 60 characters.';
   if (draft.bio.length > 280) errors.bio = 'Short bio must be at most 280 characters.';
   const blockTargetUrls: Record<string, string> = {};
+  const unsafeUrlMsg = formatBuilderCodeError(ERROR_CODE.ERR_UNSAFE_TARGET_URL);
   for (const b of draft.blocks) {
     if (!validateSafeUrl(b.targetUrl).ok) {
-      blockTargetUrls[b.sceneId] =
-        `${ERROR_CODE.ERR_UNSAFE_TARGET_URL} — Only safe https:// or mailto: links are allowed.`;
+      blockTargetUrls[b.sceneId] = unsafeUrlMsg;
     }
   }
   if (Object.keys(blockTargetUrls).length > 0) {
     errors.blockTargetUrls = blockTargetUrls;
-    errors.blocks = `${ERROR_CODE.ERR_UNSAFE_TARGET_URL} — Fix unsafe block links before saving.`;
+    errors.blocks = unsafeUrlMsg;
   } else if (targetStatus === 'published' && draft.blocks.length === 0) {
-    errors.blocks = `${ERROR_CODE.ERR_EMPTY_PUBLISHED_STAGE} — Add at least one published scene block before publishing.`;
+    errors.blocks = formatBuilderCodeError(ERROR_CODE.ERR_EMPTY_PUBLISHED_STAGE);
   }
   return Object.keys(errors).length > 0 ? (errors as StageBuilderFieldErrors) : null;
 }
@@ -175,9 +180,7 @@ async function renderPublishOgBlob(
       heroPosterUrl,
     });
   } catch {
-    return hasExistingOg
-      ? null
-      : `${ERROR_CODE.ERR_POSTER_REQUIRED} — Unable to generate OpenGraph preview image. Please retry.`;
+    return hasExistingOg ? null : formatBuilderCodeError(ERROR_CODE.ERR_POSTER_REQUIRED);
   }
 }
 
@@ -237,7 +240,7 @@ export async function submitStageProfile(
     if (fail.unauth) return { ok: false, errors: {}, redirectPath: LOGIN_PATH };
     const errors =
       error instanceof StageBuilderClientError
-        ? mapStageProfileErrorToFields(fail.code, fail.message)
+        ? mapBuilderApiErrorToFields(fail.code, fail.message)
         : { form: fail.message };
     return { ok: false, errors };
   }

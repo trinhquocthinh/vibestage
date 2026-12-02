@@ -1,4 +1,5 @@
 import { useEffect, useState, type MouseEvent } from 'react';
+import { BUILDER_PROFILE_STATUS_KEY, getBuilderI18n } from '../../../application/builderI18n.js';
 import {
   validateHandleInline,
   type StageBuilderDraft,
@@ -14,23 +15,30 @@ interface StageProfileFormProps {
   readonly onClearFieldError: (field: 'handle' | 'displayName' | 'bio') => void;
   readonly onSubmit: (targetStatus: 'draft' | 'published') => void;
 }
-
+const SUBMIT_BTNS = [
+  ['draft', 'vs-stage-btn--sec', 'stage-save-draft-btn', 'savingDraft', 'saveDraft'],
+  ['published', 'vs-stage-btn--pri', 'stage-publish-btn', 'publishingStage', 'publishStage'],
+] as const;
+const renderAlert = (msg: string | null | undefined, tid: string) =>
+  msg ? (
+    <div className="vs-stage-alert" role="alert" data-testid={tid}>
+      {msg}
+    </div>
+  ) : null;
 function FormActions(
   p: StageProfileFormProps & { readonly liveHref?: string | undefined; readonly locked: boolean },
 ) {
+  const { tb, tc } = getBuilderI18n();
   const [copied, setCopied] = useState(false);
   const busy = p.ready.isSubmitting;
-  const disabled = busy || p.locked;
   const liveLinkProps = p.liveHref
     ? { href: p.liveHref, target: '_blank' as const, rel: 'noopener noreferrer' }
     : { href: '#', 'aria-disabled': true, tabIndex: -1, onClick: (e: MouseEvent) => e.preventDefault() };
-
   useEffect(() => {
     if (!copied) return;
-    const t = window.setTimeout(() => setCopied(false), 2000);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
   }, [copied]);
-
   const onCopy = () => {
     if (!p.liveHref) return;
     void navigator.clipboard
@@ -38,7 +46,6 @@ function FormActions(
       .then(() => setCopied(true))
       .catch(() => undefined);
   };
-
   return (
     <div className="vs-stage-row">
       <button
@@ -48,50 +55,44 @@ function FormActions(
         disabled={!p.liveHref}
         onClick={onCopy}
       >
-        {copied ? 'Copied' : 'Copy Link'}
+        {copied ? tc('copied') : tc('copyLink')}
       </button>
       <a
         className={`vs-stage-btn vs-stage-btn--ghost${p.liveHref ? '' : ' vs-stage-btn--off'}`}
         data-testid="stage-view-live-link"
         {...liveLinkProps}
       >
-        View Live →
+        {tb('viewLiveLink')}
       </a>
-      <button
-        type="button"
-        className="vs-stage-btn vs-stage-btn--sec"
-        data-testid="stage-save-draft-btn"
-        disabled={disabled}
-        onClick={() => p.onSubmit('draft')}
-      >
-        {busy ? 'Saving...' : 'Save Draft'}
-      </button>
-      <button
-        type="button"
-        className="vs-stage-btn vs-stage-btn--pri"
-        data-testid="stage-publish-btn"
-        disabled={disabled}
-        onClick={() => p.onSubmit('published')}
-      >
-        {busy ? 'Publishing...' : 'Publish Stage'}
-      </button>
+      {SUBMIT_BTNS.map(([target, variant, tid, busyKey, idleKey]) => (
+        <button
+          key={target}
+          type="button"
+          className={`vs-stage-btn ${variant}`}
+          data-testid={tid}
+          disabled={busy || p.locked}
+          onClick={() => p.onSubmit(target)}
+        >
+          {busy ? tb(busyKey) : tb(idleKey)}
+        </button>
+      ))}
     </div>
   );
 }
-
 function HandleField(p: StageProfileFormProps & { readonly locked: boolean }) {
+  const { tb } = getBuilderI18n();
   const [inlineErr, setInlineErr] = useState<string | null>(null);
   const { draft, errors } = p.ready;
   const err = errors.handle ?? inlineErr;
   return (
     <div className="vs-stage-field">
       <label className="vs-stage-lbl" htmlFor="stage-handle-input">
-        <span>Public Handle</span>
-        <span className="vs-stage-mono">stages/&lt;handle&gt;</span>
+        <span>{tb('publicHandleLabel')}</span>
+        <span className="vs-stage-mono">{tb('publicHandleHint')}</span>
       </label>
       <div className={`vs-stage-handle${err ? ' vs-stage-handle--err' : ''}`}>
         <span className="vs-stage-handle__pre" aria-hidden="true">
-          /stages/
+          {tb('publicHandlePrefix')}
         </span>
         <input
           id="stage-handle-input"
@@ -99,7 +100,7 @@ function HandleField(p: StageProfileFormProps & { readonly locked: boolean }) {
           className="vs-stage-handle__in"
           value={draft.handle}
           disabled={p.locked}
-          placeholder="minh-design"
+          placeholder={tb('publicHandlePlaceholder')}
           maxLength={64}
           aria-invalid={Boolean(err)}
           onChange={(e) => {
@@ -113,21 +114,17 @@ function HandleField(p: StageProfileFormProps & { readonly locked: boolean }) {
           }}
         />
       </div>
-      {err ? (
-        <div className="vs-stage-alert" role="alert" data-testid="stage-handle-error">
-          {err}
-        </div>
-      ) : null}
+      {renderAlert(err, 'stage-handle-error')}
     </div>
   );
 }
-
 function DisplayNameField(p: StageProfileFormProps & { readonly locked: boolean }) {
+  const { tb } = getBuilderI18n();
   const { draft, errors } = p.ready;
   return (
     <div className="vs-stage-field">
       <label className="vs-stage-lbl" htmlFor="stage-display-name-input">
-        <span>Display Name</span>
+        <span>{tb('displayNameLabel')}</span>
         <span className="vs-stage-mono">{draft.displayName.length}/60</span>
       </label>
       <input
@@ -144,25 +141,24 @@ function DisplayNameField(p: StageProfileFormProps & { readonly locked: boolean 
         }}
       />
       {errors.displayName ? (
-        <div className="vs-stage-alert" role="alert" data-testid="stage-display-name-error">
-          {errors.displayName}
-        </div>
+        renderAlert(errors.displayName, 'stage-display-name-error')
       ) : (
-        <p className="vs-stage-help">Shown at the top of your public Stage Bento page.</p>
+        <p className="vs-stage-help">{tb('displayNameHelp')}</p>
       )}
     </div>
   );
 }
-
 function BioAndFooterFields(p: StageProfileFormProps & { readonly locked: boolean }) {
+  const { tb, tc } = getBuilderI18n();
   const { draft, errors, user } = p.ready;
   const isPro = user.subscriptionPlan === 'pro';
   const on = isPro && draft.hideFooterBadge;
+  const badgeLabel = tb('hideFooterBadgeLabel');
   return (
     <>
       <div className="vs-stage-field vs-stage-full">
         <label className="vs-stage-lbl" htmlFor="stage-bio-input">
-          <span>Short Bio</span>
+          <span>{tb('shortBioLabel')}</span>
           <span className="vs-stage-mono">{draft.bio.length}/280</span>
         </label>
         <textarea
@@ -173,18 +169,14 @@ function BioAndFooterFields(p: StageProfileFormProps & { readonly locked: boolea
           className="vs-stage-in vs-stage-ta"
           value={draft.bio}
           disabled={p.locked}
-          placeholder="Creative technologist building interactive WebGL micro-experiences."
+          placeholder={tb('shortBioPlaceholder')}
           aria-invalid={Boolean(errors.bio)}
           onChange={(e) => {
             p.onDraftChange({ bio: e.target.value });
             p.onClearFieldError('bio');
           }}
         />
-        {errors.bio ? (
-          <div className="vs-stage-alert" role="alert" data-testid="stage-bio-error">
-            {errors.bio}
-          </div>
-        ) : null}
+        {renderAlert(errors.bio, 'stage-bio-error')}
       </div>
       <div className="vs-stage-toggle vs-stage-full">
         <div className="vs-stage-row">
@@ -192,7 +184,7 @@ function BioAndFooterFields(p: StageProfileFormProps & { readonly locked: boolea
             type="button"
             role="switch"
             aria-checked={on}
-            aria-label='Hide "Made with VibeStage" footer badge'
+            aria-label={badgeLabel}
             data-testid="stage-hide-footer-toggle"
             className={`vs-stage-sw${on ? ' vs-stage-sw--on' : ''}`}
             disabled={!isPro || p.locked}
@@ -202,40 +194,46 @@ function BioAndFooterFields(p: StageProfileFormProps & { readonly locked: boolea
               <span className="vs-stage-sw__dot" />
             </span>
           </button>
-          <span className="vs-stage-toggle__lbl">Hide &ldquo;Made with VibeStage&rdquo; footer badge</span>
-          <span className="vs-stage-pro">PRO</span>
+          <span className="vs-stage-toggle__lbl">{badgeLabel}</span>
+          <span className="vs-stage-pro">{tc('proBadge')}</span>
         </div>
-        <span className="vs-stage-mono">{isPro ? 'Enabled for your Pro plan' : 'Available on Pro plan'}</span>
+        <span className="vs-stage-mono">
+          {isPro ? tb('hideFooterProEnabled') : tb('hideFooterProUpsell')}
+        </span>
       </div>
     </>
   );
 }
-
 // Bảng danh tính hồ sơ công khai & thanh công bố cho màn S4 (/builder) bám thiết kế Stitch và tokens.css.
 export function StageProfileForm(props: StageProfileFormProps) {
+  const { tb, tc } = getBuilderI18n();
   const { profile, profileViews } = props.ready;
   const status = profile?.status ?? 'draft';
   const suspended = status === 'suspended';
   const safeHandle = profile?.handle && !validateHandleInline(profile.handle) ? profile.handle : null;
   const liveHref =
     status === 'published' && safeHandle ? `/stages/${encodeURIComponent(safeHandle)}` : undefined;
-
+  const meta = tb('metaStats', {
+    views: profileViews,
+    active: props.quota.activeCount,
+    max: props.quota.effectiveMax,
+  });
   return (
     <section className="vs-stage-card" aria-labelledby="stage-builder-heading">
       <div className="vs-stage-hd">
         <div className="vs-stage-row">
           <h1 id="stage-builder-heading" className="vs-stage-h1">
-            Stage Profile Builder
+            {tb('pageHeading')}
           </h1>
           <span className={`vs-stage-badge vs-stage-badge--${status}`} data-testid="stage-status-badge">
             <span className="vs-stage-dot" aria-hidden="true" />
-            {status.toUpperCase()}
+            {tc(BUILDER_PROFILE_STATUS_KEY[status])}
           </span>
           <span className="vs-stage-sep" aria-hidden="true">
             |
           </span>
           <span className="vs-stage-mono" data-testid="stage-meta-stats">
-            {profileViews} PROFILE VIEWS · {props.quota.activeCount}/{props.quota.effectiveMax} ACTIVE BLOCKS
+            {meta}
           </span>
         </div>
         <FormActions {...props} liveHref={liveHref} locked={suspended} />

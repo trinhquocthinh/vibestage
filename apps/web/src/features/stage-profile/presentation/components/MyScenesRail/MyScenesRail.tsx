@@ -1,5 +1,6 @@
 import type { MyStageProfileSceneItem } from '@vibestage/contracts';
 import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
+import { getBuilderI18n } from '../../../application/builderI18n.js';
 import type {
   StageBuilderQuotaInfo,
   StageBuilderReadyState,
@@ -16,14 +17,12 @@ interface MyScenesRailProps {
   readonly onAction: (action: StageBlockMutationAction) => void;
   readonly onUnpublishScene: (sceneId: string) => void;
 }
-
-const STATUS_META: Record<MyStageProfileSceneItem['status'], readonly [string, string]> = {
-  published: ['PUBLISHED', 'vs-rail-st--pub'],
-  draft: ['DRAFT', 'vs-rail-st--dft'],
-  archived_by_downgrade: ['ARCHIVED', 'vs-rail-st--arc'],
-  suspended: ['SUSPENDED', 'vs-rail-st--sus'],
-};
-
+const STATUS_META = {
+  published: ['statusPublished', 'vs-rail-st--pub'],
+  draft: ['statusDraft', 'vs-rail-st--dft'],
+  archived_by_downgrade: ['statusArchived', 'vs-rail-st--arc'],
+  suspended: ['statusSuspended', 'vs-rail-st--sus'],
+} as const;
 function ScenePrimaryAction(p: {
   readonly scene: MyStageProfileSceneItem;
   readonly inStage: boolean;
@@ -31,11 +30,12 @@ function ScenePrimaryAction(p: {
   readonly locked: boolean;
   readonly onAdd: () => void;
 }) {
+  const { tb } = getBuilderI18n();
   const testId = `stage-scene-action-${p.scene.sceneId}`;
   if (p.inStage) {
     return (
       <span className="vs-rail-pill" data-testid={testId}>
-        In Stage
+        {tb('inStageBadge')}
       </span>
     );
   }
@@ -48,14 +48,14 @@ function ScenePrimaryAction(p: {
         data-testid={testId}
         onClick={(e) => handleSpaLinkClick(e, href)}
       >
-        Publish in Studio →
+        {tb('publishInStudioLink')}
       </a>
     );
   }
   if (p.scene.status === 'archived_by_downgrade' || p.scene.status === 'suspended') {
     return (
       <button type="button" className="vs-rail-btn" data-testid={testId} disabled>
-        {p.scene.status === 'suspended' ? 'Suspended' : 'Pro plan required'}
+        {p.scene.status === 'suspended' ? tb('suspendedButton') : tb('proPlanRequiredButton')}
       </button>
     );
   }
@@ -63,7 +63,7 @@ function ScenePrimaryAction(p: {
     return (
       <div className="vs-rail-quota">
         <button type="button" className="vs-rail-btn" data-testid={testId} disabled>
-          Quota reached
+          {tb('quotaReachedButton')}
         </button>
         <span className="vs-stage-mono">ERR_STAGE_BLOCK_QUOTA_EXCEEDED</span>
       </div>
@@ -77,11 +77,10 @@ function ScenePrimaryAction(p: {
       disabled={p.locked}
       onClick={p.onAdd}
     >
-      + Add to Grid
+      {tb('addToGridButton')}
     </button>
   );
 }
-
 function SceneThumb({ scene }: { readonly scene: MyStageProfileSceneItem }) {
   return (
     <div className="vs-rail-thumb">
@@ -100,7 +99,6 @@ function SceneThumb({ scene }: { readonly scene: MyStageProfileSceneItem }) {
     </div>
   );
 }
-
 function ScenePublishedActions(p: {
   readonly scene: MyStageProfileSceneItem;
   readonly inStage: boolean;
@@ -108,6 +106,7 @@ function ScenePublishedActions(p: {
   readonly isPending: boolean;
   readonly onUnpublish: () => void;
 }) {
+  const { tb } = getBuilderI18n();
   const showEdit = p.scene.status === 'published' || (p.scene.status === 'draft' && p.inStage);
   if (!showEdit) return null;
   const editHref = `/scenes/${encodeURIComponent(p.scene.sceneId)}`;
@@ -116,28 +115,27 @@ function ScenePublishedActions(p: {
       <a
         className="vs-rail-sub__lnk"
         href={editHref}
-        aria-label={`Edit ${p.scene.title} in Studio`}
+        aria-label={tb('editInStudioAriaLabel', { title: p.scene.title })}
         data-testid={`stage-scene-edit-${p.scene.sceneId}`}
         onClick={(e) => handleSpaLinkClick(e, editHref)}
       >
-        Edit in Studio
+        {tb('editInStudioLink')}
       </a>
       {p.scene.status === 'published' ? (
         <button
           type="button"
           className="vs-rail-sub__btn"
-          aria-label={`Unpublish ${p.scene.title} to draft`}
+          aria-label={tb('unpublishAriaLabel', { title: p.scene.title })}
           data-testid={`stage-scene-unpublish-${p.scene.sceneId}`}
           disabled={p.locked || p.isPending}
           onClick={p.onUnpublish}
         >
-          {p.isPending ? 'Unpublishing...' : 'Unpublish'}
+          {p.isPending ? tb('unpublishingButton') : tb('unpublishButton')}
         </button>
       ) : null}
     </div>
   );
 }
-
 function SceneRailItem(p: {
   readonly scene: MyStageProfileSceneItem;
   readonly inStage: boolean;
@@ -147,7 +145,8 @@ function SceneRailItem(p: {
   readonly onAdd: () => void;
   readonly onUnpublish: () => void;
 }) {
-  const [label, cls] = STATUS_META[p.scene.status];
+  const { tb, tc } = getBuilderI18n();
+  const [statusKey, cls] = STATUS_META[p.scene.status];
   const muted = !p.inStage && p.scene.status !== 'published';
   return (
     <li
@@ -159,11 +158,11 @@ function SceneRailItem(p: {
         <div className="vs-rail-info">
           <h3 className="vs-rail-title">{p.scene.title}</h3>
           <div className="vs-rail-meta">
-            <span className={`vs-rail-st ${cls}`}>{label}</span>
+            <span className={`vs-rail-st ${cls}`}>{tc(statusKey)}</span>
             <span className="vs-stage-sep" aria-hidden="true">
               ·
             </span>
-            <span className="vs-stage-mono">{p.scene.remixCount} remixes</span>
+            <span className="vs-stage-mono">{tb('remixesCount', { count: p.scene.remixCount })}</span>
           </div>
         </div>
         <ScenePrimaryAction {...p} />
@@ -172,13 +171,13 @@ function SceneRailItem(p: {
     </li>
   );
 }
-
 function RailHeader({ count }: { readonly count: number }) {
+  const { tb } = getBuilderI18n();
   return (
     <div className="vs-rail-hd">
       <div className="vs-stage-row">
         <h2 id="stage-my-scenes-heading" className="vs-rail-h2">
-          My Scenes
+          {tb('myScenesHeading')}
         </h2>
         <span className="vs-rail-count" data-testid="stage-scenes-count">
           {count}
@@ -190,14 +189,14 @@ function RailHeader({ count }: { readonly count: number }) {
         data-testid="stage-new-scene-link"
         onClick={(e) => handleSpaLinkClick(e, '/studio')}
       >
-        + New in Studio
+        {tb('newInStudioLink')}
       </a>
     </div>
   );
 }
-
 // Cột danh sách cảnh đã lưu của người dùng (My Scenes) trên màn S4 (/builder).
 export function MyScenesRail(p: MyScenesRailProps) {
+  const { tb } = getBuilderI18n();
   const activeIds = new Set(p.ready.draft.blocks.map((b) => b.sceneId));
   const locked = p.ready.profile?.status === 'suspended';
   return (
@@ -216,13 +215,13 @@ export function MyScenesRail(p: MyScenesRailProps) {
       ) : null}
       {p.scenes.length === 0 ? (
         <div className="vs-rail-empty" data-testid="stage-scenes-empty">
-          <p className="vs-stage-help">No saved scenes yet. Create and publish your first scene in Studio.</p>
+          <p className="vs-stage-help">{tb('myScenesEmpty')}</p>
           <a
             className="vs-stage-btn vs-stage-btn--sec"
             href="/studio"
             onClick={(e) => handleSpaLinkClick(e, '/studio')}
           >
-            Open Studio →
+            {tb('openStudioCta')}
           </a>
         </div>
       ) : (

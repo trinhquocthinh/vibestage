@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { handleSpaLinkClick, navigateToAppRoute } from '@web/shared/routing/appRoute.js';
 import { useMyScenes } from '../../../../studio/application/useMyScenes.js';
 import { createHttpStudioApiAdapter } from '../../../../studio/infrastructure/httpStudioApiAdapter.js';
+import * as bI18n from '../../../application/builderI18n.js';
 import * as stageOrch from '../../../application/orchestrateStageBuilder.js';
 import { applyStageBlockAction } from '../../../application/stageBuilderBlockActions.js';
 import { createHttpStageBuilderAdapter } from '../../../infrastructure/httpStageBuilderAdapter.js';
@@ -14,15 +15,9 @@ import './StageBuilderPage.css';
 const STAGE_PORT = createHttpStageBuilderAdapter();
 const STUDIO_PORT = createHttpStudioApiAdapter();
 const EMPTY_SCENES = [] as const;
-const NAV = [
-  ['/', 'Presets'],
-  ['/studio', 'Studio'],
-  ['/builder', 'Stage Builder'],
-] as const;
-const STEPS = ['Pick a preset in Studio', 'Arrange your Bento blocks', 'Claim @handle & publish'] as const;
-const DRAFT_BLOCK_ERR =
-  'ERR_INVALID_SCENE_PARAMETER — Remove or re-publish draft/hidden scene blocks before saving your stage.';
+
 function useStageBuilderModel() {
+  const { tb } = bI18n.getBuilderI18n();
   const [state, setState] = useState<stageOrch.StageBuilderPageState>({ kind: 'loading' });
   const [nonce, setNonce] = useState(0);
   const myScenes = useMyScenes(state.kind === 'ready' ? state.scenes : EMPTY_SCENES, STUDIO_PORT);
@@ -46,7 +41,7 @@ function useStageBuilderModel() {
       (b) => myScenes.scenes.find((s) => s.sceneId === b.sceneId)?.status !== 'published',
     );
     if (hasNonPub)
-      return setState({ ...state, notice: null, errors: { ...state.errors, blocks: DRAFT_BLOCK_ERR } });
+      return setState({ ...state, notice: null, errors: { ...state.errors, blocks: tb('draftBlockError') } });
     setState({ ...state, isSubmitting: true, errors: {}, notice: null });
     const out = await stageOrch.submitStageProfile(
       STAGE_PORT,
@@ -78,18 +73,20 @@ type ReadyCtx = {
   readonly quota: stageOrch.StageBuilderQuotaInfo;
 };
 function BuilderTopBar({ m }: { readonly m: BuilderModel }) {
+  const { tc } = bI18n.getBuilderI18n();
   const user = m.ready?.user;
+  const q = m.quota;
   return (
     <header className="vs-bld-bar">
       <div className="vs-stage-row">
         <a className="vs-bld-brand" href="/" onClick={(e) => handleSpaLinkClick(e, '/')}>
           <span className="vs-bld-mark" aria-hidden="true">
-            VS
+            {tc('brandMark')}
           </span>
-          <span>VibeStage</span>
+          <span>{tc('brandName')}</span>
         </a>
-        <nav className="vs-stage-row" aria-label="Primary navigation">
-          {NAV.map(([path, label]) => (
+        <nav className="vs-stage-row" aria-label={tc('primaryNavAriaLabel')}>
+          {bI18n.BUILDER_NAV_ITEMS.map(([path, key]) => (
             <a
               key={path}
               className={`vs-bld-link${path === '/builder' ? ' vs-bld-link--on' : ''}`}
@@ -97,15 +94,15 @@ function BuilderTopBar({ m }: { readonly m: BuilderModel }) {
               aria-current={path === '/builder' ? 'page' : undefined}
               onClick={(e) => handleSpaLinkClick(e, path)}
             >
-              {label}
+              {tc(key)}
             </a>
           ))}
         </nav>
       </div>
-      {user && m.quota && (
+      {user && q && (
         <div className="vs-stage-row">
           <span className="vs-bld-pill" data-testid="builder-plan-pill">
-            {user.subscriptionPlan.toUpperCase()} · {m.quota.activeCount}/{m.quota.effectiveMax} BLOCKS
+            {bI18n.formatPlanBlocksPill(user.subscriptionPlan, q.activeCount, q.effectiveMax)}
           </span>
           <span className="vs-stage-mono">{user.email}</span>
           <button
@@ -114,7 +111,7 @@ function BuilderTopBar({ m }: { readonly m: BuilderModel }) {
             data-testid="builder-signout-btn"
             onClick={m.signOut}
           >
-            Sign out
+            {tc('signOut')}
           </button>
         </div>
       )}
@@ -122,18 +119,19 @@ function BuilderTopBar({ m }: { readonly m: BuilderModel }) {
   );
 }
 function EmptyStageCard() {
+  const { tb } = bI18n.getBuilderI18n();
   return (
     <section className="vs-bld-empty" data-testid="stage-empty-state" aria-labelledby="stage-empty-heading">
       <div className="vs-bld-empty__col">
-        <span className="vs-bld-empty__tag">FIRST-TIME STAGE SETUP</span>
+        <span className="vs-bld-empty__tag">{tb('firstTimeSetupTag')}</span>
         <h2 id="stage-empty-heading" className="vs-bld-h2">
-          Build your interactive 3D Bento link-in-bio in 3 steps
+          {tb('emptyHeading')}
         </h2>
         <ol className="vs-bld-steps">
-          {STEPS.map((label, i) => (
-            <li key={label} className="vs-bld-step">
+          {bI18n.BUILDER_STEP_KEYS.map((key, i) => (
+            <li key={key} className="vs-bld-step">
               <span className="vs-bld-step__n">0{i + 1}</span>
-              <span>{label}</span>
+              <span>{tb(key)}</span>
             </li>
           ))}
         </ol>
@@ -143,19 +141,20 @@ function EmptyStageCard() {
           data-testid="stage-empty-cta-btn"
           onClick={() => navigateToAppRoute('/')}
         >
-          Choose a preset to create your first block →
+          {tb('emptyCta')}
         </button>
       </div>
       <div className="vs-bld-wf" aria-hidden="true">
-        <div className="vs-bld-wf__t vs-bld-wf__w">2x1 tile</div>
+        <div className="vs-bld-wf__t vs-bld-wf__w">{tb('emptyWireframeWide')}</div>
         <div className="vs-bld-wf__t">1x1</div>
         <div className="vs-bld-wf__t">1x1</div>
-        <div className="vs-bld-wf__t vs-bld-wf__a">+ empty slot</div>
+        <div className="vs-bld-wf__t vs-bld-wf__a">{tb('emptyWireframeSlot')}</div>
       </div>
     </section>
   );
 }
 function BuilderWorkspace({ m, ready, quota }: ReadyCtx) {
+  const { tb } = bI18n.getBuilderI18n();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const shared = { ready, scenes: m.myScenes.scenes, quota };
   const onAction = (a: Parameters<typeof applyStageBlockAction>[1]) =>
@@ -163,8 +162,7 @@ function BuilderWorkspace({ m, ready, quota }: ReadyCtx) {
   const onUnpublish = (sceneId: string) =>
     void m.myScenes.unpublishScene(sceneId).then((res) => {
       if (!res.ok && res.redirectPath) return navigateToAppRoute(res.redirectPath);
-      if (res.ok)
-        m.patchReady((prev) => ({ ...prev, notice: 'Scene reverted to draft and hidden on public stage.' }));
+      if (res.ok) m.patchReady((prev) => ({ ...prev, notice: tb('sceneUnpublishedNotice') }));
     });
   return (
     <>
@@ -218,6 +216,7 @@ function BuilderReadyView({ m, ready, quota }: ReadyCtx) {
 }
 // Màn hình S4 StageProfile Builder (/builder): phiên, biểu mẫu hồ sơ, lưới Bento, ScenePickerModal & My Scenes.
 export function StageBuilderPage() {
+  const { tc } = bI18n.getBuilderI18n();
   const m = useStageBuilderModel();
   return (
     <div className="vs-bld-page">
@@ -239,7 +238,7 @@ export function StageBuilderPage() {
               <strong>{m.state.code}</strong> — {m.state.message}
             </span>
             <button type="button" className="vs-stage-btn vs-stage-btn--sec" onClick={m.retry}>
-              Retry
+              {tc('retry')}
             </button>
           </section>
         )}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { MyStageProfileSceneItem } from '@vibestage/contracts';
 import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
 import { SegmentedControl, type SegmentedOption } from '@web/shared/ui/SegmentedControl.js';
+import { getBuilderI18n } from '../../../application/builderI18n.js';
 import type {
   StageBuilderQuotaInfo,
   StageBuilderReadyState,
@@ -31,12 +32,11 @@ interface BlockCardProps {
   readonly onAction: (action: StageBlockMutationAction) => void;
 }
 const SPANS: readonly StageBlockGridSpan[] = ['1x1', '2x1', '2x2'];
-const STATUS_BADGE: Record<MyStageProfileSceneItem['status'], readonly [string, string]> = {
-  published: ['PUBLISHED', 'vs-stage-badge--published'],
-  draft: ['DRAFT · HIDDEN', 'vs-bento-st--warn'],
-  archived_by_downgrade: ['ARCHIVED', 'vs-bento-st--warn'],
-  suspended: ['SUSPENDED', 'vs-stage-badge--suspended'],
-};
+const STATUS_META = {
+  published: ['statusPublished', 'vs-stage-badge--published'],
+  archived_by_downgrade: ['statusArchived', 'vs-bento-st--warn'],
+  suspended: ['statusSuspended', 'vs-stage-badge--suspended'],
+} as const;
 function BlockPoster({ scene, block, index, title }: BlockCardProps & { readonly title: string }) {
   return (
     <div className="vs-bento-poster">
@@ -54,10 +54,14 @@ function BlockPoster({ scene, block, index, title }: BlockCardProps & { readonly
     </div>
   );
 }
-
 function BlockHeaderRow(p: BlockCardProps & { readonly title: string }) {
+  const { tb, tc } = getBuilderI18n();
   const id = p.block.sceneId;
-  const [label, cls] = STATUS_BADGE[p.scene?.status ?? 'published'];
+  const st = p.scene?.status ?? 'published';
+  const [label, cls] =
+    st === 'draft'
+      ? [tb('blockDraftBadge'), 'vs-bento-st--warn']
+      : [tc(STATUS_META[st][0]), STATUS_META[st][1]];
   return (
     <div className="vs-bento-top">
       <div className="vs-stage-row">
@@ -67,30 +71,28 @@ function BlockHeaderRow(p: BlockCardProps & { readonly title: string }) {
         </span>
       </div>
       <div className="vs-bento-acts">
-        <button
-          type="button"
-          className="vs-bento-icon"
-          aria-label={`Move ${p.title} up`}
-          data-testid={`stage-block-up-${id}`}
-          disabled={p.locked || p.index === 0}
-          onClick={() => p.onAction({ kind: 'move', sceneId: id, direction: 'up' })}
-        >
-          ↑
-        </button>
-        <button
-          type="button"
-          className="vs-bento-icon"
-          aria-label={`Move ${p.title} down`}
-          data-testid={`stage-block-down-${id}`}
-          disabled={p.locked || p.index === p.total - 1}
-          onClick={() => p.onAction({ kind: 'move', sceneId: id, direction: 'down' })}
-        >
-          ↓
-        </button>
+        {(
+          [
+            ['up', 'moveBlockUpAriaLabel', '↑', p.index === 0],
+            ['down', 'moveBlockDownAriaLabel', '↓', p.index === p.total - 1],
+          ] as const
+        ).map(([direction, key, glyph, atEdge]) => (
+          <button
+            key={direction}
+            type="button"
+            className="vs-bento-icon"
+            aria-label={tb(key, { title: p.title })}
+            data-testid={`stage-block-${direction}-${id}`}
+            disabled={p.locked || atEdge}
+            onClick={() => p.onAction({ kind: 'move', sceneId: id, direction })}
+          >
+            {glyph}
+          </button>
+        ))}
         <button
           type="button"
           className="vs-bento-icon vs-bento-icon--del"
-          aria-label={`Remove ${p.title}`}
+          aria-label={tb('removeBlockAriaLabel', { title: p.title })}
           data-testid={`stage-block-remove-${id}`}
           disabled={p.locked}
           onClick={() => p.onAction({ kind: 'remove', sceneId: id })}
@@ -101,15 +103,15 @@ function BlockHeaderRow(p: BlockCardProps & { readonly title: string }) {
     </div>
   );
 }
-
 function BlockTargetUrlField({ block, serverUrlError, locked, onAction }: BlockCardProps) {
+  const { tb } = getBuilderI18n();
   const [inlineErr, setInlineErr] = useState<string | null>(null);
   const err = serverUrlError ?? inlineErr;
   const inputId = `stage-block-url-${block.sceneId}`;
   return (
     <div className="vs-bento-url">
       <label className="vs-bento-lbl" htmlFor={inputId}>
-        TARGET URL
+        {tb('targetUrlLabel')}
       </label>
       <input
         id={inputId}
@@ -118,7 +120,7 @@ function BlockTargetUrlField({ block, serverUrlError, locked, onAction }: BlockC
         className={`vs-stage-in vs-bento-url__in${err ? ' vs-bento-url__in--err' : ''}`}
         value={block.targetUrl}
         disabled={locked}
-        placeholder="https://github.com/you or mailto:hi@domain.com"
+        placeholder={tb('targetUrlPlaceholder')}
         aria-invalid={Boolean(err)}
         onChange={(e) => {
           onAction({ kind: 'url', sceneId: block.sceneId, targetUrl: e.target.value });
@@ -134,8 +136,8 @@ function BlockTargetUrlField({ block, serverUrlError, locked, onAction }: BlockC
     </div>
   );
 }
-
 function BentoBlockCard(p: BlockCardProps) {
+  const { tb } = getBuilderI18n();
   const title = p.scene?.title ?? p.block.sceneId;
   const href = `/scenes/${encodeURIComponent(p.block.sceneId)}`;
   return (
@@ -153,17 +155,17 @@ function BentoBlockCard(p: BlockCardProps) {
             role="status"
             data-testid={`stage-block-hidden-${p.block.sceneId}`}
           >
-            <span>Hidden on public stage. Re-publish in Studio or remove from grid.</span>
+            <span>{tb('blockHiddenNotice')}</span>
             <a className="vs-bento-hidden__lnk" href={href} onClick={(e) => handleSpaLinkClick(e, href)}>
-              Open in Studio →
+              {tb('openInStudioLink')}
             </a>
           </div>
         ) : null}
         <div className="vs-bento-controls">
           <div className="vs-bento-span">
-            <span className="vs-bento-lbl">TILE SPAN</span>
+            <span className="vs-bento-lbl">{tb('tileSpanLabel')}</span>
             <SegmentedControl
-              ariaLabel={`Tile span for ${title}`}
+              ariaLabel={tb('tileSpanAriaLabel', { title })}
               options={SPANS.map((s): SegmentedOption<StageBlockGridSpan> => ({
                 value: s,
                 label: s,
@@ -182,6 +184,7 @@ function BentoBlockCard(p: BlockCardProps) {
   );
 }
 function GridTailSlot({ ready, quota, onOpenScenePicker }: BentoBlockGridProps) {
+  const { tb } = getBuilderI18n();
   const locked = ready.profile?.status === 'suspended';
   const plan = ready.user.subscriptionPlan === 'pro' ? 'Pro' : 'Free';
   return !quota.isAtLimit ? (
@@ -195,19 +198,20 @@ function GridTailSlot({ ready, quota, onOpenScenePicker }: BentoBlockGridProps) 
       <span className="vs-bento-add__plus" aria-hidden="true">
         +
       </span>
-      <span className="vs-bento-add__lbl">+ Add published scene ({quota.remainingSlots} remaining)</span>
+      <span className="vs-bento-add__lbl">
+        {tb('addPublishedSceneCta', { remaining: quota.remainingSlots })}
+      </span>
     </button>
   ) : (
     <div className="vs-bento-limit" role="status" data-testid="stage-quota-limit-banner">
-      <strong>
-        {quota.activeCount}/{quota.effectiveMax} blocks used on {plan} plan
-      </strong>
-      <span className="vs-stage-mono">Remove an active block or upgrade to Pro to add more scenes.</span>
+      <strong>{tb('quotaReachedTitle', { active: quota.activeCount, max: quota.effectiveMax, plan })}</strong>
+      <span className="vs-stage-mono">{tb('quotaReachedHelp')}</span>
     </div>
   );
 }
 // Lưới quản lý các khối Bento trên màn hình S4 (/builder) bám thiết kế Stitch và tokens.css.
 export function BentoBlockGrid(props: BentoBlockGridProps) {
+  const { tb } = getBuilderI18n();
   const sceneMap = new Map(props.scenes.map((s) => [s.sceneId, s]));
   const locked = props.ready.profile?.status === 'suspended';
   return (
@@ -219,13 +223,11 @@ export function BentoBlockGrid(props: BentoBlockGridProps) {
       <div className="vs-bento-hd">
         <div>
           <h2 id="stage-bento-heading" className="vs-bento-h2">
-            Stage Bento Grid
+            {tb('bentoGridHeading')}
           </h2>
-          <p className="vs-stage-help">
-            Arrange published scenes, pick tile spans, and attach safe https:// or mailto: links.
-          </p>
+          <p className="vs-stage-help">{tb('bentoGridHelp')}</p>
         </div>
-        <span className="vs-stage-mono">Layout: Auto-Flow Dense</span>
+        <span className="vs-stage-mono">{tb('bentoLayoutLabel')}</span>
       </div>
       <div className="vs-bento-grid">
         {props.ready.draft.blocks.map((block, index) => (

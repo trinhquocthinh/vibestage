@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { StageProfileDto } from '@vibestage/contracts';
+import { EN_ERROR_MESSAGES } from '@vibestage/contracts/i18n';
 import {
   applyStageSubmitOutcome,
   computeQuotaFromPageState,
@@ -217,10 +218,18 @@ describe('orchestrateStageBuilder (SPEC-007, SPEC-015, BR-028, BR-031, BR-045)',
     expect(failOg.upsertMyStageProfile).not.toHaveBeenCalled();
     expect((await submitStageProfile(failOg, one, 'published', 'free', [MOCK_SCENE], true)).ok).toBe(true);
 
-    const revokedExp = { ok: false, errors: { handle: expect.stringContaining('ERR_HANDLE_REVOKED') } };
+    const revokedExp = {
+      ok: false,
+      errors: { handle: `ERR_HANDLE_REVOKED — ${EN_ERROR_MESSAGES.ERR_HANDLE_REVOKED}` },
+    };
+    const takenExp = {
+      ok: false,
+      errors: { handle: `ERR_HANDLE_RESERVED_OR_TAKEN — ${EN_ERROR_MESSAGES.ERR_HANDLE_RESERVED_OR_TAKEN}` },
+    };
     const unauthExp = { ok: false, redirectPath: '/login?next=%2Fbuilder' };
     for (const [code, status, expected] of [
       ['ERR_HANDLE_REVOKED', 409, revokedExp],
+      ['ERR_HANDLE_RESERVED_OR_TAKEN', 409, takenExp],
       ['ERR_UNAUTHORIZED', 401, unauthExp],
     ] as const) {
       const p = makePort({
