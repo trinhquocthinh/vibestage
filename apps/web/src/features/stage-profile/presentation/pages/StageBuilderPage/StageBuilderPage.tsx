@@ -42,19 +42,19 @@ function useStageBuilderModel() {
     setState((p) => (p.kind === 'ready' ? fn(p) : p));
   const submit = async (target: 'draft' | 'published') => {
     if (state.kind !== 'ready' || state.isSubmitting) return;
-    if (
-      state.draft.blocks.some(
-        (b) => myScenes.scenes.find((s) => s.sceneId === b.sceneId)?.status !== 'published',
-      )
-    ) {
+    const hasNonPub = state.draft.blocks.some(
+      (b) => myScenes.scenes.find((s) => s.sceneId === b.sceneId)?.status !== 'published',
+    );
+    if (hasNonPub)
       return setState({ ...state, notice: null, errors: { ...state.errors, blocks: DRAFT_BLOCK_ERR } });
-    }
     setState({ ...state, isSubmitting: true, errors: {}, notice: null });
     const out = await stageOrch.submitStageProfile(
       STAGE_PORT,
       state.draft,
       target,
       state.user.subscriptionPlan,
+      myScenes.scenes,
+      Boolean(state.profile?.ogPosterR2Key),
     );
     if (!out.ok && out.redirectPath) return navigateToAppRoute(out.redirectPath);
     setState((prev) => stageOrch.applyStageSubmitOutcome(prev, out));

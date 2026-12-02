@@ -1,6 +1,7 @@
 export * from './canvas2d/drawCornerSignature.js';
 export * from './canvas2d/renderHeroPoster.js';
 export * from './canvas2d/renderSocialSlide.js';
+export * from './canvas2d/renderStageOgImage.js';
 export * from './presets/conwayLife/buildConwayLifeStage.js';
 export * from './presets/conwayLife/conwayAutomaton.js';
 export * from './presets/conwayLife/conwayLifePreset.js';

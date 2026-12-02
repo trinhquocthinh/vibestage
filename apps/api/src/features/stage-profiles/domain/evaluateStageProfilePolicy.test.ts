@@ -42,6 +42,7 @@ function buildInput(
     hideFooterBadge: false,
     maxActiveStageBlocks: 3,
     existingProfile: null,
+    hasOgPoster: true,
     blocks: makeBlocks(2),
     scenesById: makeScenes(),
     ...overrides,
@@ -153,9 +154,17 @@ describe('evaluateStageProfilePolicy (SPEC-007, BR-012..BR-014, BR-029, BR-031, 
       422,
     );
 
-    const draftEmpty = evaluateStageProfilePolicy(buildInput({ targetStatus: 'draft', blocks: [] }));
-    expect(draftEmpty.nextStatus).toBe('draft');
-    expect(draftEmpty.normalizedBlocks).toHaveLength(0);
+    expectAppError(
+      () => evaluateStageProfilePolicy(buildInput({ targetStatus: 'published', hasOgPoster: false })),
+      ERROR_CODE.ERR_POSTER_REQUIRED,
+      422,
+    );
+
+    const draftNoPoster = evaluateStageProfilePolicy(
+      buildInput({ targetStatus: 'draft', hasOgPoster: false, blocks: [] }),
+    );
+    expect(draftNoPoster.nextStatus).toBe('draft');
+    expect(draftNoPoster.normalizedBlocks).toHaveLength(0);
 
     expectAppError(
       () => evaluateStageProfilePolicy(buildInput({ existingProfile: { status: 'suspended', blocks: [] } })),

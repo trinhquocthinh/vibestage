@@ -34,12 +34,35 @@ const MOCK_SCENES: MyStageProfileResponse['scenes'] = [
   makeScene('scn_draft', 'Kinetic Type Draft', 'preset_kinetic', 'draft', 0),
 ];
 
+interface CapturedStagePut {
+  readonly payload: UpsertStageProfileRequest;
+  readonly ogPosterBytes: number;
+}
+
+async function parseStagePutRequest(
+  contentType: string,
+  rawBuffer: Buffer | null,
+): Promise<CapturedStagePut> {
+  if (contentType.includes('multipart/form-data') && rawBuffer) {
+    const form = await new Response(new Uint8Array(rawBuffer), {
+      headers: { 'content-type': contentType },
+    }).formData();
+    const payload = JSON.parse(String(form.get('payload') ?? '{}')) as UpsertStageProfileRequest;
+    const blob = form.get('ogPosterBlob');
+    return { payload, ogPosterBytes: blob instanceof Blob ? blob.size : 0 };
+  }
+  return {
+    payload: JSON.parse(rawBuffer?.toString('utf8') ?? '{}') as UpsertStageProfileRequest,
+    ogPosterBytes: 0,
+  };
+}
+
 async function mockAuthAndStageApi(
   page: Page,
   options: {
     readonly authenticated: boolean;
     readonly initialProfile?: StageProfileDto | null;
-    readonly onPut?: (body: UpsertStageProfileRequest) => void;
+    readonly onPut?: (captured: CapturedStagePut) => void;
   },
 ): Promise<void> {
   await page.route('**/api/v1/auth/session', async (route) => {
@@ -64,8 +87,10 @@ async function mockAuthAndStageApi(
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
       return;
     }
-    const body = route.request().postDataJSON() as UpsertStageProfileRequest;
-    options.onPut?.(body);
+    const contentType = route.request().headers()['content-type'] ?? '';
+    const captured = await parseStagePutRequest(contentType, route.request().postDataBuffer());
+    const body = captured.payload;
+    options.onPut?.(captured);
     const saved: StageProfileDto = {
       id: 'prf_e2e_1',
       ownerId: MOCK_USER.id,
@@ -73,8 +98,8 @@ async function mockAuthAndStageApi(
       displayName: body.displayName,
       bio: body.bio ?? null,
       hideFooterBadge: false,
-      ogPosterR2Key: null,
-      ogPosterUrl: null,
+      ogPosterR2Key: captured.ogPosterBytes > 0 ? 'og-posters/prf_e2e_1/og.webp' : null,
+      ogPosterUrl: captured.ogPosterBytes > 0 ? '/media/og-posters/prf_e2e_1/og.webp' : null,
       status: body.targetStatus,
       viewCount: 128,
       blocks: body.blocks.map((block, index) => ({
@@ -120,11 +145,11 @@ test('S4 /builder: trạng thái Empty State 3 bước và thêm cảnh đầu t
 test('S4 /builder: chọn span 1x1->2x1->2x2, sắp xếp thứ tự, validate inline, hạn mức 3/3 và Publish', async ({
   page,
 }) => {
-  const capturedPuts: UpsertStageProfileRequest[] = [];
+  const capturedPuts: CapturedStagePut[] = [];
   await mockAuthAndStageApi(page, {
     authenticated: true,
     initialProfile: null,
-    onPut: (body) => capturedPuts.push(body),
+    onPut: (captured) => capturedPuts.push(captured),
   });
   await page.goto('/builder');
 
@@ -163,9 +188,10 @@ test('S4 /builder: chọn span 1x1->2x1->2x2, sắp xếp thứ tự, validate i
   await page.getByTestId('stage-publish-btn').click();
   await expect(page.getByTestId('stage-builder-notice')).toContainText('/stages/minh-design');
   expect(capturedPuts).toHaveLength(1);
-  expect(capturedPuts[0]?.handle).toBe('minh-design');
-  expect(capturedPuts[0]?.targetStatus).toBe('published');
-  expect(capturedPuts[0]?.blocks).toEqual([
+  expect(capturedPuts[0]?.ogPosterBytes).toBeGreaterThan(0);
+  expect(capturedPuts[0]?.payload.handle).toBe('minh-design');
+  expect(capturedPuts[0]?.payload.targetStatus).toBe('published');
+  expect(capturedPuts[0]?.payload.blocks).toEqual([
     { sceneId: 'scn_tilt', gridSpan: '2x2', orderIndex: 0, targetUrl: 'https://github.com/minh' },
     { sceneId: 'scn_polaroid', gridSpan: '1x1', orderIndex: 1, targetUrl: null },
     { sceneId: 'scn_glitch', gridSpan: '1x1', orderIndex: 2, targetUrl: null },
@@ -183,17 +209,10 @@ test('S4 /builder: responsive 360px & 390px không tràn ngang, touch >= 44px v�
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        items: BATCH1_SCENE_PRESETS.map((p) => ({
-          id: p.id,
-          slug: p.slug,
-          name: p.nameEn,
-          category: p.category,
-          tier: p.tier,
-          status: p.status,
-          schemaVersion: p.schemaVersion,
+        items: BATCH1_SCENE_PRESETS.map(({ nameEn, ...rest }) => ({
+          ...rest,
+          name: nameEn,
           thumbnailUrl: null,
-          heroKeyframe: p.heroKeyframe,
-          parameterGroups: p.parameterGroups,
         })),
       }),
     });

@@ -10,6 +10,24 @@ const ORIGIN = 'https://vibestage-sit.toniboy.io.vn';
 const ME_PATH = '/api/v1/stage-profiles/me';
 const PARAMS_JSON = JSON.stringify({ headline: 'Hello', accentColor: '#FF5500' });
 
+function makeWebp(seed: number): Uint8Array {
+  const b = new Uint8Array(32);
+  b.set([0x52, 0x49, 0x46, 0x46, 0x18, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x58], 0);
+  b[24] = 1199 & 0xff;
+  b[25] = 1199 >> 8;
+  b[27] = 629 & 0xff;
+  b[28] = 629 >> 8;
+  b[31] = seed;
+  return b;
+}
+
+function sendMultipart(body: unknown, cookie: string, seed = 1) {
+  const form = new FormData();
+  form.set('payload', JSON.stringify(body));
+  form.set('ogPosterBlob', new File([makeWebp(seed)], 'og.webp', { type: 'image/webp' }));
+  return SELF.fetch(`${ORIGIN}${ME_PATH}`, { method: 'PUT', headers: { cookie }, body: form });
+}
+
 function sendJson(path: string, method: 'POST' | 'PUT', body: unknown, cookie?: string) {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (cookie) headers.cookie = cookie;
@@ -58,9 +76,7 @@ describe('StageProfiles BR-015, BR-017 & D1 Batch Limit Integration (E4-S1-T1b)'
     await insertScene('scn_keep_pro_tier', freeU.userId, 'preset_stage_pro');
 
     const created = (await (
-      await sendJson(
-        ME_PATH,
-        'PUT',
+      await sendMultipart(
         {
           handle: 'keep-arch',
           displayName: 'Keep',
@@ -68,6 +84,7 @@ describe('StageProfiles BR-015, BR-017 & D1 Batch Limit Integration (E4-S1-T1b)'
           blocks: [{ sceneId: 'scn_keep_1', gridSpan: '1x1', orderIndex: 0, targetUrl: null }],
         },
         freeU.cookie,
+        1,
       )
     ).json()) as { id: string };
 
@@ -123,15 +140,58 @@ describe('StageProfiles BR-015, BR-017 & D1 Batch Limit Integration (E4-S1-T1b)'
       blocks15.push({ sceneId: id, gridSpan: '1x1', orderIndex: i, targetUrl: null });
     }
 
-    const res = await sendJson(
-      ME_PATH,
-      'PUT',
+    const res = await sendMultipart(
       { handle: 'pro-fifteen', displayName: 'Pro 15', targetStatus: 'published', blocks: blocks15 },
       proU.cookie,
+      2,
     );
     expect(res.status).toBe(200);
     const body = (await res.json()) as { blocks: { sceneId: string; status: string }[] };
     expect(body.blocks).toHaveLength(15);
     expect(body.blocks.every((item) => item.status === 'published')).toBe(true);
+  });
+
+  it('E4-S2-T4: siết 422 ERR_POSTER_REQUIRED khi publish lần đầu thiếu ogPosterBlob và bơm og:image R2 vào GET /stages/:handle', async () => {
+    const ogUser = await seedSession('stage_og_guard', 'free');
+    await insertScene('scn_og_1', ogUser.userId);
+    const payload = {
+      handle: 'og-verified-stage',
+      displayName: 'OG Verified',
+      targetStatus: 'published' as const,
+      blocks: [{ sceneId: 'scn_og_1', gridSpan: '2x1' as const, orderIndex: 0, targetUrl: null }],
+    };
+
+    const rejected = await sendJson(ME_PATH, 'PUT', payload, ogUser.cookie);
+    expect(rejected.status).toBe(422);
+    expect(((await rejected.json()) as { error: { code: string } }).error.code).toBe('ERR_POSTER_REQUIRED');
+    expect(
+      await env.DB.prepare('SELECT id FROM stage_profiles WHERE owner_id = ?').bind(ogUser.userId).first(),
+    ).toBeNull();
+
+    const okRes = await sendMultipart(payload, ogUser.cookie, 7);
+    expect(okRes.status).toBe(200);
+    const saved = (await okRes.json()) as { ogPosterR2Key: string; ogPosterUrl: string };
+    expect(saved.ogPosterR2Key).toMatch(/^og-posters\/.+\.webp$/);
+
+    const htmlRes = await SELF.fetch(`${ORIGIN}/stages/og-verified-stage`);
+    expect(htmlRes.status).toBe(200);
+    const html = await htmlRes.text();
+    expect(html).toContain(`<meta property="og:image" content="${ORIGIN}${saved.ogPosterUrl}" />`);
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
+
+    // Khi hồ sơ bị admin treo (suspended), mọi lệnh PUT /me đều bị chặn 403 ERR_RESOURCE_SUSPENDED.
+    await env.DB.prepare("UPDATE stage_profiles SET status = 'suspended' WHERE owner_id = ?")
+      .bind(ogUser.userId)
+      .run();
+    const lockedRes = await sendJson(
+      ME_PATH,
+      'PUT',
+      { handle: 'og-verified-stage', displayName: 'Locked', targetStatus: 'draft', blocks: [] },
+      ogUser.cookie,
+    );
+    expect(lockedRes.status).toBe(403);
+    expect(((await lockedRes.json()) as { error: { code: string } }).error.code).toBe(
+      'ERR_RESOURCE_SUSPENDED',
+    );
   });
 });

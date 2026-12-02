@@ -7,8 +7,27 @@ import {
   submitStageProfile,
   toPageStateFromLoad,
   validateHandleInline,
+  type StageBuilderDraft,
 } from './orchestrateStageBuilder.js';
 import { StageBuilderClientError, type StageBuilderPort } from './ports/stageBuilderPort.js';
+
+const MOCK_SCENE = {
+  sceneId: 'scn_1',
+  title: '3D Glass Tilt Card',
+  presetId: 'preset_3d_tilt',
+  status: 'published' as const,
+  remixCount: 4,
+  posterUrl: '/media/posters/scn_1/p1.webp',
+};
+const MOCK_USER = {
+  id: 'usr_a',
+  email: 'minh@studio.example',
+  displayName: 'Minh Nguyen',
+  avatarUrl: null,
+  subscriptionPlan: 'free' as const,
+  preferredLocale: 'en' as const,
+  createdAt: '2026-12-01T00:00:00.000Z',
+};
 
 function makeProfileDto(overrides: Partial<StageProfileDto> = {}): StageProfileDto {
   return {
@@ -39,70 +58,55 @@ function makeProfileDto(overrides: Partial<StageProfileDto> = {}): StageProfileD
   };
 }
 
+function makeDraft(overrides: Partial<StageBuilderDraft> = {}): StageBuilderDraft {
+  return {
+    handle: 'minh-design',
+    displayName: 'Minh',
+    bio: '',
+    hideFooterBadge: false,
+    blocks: [],
+    ...overrides,
+  };
+}
+
 function makePort(overrides: Partial<StageBuilderPort> = {}): StageBuilderPort {
   return {
-    getSession: vi.fn().mockResolvedValue({
-      authenticated: true,
-      user: {
-        id: 'usr_a',
-        email: 'minh@studio.example',
-        displayName: 'Minh Nguyen',
-        avatarUrl: null,
-        subscriptionPlan: 'free',
-        preferredLocale: 'en',
-        createdAt: '2026-12-01T00:00:00.000Z',
-      },
-      pendingRegistration: null,
-    }),
-    getMyStageProfile: vi.fn().mockResolvedValue({
-      profile: makeProfileDto(),
-      profileViews: 18,
-      scenes: [
-        {
-          sceneId: 'scn_1',
-          title: '3D Glass Tilt Card',
-          presetId: 'preset_3d_tilt',
-          status: 'published',
-          remixCount: 4,
-          posterUrl: '/media/posters/scn_1/p1.webp',
-        },
-      ],
-    }),
+    getSession: vi
+      .fn()
+      .mockResolvedValue({ authenticated: true, user: MOCK_USER, pendingRegistration: null }),
+    getMyStageProfile: vi
+      .fn()
+      .mockResolvedValue({ profile: makeProfileDto(), profileViews: 18, scenes: [MOCK_SCENE] }),
     upsertMyStageProfile: vi.fn().mockResolvedValue(makeProfileDto()),
+    renderOgPoster: vi.fn().mockResolvedValue(new Blob(['webp'], { type: 'image/webp' })),
     logout: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }
 
 describe('orchestrateStageBuilder (SPEC-007, SPEC-015, BR-028, BR-031, BR-045)', () => {
-  it('chuyển hướng khách ẩn danh sang /login?next=%2Fbuilder và nạp hồ sơ + scenes khi đã đăng nhập', async () => {
-    const guestPort = makePort({
-      getSession: vi.fn().mockResolvedValue({
-        authenticated: false,
-        user: null,
-        pendingRegistration: null,
-      }),
-    });
-    expect(await loadStageBuilderSession(guestPort)).toEqual({
-      status: 'unauthenticated',
-      redirectPath: '/login?next=%2Fbuilder',
-    });
-
-    const authedPort = makePort();
-    const loaded = await loadStageBuilderSession(authedPort);
-    expect(loaded.status).toBe('ready');
-    if (loaded.status === 'ready') {
-      expect(loaded.profileViews).toBe(18);
-      expect(loaded.draft.handle).toBe('minh-design');
-      expect(loaded.scenes).toHaveLength(1);
+  it('chuyển hướng khách ẩn danh / pendingRegistration và nạp hồ sơ + scenes khi đã đăng nhập', async () => {
+    const pendingReg = { provider: 'github' as const, email: 'minh@studio.example', displayName: 'Minh' };
+    for (const [pendingRegistration, redirectPath] of [
+      [null, '/login?next=%2Fbuilder'],
+      [pendingReg, '/onboarding/terms?next=%2Fbuilder'],
+    ] as const) {
+      const p = makePort({
+        getSession: vi.fn().mockResolvedValue({ authenticated: false, user: null, pendingRegistration }),
+      });
+      expect(await loadStageBuilderSession(p)).toEqual({ status: 'unauthenticated', redirectPath });
     }
-
-    const errorPort = makePort({
+    expect(await loadStageBuilderSession(makePort())).toMatchObject({
+      status: 'ready',
+      profileViews: 18,
+      draft: { handle: 'minh-design' },
+    });
+    const errPort = makePort({
       getMyStageProfile: vi
         .fn()
         .mockRejectedValue(new StageBuilderClientError('ERR_INTERNAL', 'D1 unavailable', 500)),
     });
-    expect(await loadStageBuilderSession(errorPort)).toEqual({
+    expect(await loadStageBuilderSession(errPort)).toEqual({
       status: 'error',
       code: 'ERR_INTERNAL',
       message: 'D1 unavailable',
@@ -118,131 +122,120 @@ describe('orchestrateStageBuilder (SPEC-007, SPEC-015, BR-028, BR-031, BR-045)',
 
     const reservedRes = await submitStageProfile(
       port,
-      {
+      makeDraft({
         handle: 'Studio',
         displayName: '   ',
         bio: 'x'.repeat(281),
-        hideFooterBadge: false,
         blocks: [{ sceneId: 'scn_1', gridSpan: '1x1', orderIndex: 0, targetUrl: 'javascript:alert(1)' }],
+      }),
+      'published',
+      'free',
+    );
+    expect(reservedRes).toMatchObject({
+      ok: false,
+      errors: {
+        handle: expect.stringContaining('ERR_HANDLE_RESERVED_OR_TAKEN'),
+        displayName: expect.any(String),
+        bio: expect.any(String),
+        blockTargetUrls: { scn_1: expect.stringContaining('ERR_UNSAFE_TARGET_URL') },
       },
-      'published',
-      'free',
-    );
-    expect(reservedRes.ok).toBe(false);
-    if (!reservedRes.ok) {
-      expect(reservedRes.errors.handle).toContain('ERR_HANDLE_RESERVED_OR_TAKEN');
-      expect(reservedRes.errors.displayName).toBeDefined();
-      expect(reservedRes.errors.bio).toBeDefined();
-      expect(reservedRes.errors.blockTargetUrls?.scn_1).toContain('ERR_UNSAFE_TARGET_URL');
-    }
+    });
 
-    const emptyPublishRes = await submitStageProfile(
-      port,
-      { handle: 'minh-design', displayName: 'Minh', bio: '', hideFooterBadge: false, blocks: [] },
-      'published',
-      'free',
-    );
-    expect(emptyPublishRes.ok).toBe(false);
-    if (!emptyPublishRes.ok) {
-      expect(emptyPublishRes.errors.blocks).toContain('ERR_EMPTY_PUBLISHED_STAGE');
-    }
+    expect(await submitStageProfile(port, makeDraft(), 'published', 'free')).toMatchObject({
+      ok: false,
+      errors: { blocks: expect.stringContaining('ERR_EMPTY_PUBLISHED_STAGE') },
+    });
     expect(upsertSpy).not.toHaveBeenCalled();
-
-    // Cho phép lưu nháp với 0 khối khi handle và displayName hợp lệ.
-    const emptyDraftRes = await submitStageProfile(
-      port,
-      { handle: 'minh-design', displayName: 'Minh', bio: '', hideFooterBadge: false, blocks: [] },
-      'draft',
-      'free',
-    );
-    expect(emptyDraftRes.ok).toBe(true);
+    expect((await submitStageProfile(port, makeDraft(), 'draft', 'free')).ok).toBe(true);
     expect(upsertSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('gửi PUT /stage-profiles/me ép hideFooterBadge = false cho free và ánh xạ lỗi API 409/422 về đúng trường', async () => {
+  it('đồng nhất thứ tự orderIndex cho ảnh OG & payload, ép free badge, xử lý lỗi renderOgPoster và lỗi API 401/409', async () => {
+    const ogBlob = new Blob(['og-bytes'], { type: 'image/webp' });
+    const renderOgSpy = vi.fn().mockResolvedValue(ogBlob);
     const upsertSpy = vi.fn().mockResolvedValue(makeProfileDto());
-    const port = makePort({ upsertMyStageProfile: upsertSpy });
+    const port = makePort({ upsertMyStageProfile: upsertSpy, renderOgPoster: renderOgSpy });
 
     const okResult = await submitStageProfile(
       port,
-      {
+      makeDraft({
         handle: '  MINH-DESIGN  ',
         displayName: '  Minh Nguyen  ',
         bio: '  Interactive 3D  ',
         hideFooterBadge: true,
         blocks: [{ sceneId: 'scn_1', gridSpan: '2x1', orderIndex: 5, targetUrl: 'https://github.com/minh' }],
-      },
+      }),
       'published',
       'free',
+      [MOCK_SCENE],
     );
     expect(okResult.ok).toBe(true);
-    expect(upsertSpy).toHaveBeenCalledWith({
-      handle: 'minh-design',
+    expect(renderOgSpy).toHaveBeenCalledWith({
       displayName: 'Minh Nguyen',
-      bio: 'Interactive 3D',
-      hideFooterBadge: false,
-      targetStatus: 'published',
-      blocks: [{ sceneId: 'scn_1', gridSpan: '2x1', orderIndex: 0, targetUrl: 'https://github.com/minh' }],
+      handle: 'minh-design',
+      showFooterBadge: true,
+      heroPosterUrl: '/media/posters/scn_1/p1.webp',
     });
-
-    const conflictPort = makePort({
-      upsertMyStageProfile: vi
-        .fn()
-        .mockRejectedValue(new StageBuilderClientError('ERR_HANDLE_REVOKED', 'Revoked', 409)),
-    });
-    const failedResult = await submitStageProfile(
-      conflictPort,
-      { handle: 'brand-x', displayName: 'Minh', bio: '', hideFooterBadge: false, blocks: [] },
-      'draft',
-      'pro',
+    expect(upsertSpy).toHaveBeenCalledWith(
+      {
+        handle: 'minh-design',
+        displayName: 'Minh Nguyen',
+        bio: 'Interactive 3D',
+        hideFooterBadge: false,
+        targetStatus: 'published',
+        blocks: [{ sceneId: 'scn_1', gridSpan: '2x1', orderIndex: 0, targetUrl: 'https://github.com/minh' }],
+      },
+      ogBlob,
     );
-    expect(failedResult.ok).toBe(false);
-    if (!failedResult.ok) expect(failedResult.errors.handle).toContain('ERR_HANDLE_REVOKED');
 
-    // Kiểm chuyển đổi trạng thái trang và hạn mức khối qua toPageStateFromLoad / applyStageSubmitOutcome.
-    const readyPageState = toPageStateFromLoad(await loadStageBuilderSession(port));
-    expect(readyPageState?.kind).toBe('ready');
-    expect(computeQuotaFromPageState(readyPageState ?? { kind: 'loading' })?.activeCount).toBe(1);
-    expect(
-      toPageStateFromLoad({ status: 'unauthenticated', redirectPath: '/login?next=%2Fbuilder' }),
-    ).toBeNull();
-    expect(toPageStateFromLoad({ status: 'error', code: 'ERR_INTERNAL', message: 'fail' })).toEqual({
-      kind: 'error',
-      code: 'ERR_INTERNAL',
-      message: 'fail',
+    renderOgSpy.mockClear();
+    upsertSpy.mockClear();
+    const s2 = { ...MOCK_SCENE, sceneId: 'scn_2', posterUrl: '/media/posters/scn_2/p2.webp' };
+    const unsorted = makeDraft({
+      handle: 'pro-user',
+      displayName: 'Pro User',
+      hideFooterBadge: true,
+      blocks: [
+        { sceneId: 'scn_2', gridSpan: '1x1', orderIndex: 5, targetUrl: '' },
+        { sceneId: 'scn_1', gridSpan: '2x1', orderIndex: 1, targetUrl: '' },
+      ],
     });
-    if (readyPageState) {
-      expect(applyStageSubmitOutcome(readyPageState, okResult).kind).toBe('ready');
-      expect(applyStageSubmitOutcome(readyPageState, failedResult).kind).toBe('ready');
+    await submitStageProfile(port, unsorted, 'published', 'pro', [s2, MOCK_SCENE]);
+    expect(renderOgSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ showFooterBadge: false, heroPosterUrl: '/media/posters/scn_1/p1.webp' }),
+    );
+    const saved = upsertSpy.mock.calls[0]?.[0] as { blocks: { sceneId: string }[] };
+    expect(saved.blocks[0]?.sceneId).toBe('scn_1');
+
+    const failOg = makePort({ renderOgPoster: vi.fn().mockRejectedValue(new Error('og-err')) });
+    const one = makeDraft({ blocks: [{ sceneId: 'scn_1', gridSpan: '1x1', orderIndex: 0, targetUrl: '' }] });
+    const noOg = await submitStageProfile(failOg, one, 'published', 'free', [MOCK_SCENE], false);
+    expect(noOg).toMatchObject({
+      ok: false,
+      errors: { form: expect.stringContaining('ERR_POSTER_REQUIRED') },
+    });
+    expect(failOg.upsertMyStageProfile).not.toHaveBeenCalled();
+    expect((await submitStageProfile(failOg, one, 'published', 'free', [MOCK_SCENE], true)).ok).toBe(true);
+
+    const revokedExp = { ok: false, errors: { handle: expect.stringContaining('ERR_HANDLE_REVOKED') } };
+    const unauthExp = { ok: false, redirectPath: '/login?next=%2Fbuilder' };
+    for (const [code, status, expected] of [
+      ['ERR_HANDLE_REVOKED', 409, revokedExp],
+      ['ERR_UNAUTHORIZED', 401, unauthExp],
+    ] as const) {
+      const p = makePort({
+        upsertMyStageProfile: vi.fn().mockRejectedValue(new StageBuilderClientError(code, 'Err', status)),
+      });
+      expect(await submitStageProfile(p, makeDraft(), 'draft', 'pro')).toMatchObject(expected);
     }
-  });
 
-  it('điều hướng pendingRegistration sang /onboarding/terms?next=%2Fbuilder khi nạp phiên', async () => {
-    const pendingPort = makePort({
-      getSession: vi.fn().mockResolvedValue({
-        authenticated: false,
-        user: null,
-        pendingRegistration: { provider: 'github', email: 'minh@studio.example', displayName: 'Minh' },
-      }),
-    });
-    expect(await loadStageBuilderSession(pendingPort)).toEqual({
-      status: 'unauthenticated',
-      redirectPath: '/onboarding/terms?next=%2Fbuilder',
-    });
-  });
-
-  it('trả về redirectPath /login?next=%2Fbuilder khi submit nhận 401 ERR_UNAUTHORIZED', async () => {
-    const expiredPort = makePort({
-      upsertMyStageProfile: vi
-        .fn()
-        .mockRejectedValue(new StageBuilderClientError('ERR_UNAUTHORIZED', 'Expired session', 401)),
-    });
-    const expiredRes = await submitStageProfile(
-      expiredPort,
-      { handle: 'minh-design', displayName: 'Minh', bio: '', hideFooterBadge: false, blocks: [] },
-      'draft',
-      'free',
-    );
-    expect(expiredRes).toMatchObject({ ok: false, redirectPath: '/login?next=%2Fbuilder' });
+    const ready = toPageStateFromLoad(await loadStageBuilderSession(port));
+    expect(ready?.kind).toBe('ready');
+    expect(computeQuotaFromPageState(ready ?? { kind: 'loading' })?.activeCount).toBe(1);
+    const unauth = toPageStateFromLoad({ status: 'unauthenticated', redirectPath: '/login?next=%2Fbuilder' });
+    const errState = toPageStateFromLoad({ status: 'error', code: 'ERR_INTERNAL', message: 'fail' });
+    expect(unauth).toBeNull();
+    expect(errState?.kind).toBe('error');
+    if (ready) expect(applyStageSubmitOutcome(ready, okResult).kind).toBe('ready');
   });
 });

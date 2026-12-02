@@ -18,10 +18,21 @@ export class StageBuilderClientError extends Error {
   }
 }
 
+export interface RenderStageOgPosterInput {
+  readonly displayName: string;
+  readonly handle: string;
+  readonly showFooterBadge: boolean;
+  readonly heroPosterUrl: string | null;
+}
+
 // Cổng giao tiếp API cho tính năng dựng hồ sơ Bento StageProfile (/builder).
 export interface StageBuilderPort {
   getSession(): Promise<AuthSessionResponseDto>;
   getMyStageProfile(): Promise<MyStageProfileResponse>;
-  upsertMyStageProfile(payload: UpsertStageProfileRequest): Promise<StageProfileDto>;
+  upsertMyStageProfile(
+    payload: UpsertStageProfileRequest,
+    ogPosterBlob?: Blob | null,
+  ): Promise<StageProfileDto>;
+  renderOgPoster(input: RenderStageOgPosterInput): Promise<Blob>;
   logout(): Promise<void>;
 }

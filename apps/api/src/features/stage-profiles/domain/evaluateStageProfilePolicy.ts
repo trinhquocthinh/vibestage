@@ -32,6 +32,7 @@ export interface EvaluateStageProfilePolicyInput {
   readonly hideFooterBadge: boolean;
   readonly maxActiveStageBlocks: number;
   readonly existingProfile: ExistingStageProfileForPolicy | null;
+  readonly hasOgPoster?: boolean;
   readonly blocks: readonly StageBlockPolicyInput[];
   readonly scenesById: ReadonlyMap<string, ScenePolicySnapshot>;
 }
@@ -141,6 +142,14 @@ export function evaluateStageProfilePolicy(
       ERROR_CODE.ERR_EMPTY_PUBLISHED_STAGE,
       422,
       'Add at least one published scene block before publishing your profile.',
+    );
+  }
+
+  if (input.targetStatus === 'published' && !input.hasOgPoster) {
+    throw new AppError(
+      ERROR_CODE.ERR_POSTER_REQUIRED,
+      422,
+      'An OpenGraph preview image is required before publishing your stage profile.',
     );
   }
 

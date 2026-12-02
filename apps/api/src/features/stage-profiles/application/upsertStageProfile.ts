@@ -82,16 +82,10 @@ async function validateAndResolveHandle(
       'This handle was revoked after a verified complaint. Please choose another.',
     );
   }
-
   const handleCheck = validateStageHandle(rawHandle);
-  if (!handleCheck.ok) {
-    throw handleTakenError();
-  }
-
+  if (!handleCheck.ok) throw handleTakenError();
   const existingOwner = await repo.findByHandle(handleCheck.handle);
-  if (existingOwner && existingOwner.ownerId !== actorUserId) {
-    throw handleTakenError();
-  }
+  if (existingOwner && existingOwner.ownerId !== actorUserId) throw handleTakenError();
   return handleCheck.handle;
 }
 
@@ -189,6 +183,9 @@ async function loadProfileValidationContext(
     hideFooterBadge: Boolean(input.hideFooterBadge),
     maxActiveStageBlocks: quotaPolicy.maxActiveStageBlocks,
     existingProfile,
+    hasOgPoster:
+      Boolean(input.ogPosterBytes && input.ogPosterBytes.byteLength > 0) ||
+      Boolean(existingProfile?.ogPosterR2Key),
     blocks: sanitizedBlocks,
     scenesById: new Map(foundScenes.map((scene) => [scene.id, scene])),
   });

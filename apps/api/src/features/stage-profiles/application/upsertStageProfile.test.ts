@@ -3,7 +3,11 @@ import type { QuotaRepositoryPort } from '@api/features/billing/application/port
 import type { MediaStoragePort } from '@api/features/scenes/application/ports/mediaStoragePort.js';
 import { AppError, ERROR_CODE } from '@api/shared/errors/AppError.js';
 import type { StageProfileRecord, StageProfileRepositoryPort } from './ports/stageProfileRepositoryPort.js';
-import { upsertStageProfile, type UpsertStageProfileDeps } from './upsertStageProfile.js';
+import {
+  upsertStageProfile,
+  type UpsertStageProfileDeps,
+  type UpsertStageProfileInput,
+} from './upsertStageProfile.js';
 
 function makeWebpBytes(seed = 1): Uint8Array {
   const bytes = new Uint8Array(32);
@@ -74,38 +78,51 @@ function createDeps(overrides: Partial<StageProfileRepositoryPort> = {}): {
   };
 }
 
+const BLOCK_ONE = [{ sceneId: 'scn_1', gridSpan: '1x1' as const, orderIndex: 0, targetUrl: null }];
+
+function makeInput(overrides: Partial<UpsertStageProfileInput> = {}): UpsertStageProfileInput {
+  return {
+    actor: { userId: 'usr_a', subscriptionPlan: 'free' },
+    handle: 'minh-design',
+    displayName: 'Minh',
+    targetStatus: 'published',
+    blocks: BLOCK_ONE,
+    ...overrides,
+  };
+}
+
+function makeExistingProfile(overrides: Partial<StageProfileRecord> = {}): StageProfileRecord {
+  return {
+    id: 'prf_01',
+    ownerId: 'usr_a',
+    handle: 'minh-design',
+    displayName: 'Minh',
+    bio: null,
+    hideFooterBadge: false,
+    ogPosterR2Key: 'og-posters/prf_01/old-key.webp',
+    status: 'published',
+    viewCount: 12,
+    blocks: [],
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
 describe('upsertStageProfile use case (SPEC-007, BR-028, BR-045, BR-053)', () => {
   it('kiểm tra revoked_handles trước validateStageHandle và bỏ qua truy vấn D1 nếu handle chứa NUL/non-ASCII (SPEC-007)', async () => {
     const isHandleRevoked = vi.fn().mockResolvedValue(true);
     const { deps } = createDeps({ isHandleRevoked });
 
     await expect(
-      upsertStageProfile(
-        {
-          actor: { userId: 'usr_a', subscriptionPlan: 'free' },
-          handle: 'Studio',
-          displayName: 'Minh',
-          targetStatus: 'draft',
-          blocks: [],
-        },
-        deps,
-      ),
+      upsertStageProfile(makeInput({ handle: 'Studio', targetStatus: 'draft', blocks: [] }), deps),
     ).rejects.toMatchObject({ code: ERROR_CODE.ERR_HANDLE_REVOKED, httpStatus: 409 });
     expect(isHandleRevoked).toHaveBeenCalledWith('studio');
 
     isHandleRevoked.mockClear();
     for (const nonAsciiHandle of ['minh\u0000x', '\u212aevin']) {
       await expect(
-        upsertStageProfile(
-          {
-            actor: { userId: 'usr_a', subscriptionPlan: 'free' },
-            handle: nonAsciiHandle,
-            displayName: 'Minh',
-            targetStatus: 'draft',
-            blocks: [],
-          },
-          deps,
-        ),
+        upsertStageProfile(makeInput({ handle: nonAsciiHandle, targetStatus: 'draft', blocks: [] }), deps),
       ).rejects.toMatchObject({ code: ERROR_CODE.ERR_HANDLE_RESERVED_OR_TAKEN, httpStatus: 409 });
     }
     expect(isHandleRevoked).not.toHaveBeenCalled();
@@ -115,75 +132,38 @@ describe('upsertStageProfile use case (SPEC-007, BR-028, BR-045, BR-053)', () =>
     const { deps } = createDeps({
       findByHandle: vi.fn().mockResolvedValue({ id: 'prf_other', ownerId: 'usr_b', handle: 'taken-one' }),
     });
-
     await expect(
-      upsertStageProfile(
-        {
-          actor: { userId: 'usr_a', subscriptionPlan: 'free' },
-          handle: 'taken-one',
-          displayName: 'Minh',
-          targetStatus: 'draft',
-          blocks: [],
-        },
-        deps,
-      ),
+      upsertStageProfile(makeInput({ handle: 'taken-one', targetStatus: 'draft', blocks: [] }), deps),
     ).rejects.toMatchObject({ code: ERROR_CODE.ERR_HANDLE_RESERVED_OR_TAKEN, httpStatus: 409 });
 
     const ownHandleDeps = createDeps({
       findByHandle: vi.fn().mockResolvedValue({ id: 'prf_01', ownerId: 'usr_a', handle: 'minh-design' }),
     });
     const ownSaved = await upsertStageProfile(
-      {
-        actor: { userId: 'usr_a', subscriptionPlan: 'free' },
+      makeInput({
         handle: 'MINH-DESIGN',
-        displayName: 'Minh',
-        targetStatus: 'published',
         blocks: [{ sceneId: 'scn_1', gridSpan: '2x1', orderIndex: 0, targetUrl: 'https://github.com/minh' }],
-      },
+        ogPosterBytes: makeWebpBytes(3),
+      }),
       ownHandleDeps.deps,
     );
     expect(ownSaved.handle).toBe('minh-design');
 
     await expect(
       upsertStageProfile(
-        {
-          actor: { userId: 'usr_a', subscriptionPlan: 'free' },
-          handle: 'minh-design',
-          displayName: 'Minh',
-          targetStatus: 'published',
+        makeInput({
           blocks: [{ sceneId: 'scn_1', gridSpan: '1x1', orderIndex: 0, targetUrl: 'javascript:alert(1)' }],
-        },
+        }),
         ownHandleDeps.deps,
       ),
     ).rejects.toMatchObject({ code: ERROR_CODE.ERR_UNSAFE_TARGET_URL, httpStatus: 422 });
   });
 
   it('tải ảnh OG lên R2, xóa khóa cũ khi cập nhật thành công và rollback R2 khi lỗi DB hoặc race UNIQUE handle', async () => {
-    const existing: StageProfileRecord = {
-      id: 'prf_01',
-      ownerId: 'usr_a',
-      handle: 'minh-design',
-      displayName: 'Minh',
-      bio: null,
-      hideFooterBadge: false,
-      ogPosterR2Key: 'og-posters/prf_01/old-key.webp',
-      status: 'published',
-      viewCount: 12,
-      blocks: [],
-      createdAt: '2026-12-01T00:00:00.000Z',
-      updatedAt: '2026-12-01T00:00:00.000Z',
-    };
-
+    const existing = makeExistingProfile();
     const okRun = createDeps({ findByOwnerId: vi.fn().mockResolvedValue(existing) });
     const updated = await upsertStageProfile(
-      {
-        actor: { userId: 'usr_a', subscriptionPlan: 'free' },
-        handle: 'minh-design',
-        displayName: 'Minh Updated',
-        targetStatus: 'published',
-        blocks: [{ sceneId: 'scn_1', gridSpan: '1x1', orderIndex: 0, targetUrl: null }],
-        ogPosterBytes: makeWebpBytes(7),
-      },
+      makeInput({ displayName: 'Minh Updated', ogPosterBytes: makeWebpBytes(7) }),
       okRun.deps,
     );
     expect(okRun.putObject).toHaveBeenCalledTimes(1);
@@ -191,60 +171,54 @@ describe('upsertStageProfile use case (SPEC-007, BR-028, BR-045, BR-053)', () =>
     expect(updated.ogPosterUrl).toBe(`/media/${updated.ogPosterR2Key}`);
     expect(okRun.deleteObject).toHaveBeenCalledWith('og-posters/prf_01/old-key.webp');
 
-    // Race condition UNIQUE constraint trên stage_profiles.handle -> 409 + rollback R2 mới.
-    const uniqueErr = new Error('Failed query', {
-      cause: new Error('D1_ERROR: UNIQUE constraint failed: stage_profiles.handle: SQLITE_CONSTRAINT'),
-    });
-    const raceRun = createDeps({
-      findByOwnerId: vi.fn().mockResolvedValue(existing),
-      upsertProfileWithBlocks: vi.fn().mockRejectedValue(uniqueErr),
-    });
+    for (const [col, expectedCode] of [
+      ['stage_profiles.handle', ERROR_CODE.ERR_HANDLE_RESERVED_OR_TAKEN],
+      ['stage_profiles.owner_id', ERROR_CODE.ERR_BAD_REQUEST],
+    ] as const) {
+      const err = new Error('Failed query', {
+        cause: new Error(`D1_ERROR: UNIQUE constraint failed: ${col}: SQLITE_CONSTRAINT`),
+      });
+      const raceRun = createDeps({
+        findByOwnerId: vi.fn().mockResolvedValue(col.includes('handle') ? existing : null),
+        upsertProfileWithBlocks: vi.fn().mockRejectedValue(err),
+      });
+      await expect(
+        upsertStageProfile(
+          makeInput({
+            handle: col.includes('handle') ? 'new-handle' : 'first-stage',
+            ogPosterBytes: makeWebpBytes(9),
+          }),
+          raceRun.deps,
+        ),
+      ).rejects.toSatisfy(
+        (e: unknown) => e instanceof AppError && e.code === expectedCode && e.httpStatus === 409,
+      );
+      expect(raceRun.deleteObject).toHaveBeenCalledWith(
+        (raceRun.putObject.mock.calls[0]?.[0] as { key: string }).key,
+      );
+    }
+  });
 
+  it('siết 422 ERR_POSTER_REQUIRED khi publish lần đầu thiếu ogPosterBytes nhưng cho giữ ogPosterR2Key cũ khi cập nhật', async () => {
+    const firstPublish = createDeps();
     await expect(
-      upsertStageProfile(
-        {
-          actor: { userId: 'usr_a', subscriptionPlan: 'free' },
-          handle: 'new-handle',
-          displayName: 'Minh',
-          targetStatus: 'published',
-          blocks: [{ sceneId: 'scn_1', gridSpan: '1x1', orderIndex: 0, targetUrl: null }],
-          ogPosterBytes: makeWebpBytes(9),
-        },
-        raceRun.deps,
-      ),
-    ).rejects.toSatisfy(
-      (err: unknown) =>
-        err instanceof AppError &&
-        err.code === ERROR_CODE.ERR_HANDLE_RESERVED_OR_TAKEN &&
-        err.httpStatus === 409,
-    );
-    const uploadedKey = (raceRun.putObject.mock.calls[0]?.[0] as { key: string }).key;
-    expect(raceRun.deleteObject).toHaveBeenCalledWith(uploadedKey);
+      upsertStageProfile(makeInput({ handle: 'no-poster-yet' }), firstPublish.deps),
+    ).rejects.toMatchObject({ code: ERROR_CODE.ERR_POSTER_REQUIRED, httpStatus: 422 });
+    expect(firstPublish.putObject).not.toHaveBeenCalled();
+    expect(firstPublish.upsertProfileWithBlocks).not.toHaveBeenCalled();
 
-    // Race condition UNIQUE constraint trên stage_profiles.owner_id -> 409 ERR_BAD_REQUEST + rollback R2.
-    const ownerRaceErr = new Error('Failed query', {
-      cause: new Error('D1_ERROR: UNIQUE constraint failed: stage_profiles.owner_id: SQLITE_CONSTRAINT'),
+    const keepOldRun = createDeps({
+      findByOwnerId: vi
+        .fn()
+        .mockResolvedValue(
+          makeExistingProfile({ handle: 'has-og-already', ogPosterR2Key: 'og-posters/prf_01/existing.webp' }),
+        ),
     });
-    const ownerRaceRun = createDeps({
-      upsertProfileWithBlocks: vi.fn().mockRejectedValue(ownerRaceErr),
-    });
-    await expect(
-      upsertStageProfile(
-        {
-          actor: { userId: 'usr_a', subscriptionPlan: 'free' },
-          handle: 'first-stage',
-          displayName: 'Minh',
-          targetStatus: 'published',
-          blocks: [{ sceneId: 'scn_1', gridSpan: '1x1', orderIndex: 0, targetUrl: null }],
-          ogPosterBytes: makeWebpBytes(11),
-        },
-        ownerRaceRun.deps,
-      ),
-    ).rejects.toSatisfy(
-      (err: unknown) =>
-        err instanceof AppError && err.code === ERROR_CODE.ERR_BAD_REQUEST && err.httpStatus === 409,
+    const kept = await upsertStageProfile(
+      makeInput({ handle: 'has-og-already', displayName: 'Minh Kept' }),
+      keepOldRun.deps,
     );
-    const ownerRaceKey = (ownerRaceRun.putObject.mock.calls[0]?.[0] as { key: string }).key;
-    expect(ownerRaceRun.deleteObject).toHaveBeenCalledWith(ownerRaceKey);
+    expect(kept.ogPosterR2Key).toBe('og-posters/prf_01/existing.webp');
+    expect(keepOldRun.putObject).not.toHaveBeenCalled();
   });
 });

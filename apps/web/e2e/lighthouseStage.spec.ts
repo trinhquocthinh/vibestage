@@ -76,6 +76,42 @@ const STAGE_SEED_PRESETS = [
   { presetId: 'preset_polaroid_film', title: 'Polaroid Reel', color: '#38BDF8', span: '1x1' as const },
 ];
 
+async function createSeedScene(
+  page: Page,
+  baseOrigin: string,
+  item: (typeof STAGE_SEED_PRESETS)[number],
+  index: number,
+) {
+  const headers = { origin: baseOrigin };
+  const presetDef = BATCH1_SCENE_PRESETS.find((p) => p.id === item.presetId)!;
+  const createRes = await page.request.post(`${baseOrigin}/api/v1/scenes`, {
+    headers,
+    data: {
+      presetId: item.presetId,
+      title: item.title,
+      parameters: extractDefaultSceneParameters(presetDef.parameterGroups),
+    },
+  });
+  expect(createRes.status()).toBe(201);
+  const created = (await createRes.json()) as { readonly id: string };
+  const poster = await generateRealWebpPoster(page, item.color, item.title);
+  const patchRes = await page.request.patch(`${baseOrigin}/api/v1/scenes/${created.id}`, {
+    headers,
+    multipart: {
+      title: item.title,
+      targetStatus: 'published',
+      poster: { name: `poster-${index + 1}.webp`, mimeType: 'image/webp', buffer: poster },
+    },
+  });
+  expect(patchRes.status()).toBe(200);
+  return {
+    sceneId: created.id,
+    gridSpan: item.span,
+    orderIndex: index,
+    targetUrl: index === 0 ? 'https://github.com/minh' : null,
+  };
+}
+
 async function seedPublishedStageProfile(page: Page, baseOrigin: string): Promise<string> {
   const headers = { origin: baseOrigin };
   const seedRes = await page.request.post(`${baseOrigin}/api/v1/dev/seed-session`, {
@@ -84,53 +120,24 @@ async function seedPublishedStageProfile(page: Page, baseOrigin: string): Promis
   });
   expect(seedRes.status()).toBe(200);
 
-  const blocks: Array<{
-    readonly sceneId: string;
-    readonly gridSpan: '1x1' | '2x1' | '2x2';
-    readonly orderIndex: number;
-    readonly targetUrl: string | null;
-  }> = [];
-
+  const blocks = [];
   for (let i = 0; i < STAGE_SEED_PRESETS.length; i += 1) {
-    const item = STAGE_SEED_PRESETS[i]!;
-    const presetDef = BATCH1_SCENE_PRESETS.find((p) => p.id === item.presetId)!;
-    const createRes = await page.request.post(`${baseOrigin}/api/v1/scenes`, {
-      headers,
-      data: {
-        presetId: item.presetId,
-        title: item.title,
-        parameters: extractDefaultSceneParameters(presetDef.parameterGroups),
-      },
-    });
-    expect(createRes.status()).toBe(201);
-    const created = (await createRes.json()) as { readonly id: string };
-    const poster = await generateRealWebpPoster(page, item.color, item.title);
-    const patchRes = await page.request.patch(`${baseOrigin}/api/v1/scenes/${created.id}`, {
-      headers,
-      multipart: {
-        title: item.title,
-        targetStatus: 'published',
-        poster: { name: `poster-${i + 1}.webp`, mimeType: 'image/webp', buffer: poster },
-      },
-    });
-    expect(patchRes.status()).toBe(200);
-    blocks.push({
-      sceneId: created.id,
-      gridSpan: item.span,
-      orderIndex: i,
-      targetUrl: i === 0 ? 'https://github.com/minh' : null,
-    });
+    blocks.push(await createSeedScene(page, baseOrigin, STAGE_SEED_PRESETS[i]!, i));
   }
 
+  const ogPoster = await generateRealWebpPoster(page, '#FF5500', 'Minh Design');
   const upsertRes = await page.request.put(`${baseOrigin}/api/v1/stage-profiles/me`, {
     headers,
-    data: {
-      handle: STAGE_HANDLE,
-      displayName: 'Minh Design',
-      bio: 'Interactive 3D cards and editorial WebGL showcase.',
-      hideFooterBadge: false,
-      targetStatus: 'published',
-      blocks,
+    multipart: {
+      payload: JSON.stringify({
+        handle: STAGE_HANDLE,
+        displayName: 'Minh Design',
+        bio: 'Interactive 3D cards and editorial WebGL showcase.',
+        hideFooterBadge: false,
+        targetStatus: 'published',
+        blocks,
+      }),
+      ogPosterBlob: { name: 'og-poster.webp', mimeType: 'image/webp', buffer: ogPoster },
     },
   });
   expect(upsertRes.status()).toBe(200);
@@ -168,6 +175,10 @@ test('TC-054: Lighthouse Mobile 4G trên /stages/:handle đạt Performance >= 9
   const baseOrigin = new URL(baseURL ?? 'http://127.0.0.1:4174').origin;
   await page.goto(baseOrigin);
   const stageUrl = await seedPublishedStageProfile(page, baseOrigin);
+  const stageHtml = await (await page.request.get(stageUrl)).text();
+  expect(stageHtml).toMatch(
+    new RegExp(`property="og:image" content="${baseOrigin}/media/og-posters/[^"]+\\.webp"`),
+  );
 
   const debugPort = await allocateFreePort();
   const browser = await chromium.launch({
