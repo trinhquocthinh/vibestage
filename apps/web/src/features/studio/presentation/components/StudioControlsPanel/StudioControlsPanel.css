@@ -85,7 +85,8 @@
 }
 
 .vs-btn-primary:focus-visible,
-.vs-btn-secondary:focus-visible {
+.vs-btn-secondary:focus-visible,
+.vs-poster-card__link:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
@@ -137,7 +138,19 @@
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.vs-poster-card__status--published {
   color: var(--color-success-text);
+}
+
+.vs-poster-card__status--archived_by_downgrade {
+  color: var(--color-warning-text);
+}
+
+.vs-poster-card__status--suspended {
+  color: var(--color-danger-text);
 }
 
 .vs-poster-card__meta {

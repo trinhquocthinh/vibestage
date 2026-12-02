@@ -12,7 +12,7 @@ import type {
   StudioEditorState,
   StudioParamValue,
 } from '../../../application/orchestrateStudioActions.js';
-import type { MountedStudioScene, StudioScenePort } from '../../../application/ports/studioScenePort.js';
+import type { StudioScenePort } from '../../../application/ports/studioScenePort.js';
 import {
   resolveDisplayedExportQuota,
   useSocialExporter,
@@ -35,6 +35,7 @@ import './StudioPage.css';
 
 interface StudioPageProps {
   readonly presetRef?: string | null | undefined;
+  readonly sceneId?: string | null | undefined;
   readonly initialState?: StudioEditorState | undefined;
 }
 
@@ -79,55 +80,58 @@ function StudioFallbackScreen(props: { readonly state: StudioEditorState; readon
   );
 }
 
-function StudioReadyWorkspace(props: {
-  readonly state: StudioEditorState;
+interface StudioReadyWorkspaceProps {
+  readonly editor: ReturnType<typeof useStudioEditor>;
   readonly activePreset: PresetCatalogItem;
   readonly scenePort: StudioScenePort;
   readonly isExportOpen: boolean;
   readonly exporterState: SocialExporterState;
   readonly maxDailyQuota: number;
   readonly isExporting: boolean;
-  readonly attachSceneHandle: (handle: MountedStudioScene | null) => void;
   readonly onTitleChange: (nextTitle: string) => void;
   readonly onParameterChange: (paramKey: string, rawValue: StudioParamValue) => void;
   readonly onOpenExport: () => void;
   readonly onCloseExport: () => void;
-  readonly onPublish: () => void;
   readonly onStartExport: (input: SocialExportExecutionInput) => Promise<SocialExportExecutionResult | null>;
   readonly onCancelExport: () => void;
   readonly onResetExporter: () => void;
-}) {
+}
+
+function StudioReadyWorkspace(props: StudioReadyWorkspaceProps) {
+  const { state, isUnpublishing, attachSceneHandle, onPublish, onUnpublishScene } = props.editor;
   return (
     <>
       <main className="vs-studio-workspace">
         <StudioViewport
           presetId={props.activePreset.id}
           presetName={props.activePreset.name}
-          initialParams={props.state.validParameters}
+          initialParams={state.validParameters}
           scenePort={props.scenePort}
-          publishedPosterUrl={props.state.publishedScene?.poster?.url ?? null}
-          onSceneHandleChange={props.attachSceneHandle}
+          publishedPosterUrl={state.publishedScene?.poster?.url ?? null}
+          onSceneHandleChange={attachSceneHandle}
         />
         <StudioControlsPanel
-          title={props.state.title}
-          titleError={props.state.titleError}
+          title={state.title}
+          titleError={state.titleError}
           parameterGroups={props.activePreset.parameterGroups}
-          draftInputs={props.state.draftInputs}
-          fieldErrors={props.state.fieldErrors}
-          isPublishing={props.state.isPublishing}
-          publishError={props.state.publishError}
-          handoffNotice={props.state.handoffNotice}
-          publishedScene={props.state.publishedScene}
+          draftInputs={state.draftInputs}
+          fieldErrors={state.fieldErrors}
+          isPublishing={state.isPublishing}
+          isUnpublishing={isUnpublishing}
+          publishError={state.publishError}
+          handoffNotice={state.handoffNotice}
+          publishedScene={state.publishedScene}
           onTitleChange={props.onTitleChange}
           onParameterChange={props.onParameterChange}
           onOpenExport={props.onOpenExport}
-          onPublish={props.onPublish}
+          onPublish={onPublish}
+          onUnpublishScene={onUnpublishScene}
         />
       </main>
       <ExportModal
         isOpen={props.isExportOpen}
         preset={props.activePreset}
-        baseParameters={props.state.validParameters}
+        baseParameters={state.validParameters}
         exporterState={props.exporterState}
         maxDailyQuota={props.maxDailyQuota}
         isExporting={props.isExporting}
@@ -185,12 +189,12 @@ function useStudioFunnelAnalytics(
   return { handleTitleChange, handleParameterChange, handleStartExport };
 }
 
-export function StudioPage({ presetRef = null, initialState }: StudioPageProps) {
+export function StudioPage({ presetRef = null, sceneId = null, initialState }: StudioPageProps) {
   const apiPort = useMemo(() => createHttpStudioApiAdapter(), []);
   const scenePort = useMemo(() => createThreeStudioSceneAdapter(), []);
   const archivePort = useMemo(() => createBrowserSocialExportArchiveAdapter(), []);
   const downloadPort = useMemo(() => createBrowserDownloadAdapter(), []);
-  const editor = useStudioEditor(apiPort, presetRef, initialState);
+  const editor = useStudioEditor(apiPort, presetRef, initialState, sceneId);
   const exporter = useSocialExporter({
     apiPort,
     archivePort,
@@ -220,19 +224,17 @@ export function StudioPage({ presetRef = null, initialState }: StudioPageProps) 
       />
       {state.status === 'ready' && state.activePreset ? (
         <StudioReadyWorkspace
-          state={state}
+          editor={editor}
           activePreset={state.activePreset}
           scenePort={scenePort}
           isExportOpen={isExportOpen}
           exporterState={exporter.state}
           maxDailyQuota={quota.maxDaily}
           isExporting={exporter.isExporting}
-          attachSceneHandle={editor.attachSceneHandle}
           onTitleChange={analytics.handleTitleChange}
           onParameterChange={analytics.handleParameterChange}
           onOpenExport={() => setIsExportOpen(true)}
           onCloseExport={() => setIsExportOpen(false)}
-          onPublish={editor.onPublish}
           onStartExport={analytics.handleStartExport}
           onCancelExport={exporter.cancelExport}
           onResetExporter={exporter.resetExporter}

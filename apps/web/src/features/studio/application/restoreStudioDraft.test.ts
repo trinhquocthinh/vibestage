@@ -74,8 +74,10 @@ const makeApi = (
 ): StudioApiPort => ({
   listPresets: vi.fn(async () => presets),
   getSessionUser: vi.fn(async () => user),
+  getSceneById: vi.fn(async () => DRAFT),
   createDraftScene: vi.fn(async () => DRAFT),
   publishSceneWithPoster: vi.fn(async () => DRAFT),
+  unpublishScene: vi.fn(async () => DRAFT),
 });
 
 describe('restoreStudioDraft (E3-S1-T2b)', () => {

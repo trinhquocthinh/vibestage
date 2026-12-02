@@ -10,6 +10,7 @@ import {
 import { createDrizzleQuotaRepository } from '@api/features/billing/infrastructure/drizzleQuotaRepository.js';
 import type { ApiBindings } from '@api/features/health/presentation/healthRoutes.js';
 import { getAuthenticatedActor, requireSessionAuth } from '@api/shared/middleware/sessionAuth.js';
+import { getMyScene } from '../application/getMyScene.js';
 import { listActiveScenePresets } from '../application/listActiveScenePresets.js';
 import { saveAndPublishScene } from '../application/saveAndPublishScene.js';
 import { createDrizzleScenePresetRepository } from '../infrastructure/drizzleScenePresetRepository.js';
@@ -65,6 +66,24 @@ const createSceneRoute = createRoute({
     404: ERROR_RESPONSE,
     409: ERROR_RESPONSE,
     422: ERROR_RESPONSE,
+  },
+});
+
+const getSceneRoute = createRoute({
+  method: 'get',
+  path: '/api/v1/scenes/{sceneId}',
+  middleware: [requireSessionAuth] as const,
+  request: { params: SceneIdParamSchema },
+  responses: {
+    200: {
+      description: 'Owned scene details',
+      content: { 'application/json': { schema: SceneDtoSchema } },
+    },
+    401: ERROR_RESPONSE,
+    403: ERROR_RESPONSE,
+    404: ERROR_RESPONSE,
+    422: ERROR_RESPONSE,
+    500: ERROR_RESPONSE,
   },
 });
 
@@ -127,6 +146,13 @@ export function registerSceneRoutes(app: OpenAPIHono<ApiBindings>): void {
       createSceneDeps(c.env),
     );
     return c.json(scene, 201);
+  });
+
+  app.openapi(getSceneRoute, async (c) => {
+    const actor = getAuthenticatedActor(c);
+    const { sceneId } = c.req.valid('param');
+    const scene = await getMyScene(actor, sceneId, createSceneDeps(c.env));
+    return c.json(scene, 200);
   });
 
   app.openapi(updateSceneRoute, async (c) => {

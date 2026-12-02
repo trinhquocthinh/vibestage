@@ -29,6 +29,8 @@ export interface PublishSceneWithPosterInput {
 export interface StudioApiPort {
   listPresets(): Promise<readonly ScenePresetSummaryDto[]>;
   getSessionUser(): Promise<StudioSessionIdentity | null>;
+  getSceneById(sceneId: string): Promise<SceneDto>;
   createDraftScene(input: CreateDraftSceneInput): Promise<SceneDto>;
   publishSceneWithPoster(input: PublishSceneWithPosterInput): Promise<SceneDto>;
+  unpublishScene(sceneId: string): Promise<SceneDto>;
 }

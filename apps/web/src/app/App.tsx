@@ -49,7 +49,7 @@ export function App() {
     return <StageBuilderPage />;
   }
   if (locationState.route.kind === 'studio') {
-    return <StudioPage presetRef={locationState.route.presetRef} />;
+    return <StudioPage presetRef={locationState.route.presetRef} sceneId={locationState.route.sceneId} />;
   }
   return <PresetCatalogPage />;
 }
