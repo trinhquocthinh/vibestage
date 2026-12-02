@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { MyStageProfileSceneItem } from '@vibestage/contracts';
+import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
 import { SegmentedControl, type SegmentedOption } from '@web/shared/ui/SegmentedControl.js';
 import type {
   StageBuilderQuotaInfo,
@@ -15,11 +16,11 @@ import './BentoBlockGrid.css';
 
 interface BentoBlockGridProps {
   readonly ready: StageBuilderReadyState;
+  readonly scenes: readonly MyStageProfileSceneItem[];
   readonly quota: StageBuilderQuotaInfo;
   readonly onAction: (action: StageBlockMutationAction) => void;
-  readonly onFocusScenesRail: () => void;
+  readonly onOpenScenePicker: () => void;
 }
-
 interface BlockCardProps {
   readonly block: StageBuilderBlockItem;
   readonly index: number;
@@ -29,13 +30,13 @@ interface BlockCardProps {
   readonly locked: boolean;
   readonly onAction: (action: StageBlockMutationAction) => void;
 }
-
 const SPANS: readonly StageBlockGridSpan[] = ['1x1', '2x1', '2x2'];
-
-function makeSpanOptions(sceneId: string): readonly SegmentedOption<StageBlockGridSpan>[] {
-  return SPANS.map((span) => ({ value: span, label: span, testId: `stage-block-span-${sceneId}-${span}` }));
-}
-
+const STATUS_BADGE: Record<MyStageProfileSceneItem['status'], readonly [string, string]> = {
+  published: ['PUBLISHED', 'vs-stage-badge--published'],
+  draft: ['DRAFT · HIDDEN', 'vs-bento-st--warn'],
+  archived_by_downgrade: ['ARCHIVED', 'vs-bento-st--warn'],
+  suspended: ['SUSPENDED', 'vs-stage-badge--suspended'],
+};
 function BlockPoster({ scene, block, index, title }: BlockCardProps & { readonly title: string }) {
   return (
     <div className="vs-bento-poster">
@@ -54,49 +55,45 @@ function BlockPoster({ scene, block, index, title }: BlockCardProps & { readonly
   );
 }
 
-function BlockHeaderRow({
-  block,
-  index,
-  total,
-  locked,
-  onAction,
-  title,
-}: BlockCardProps & { readonly title: string }) {
-  const id = block.sceneId;
+function BlockHeaderRow(p: BlockCardProps & { readonly title: string }) {
+  const id = p.block.sceneId;
+  const [label, cls] = STATUS_BADGE[p.scene?.status ?? 'published'];
   return (
     <div className="vs-bento-top">
       <div className="vs-stage-row">
-        <h3 className="vs-bento-title">{title}</h3>
-        <span className="vs-stage-badge vs-stage-badge--published">PUBLISHED</span>
+        <h3 className="vs-bento-title">{p.title}</h3>
+        <span className={`vs-stage-badge ${cls}`} data-testid={`stage-block-status-${id}`}>
+          {label}
+        </span>
       </div>
       <div className="vs-bento-acts">
         <button
           type="button"
           className="vs-bento-icon"
-          aria-label={`Move ${title} up`}
+          aria-label={`Move ${p.title} up`}
           data-testid={`stage-block-up-${id}`}
-          disabled={locked || index === 0}
-          onClick={() => onAction({ kind: 'move', sceneId: id, direction: 'up' })}
+          disabled={p.locked || p.index === 0}
+          onClick={() => p.onAction({ kind: 'move', sceneId: id, direction: 'up' })}
         >
           ↑
         </button>
         <button
           type="button"
           className="vs-bento-icon"
-          aria-label={`Move ${title} down`}
+          aria-label={`Move ${p.title} down`}
           data-testid={`stage-block-down-${id}`}
-          disabled={locked || index === total - 1}
-          onClick={() => onAction({ kind: 'move', sceneId: id, direction: 'down' })}
+          disabled={p.locked || p.index === p.total - 1}
+          onClick={() => p.onAction({ kind: 'move', sceneId: id, direction: 'down' })}
         >
           ↓
         </button>
         <button
           type="button"
           className="vs-bento-icon vs-bento-icon--del"
-          aria-label={`Remove ${title}`}
+          aria-label={`Remove ${p.title}`}
           data-testid={`stage-block-remove-${id}`}
-          disabled={locked}
-          onClick={() => onAction({ kind: 'remove', sceneId: id })}
+          disabled={p.locked}
+          onClick={() => p.onAction({ kind: 'remove', sceneId: id })}
         >
           ×
         </button>
@@ -124,9 +121,8 @@ function BlockTargetUrlField({ block, serverUrlError, locked, onAction }: BlockC
         placeholder="https://github.com/you or mailto:hi@domain.com"
         aria-invalid={Boolean(err)}
         onChange={(e) => {
-          const targetUrl = e.target.value;
-          onAction({ kind: 'url', sceneId: block.sceneId, targetUrl });
-          setInlineErr(validateTargetUrlInline(targetUrl));
+          onAction({ kind: 'url', sceneId: block.sceneId, targetUrl: e.target.value });
+          setInlineErr(validateTargetUrlInline(e.target.value));
         }}
         onBlur={() => setInlineErr(validateTargetUrlInline(block.targetUrl))}
       />
@@ -141,6 +137,7 @@ function BlockTargetUrlField({ block, serverUrlError, locked, onAction }: BlockC
 
 function BentoBlockCard(p: BlockCardProps) {
   const title = p.scene?.title ?? p.block.sceneId;
+  const href = `/scenes/${encodeURIComponent(p.block.sceneId)}`;
   return (
     <article
       className={`vs-bento-card vs-bento-card--${p.block.gridSpan}`}
@@ -150,12 +147,28 @@ function BentoBlockCard(p: BlockCardProps) {
       <BlockPoster {...p} title={title} />
       <div className="vs-bento-body">
         <BlockHeaderRow {...p} title={title} />
+        {p.scene?.status === 'draft' ? (
+          <div
+            className="vs-bento-hidden"
+            role="status"
+            data-testid={`stage-block-hidden-${p.block.sceneId}`}
+          >
+            <span>Hidden on public stage. Re-publish in Studio or remove from grid.</span>
+            <a className="vs-bento-hidden__lnk" href={href} onClick={(e) => handleSpaLinkClick(e, href)}>
+              Open in Studio →
+            </a>
+          </div>
+        ) : null}
         <div className="vs-bento-controls">
           <div className="vs-bento-span">
             <span className="vs-bento-lbl">TILE SPAN</span>
             <SegmentedControl
               ariaLabel={`Tile span for ${title}`}
-              options={makeSpanOptions(p.block.sceneId)}
+              options={SPANS.map((s): SegmentedOption<StageBlockGridSpan> => ({
+                value: s,
+                label: s,
+                testId: `stage-block-span-${p.block.sceneId}-${s}`,
+              }))}
               value={p.block.gridSpan}
               disabled={p.locked}
               compact
@@ -168,44 +181,35 @@ function BentoBlockCard(p: BlockCardProps) {
     </article>
   );
 }
-
-function GridTailSlot(p: {
-  readonly quota: StageBuilderQuotaInfo;
-  readonly planLabel: string;
-  readonly locked: boolean;
-  readonly onFocusScenesRail: () => void;
-}) {
-  if (!p.quota.isAtLimit) {
-    return (
-      <button
-        type="button"
-        className="vs-bento-add"
-        data-testid="stage-add-slot-btn"
-        disabled={p.locked}
-        onClick={p.onFocusScenesRail}
-      >
-        <span className="vs-bento-add__plus" aria-hidden="true">
-          +
-        </span>
-        <span className="vs-bento-add__lbl">+ Add published scene ({p.quota.remainingSlots} remaining)</span>
-      </button>
-    );
-  }
-  return (
+function GridTailSlot({ ready, quota, onOpenScenePicker }: BentoBlockGridProps) {
+  const locked = ready.profile?.status === 'suspended';
+  const plan = ready.user.subscriptionPlan === 'pro' ? 'Pro' : 'Free';
+  return !quota.isAtLimit ? (
+    <button
+      type="button"
+      className="vs-bento-add"
+      data-testid="stage-add-slot-btn"
+      disabled={locked}
+      onClick={onOpenScenePicker}
+    >
+      <span className="vs-bento-add__plus" aria-hidden="true">
+        +
+      </span>
+      <span className="vs-bento-add__lbl">+ Add published scene ({quota.remainingSlots} remaining)</span>
+    </button>
+  ) : (
     <div className="vs-bento-limit" role="status" data-testid="stage-quota-limit-banner">
       <strong>
-        {p.quota.activeCount}/{p.quota.effectiveMax} blocks used on {p.planLabel} plan
+        {quota.activeCount}/{quota.effectiveMax} blocks used on {plan} plan
       </strong>
       <span className="vs-stage-mono">Remove an active block or upgrade to Pro to add more scenes.</span>
     </div>
   );
 }
-
 // Lưới quản lý các khối Bento trên màn hình S4 (/builder) bám thiết kế Stitch và tokens.css.
-export function BentoBlockGrid({ ready, quota, onAction, onFocusScenesRail }: BentoBlockGridProps) {
-  const sceneMap = new Map(ready.scenes.map((scene) => [scene.sceneId, scene]));
-  const locked = ready.profile?.status === 'suspended';
-  const planLabel = ready.user.subscriptionPlan === 'pro' ? 'Pro' : 'Free';
+export function BentoBlockGrid(props: BentoBlockGridProps) {
+  const sceneMap = new Map(props.scenes.map((s) => [s.sceneId, s]));
+  const locked = props.ready.profile?.status === 'suspended';
   return (
     <section
       className="vs-stage-card vs-bento-panel"
@@ -224,24 +228,19 @@ export function BentoBlockGrid({ ready, quota, onAction, onFocusScenesRail }: Be
         <span className="vs-stage-mono">Layout: Auto-Flow Dense</span>
       </div>
       <div className="vs-bento-grid">
-        {ready.draft.blocks.map((block, index) => (
+        {props.ready.draft.blocks.map((block, index) => (
           <BentoBlockCard
             key={block.sceneId}
             block={block}
             index={index}
-            total={ready.draft.blocks.length}
+            total={props.ready.draft.blocks.length}
             scene={sceneMap.get(block.sceneId)}
-            serverUrlError={ready.errors.blockTargetUrls?.[block.sceneId]}
+            serverUrlError={props.ready.errors.blockTargetUrls?.[block.sceneId]}
             locked={locked}
-            onAction={onAction}
+            onAction={props.onAction}
           />
         ))}
-        <GridTailSlot
-          quota={quota}
-          planLabel={planLabel}
-          locked={locked}
-          onFocusScenesRail={onFocusScenesRail}
-        />
+        <GridTailSlot {...props} />
       </div>
     </section>
   );

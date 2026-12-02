@@ -107,8 +107,8 @@ test('S4 /builder: trạng thái Empty State 3 bước và thêm cảnh đầu t
   await expect(page.getByTestId('stage-empty-cta-btn')).toContainText(
     'Choose a preset to create your first block',
   );
-  await expect(page.getByTestId('stage-scene-action-scn_draft')).toBeDisabled();
-  await expect(page.getByTestId('stage-scene-action-scn_draft')).toHaveText('Publish scene first');
+  await expect(page.getByTestId('stage-scene-action-scn_draft')).toHaveAttribute('href', '/scenes/scn_draft');
+  await expect(page.getByTestId('stage-scene-action-scn_draft')).toHaveText('Publish in Studio →');
 
   await page.getByTestId('stage-scene-action-scn_tilt').click();
   await expect(page.getByTestId('stage-empty-state')).toHaveCount(0);
