@@ -1837,6 +1837,112 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/stage-profiles/public/{handle}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          handle: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Public stage profile view without PII and filtered to published blocks/scenes */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              handle: string;
+              displayName: string;
+              bio: string | null;
+              showFooterBadge: boolean;
+              ogPosterUrl: string | null;
+              blocks: {
+                id: string;
+                sceneId: string;
+                title: string;
+                presetId: string;
+                presetSlug: string;
+                /** @enum {string} */
+                presetTier: 'free' | 'pro';
+                schemaVersion: number;
+                parameters: {
+                  [key: string]: string | number | boolean;
+                };
+                allowRemix: boolean;
+                /** @enum {string} */
+                gridSpan: '1x1' | '2x1' | '2x2';
+                orderIndex: number;
+                targetUrl: string | null;
+                posterUrl: string | null;
+                posterWidth: number | null;
+                posterHeight: number | null;
+              }[];
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {

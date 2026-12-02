@@ -1,7 +1,8 @@
-import { createRoute, type OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute, z, type OpenAPIHono } from '@hono/zod-openapi';
 import {
   ErrorEnvelopeSchema,
   MyStageProfileResponseSchema,
+  PublicStageViewDtoSchema,
   StageProfileDtoSchema,
   UpsertStageProfileRequestSchema,
 } from '@vibestage/contracts';
@@ -10,18 +11,25 @@ import type { ApiBindings } from '@api/features/health/presentation/healthRoutes
 import { createR2MediaStorage } from '@api/features/scenes/infrastructure/r2MediaStorage.js';
 import { getAuthenticatedActor, requireSessionAuth } from '@api/shared/middleware/sessionAuth.js';
 import { getMyStageProfile } from '../application/getMyStageProfile.js';
+import { getPublicStageProfile } from '../application/getPublicStageProfile.js';
 import { upsertStageProfile } from '../application/upsertStageProfile.js';
+import { createDrizzlePublicStageProfileRepository } from '../infrastructure/drizzlePublicStageProfileRepository.js';
 import { createDrizzleStageProfileRepository } from '../infrastructure/drizzleStageProfileRepository.js';
 import {
   parseJsonStageProfilePayload,
   parseMultipartStageProfilePayload,
   UpsertStageProfileMultipartSchema,
 } from './parseStageProfilePayload.js';
+import { isPrefetchOrBotRequest } from './renderStageHtmlWithOg.js';
 
 const ERROR_RESPONSE = {
   description: 'Standard API error envelope',
   content: { 'application/json': { schema: ErrorEnvelopeSchema } },
 };
+
+const PublicStageHandleParamSchema = z.object({
+  handle: z.string().min(1),
+});
 
 const getMyStageProfileRoute = createRoute({
   method: 'get',
@@ -34,6 +42,21 @@ const getMyStageProfileRoute = createRoute({
     },
     401: ERROR_RESPONSE,
     403: ERROR_RESPONSE,
+    500: ERROR_RESPONSE,
+  },
+});
+
+const getPublicStageProfileRoute = createRoute({
+  method: 'get',
+  path: '/api/v1/stage-profiles/public/{handle}',
+  request: { params: PublicStageHandleParamSchema },
+  responses: {
+    200: {
+      description: 'Public stage profile view without PII and filtered to published blocks/scenes',
+      content: { 'application/json': { schema: PublicStageViewDtoSchema } },
+    },
+    404: ERROR_RESPONSE,
+    422: ERROR_RESPONSE,
     500: ERROR_RESPONSE,
   },
 });
@@ -68,7 +91,7 @@ const upsertMyStageProfileRoute = createRoute({
   },
 });
 
-// Đăng ký bộ route OpenAPI quản lý hồ sơ lưới cá nhân GET/PUT /api/v1/stage-profiles/me (SPEC-007, SPEC-015).
+// Đăng ký bộ route OpenAPI quản lý hồ sơ lưới cá nhân (/me) và trang công khai (/public/{handle}) (SPEC-007, SPEC-008, SPEC-015).
 export function registerStageProfileRoutes(app: OpenAPIHono<ApiBindings>): void {
   app.openapi(getMyStageProfileRoute, async (c) => {
     const actor = getAuthenticatedActor(c);
@@ -77,6 +100,18 @@ export function registerStageProfileRoutes(app: OpenAPIHono<ApiBindings>): void 
       { stageProfileRepository: createDrizzleStageProfileRepository(c.env.DB) },
     );
     return c.json(response, 200);
+  });
+
+  app.openapi(getPublicStageProfileRoute, async (c) => {
+    const { handle } = c.req.valid('param');
+    const countView = !isPrefetchOrBotRequest(c.req.raw);
+    const publicView = await getPublicStageProfile(
+      handle,
+      createDrizzlePublicStageProfileRepository(c.env.DB),
+      { countView },
+    );
+    c.header('Cache-Control', 'no-store');
+    return c.json(publicView, 200);
   });
 
   app.openapi(upsertMyStageProfileRoute, async (c) => {

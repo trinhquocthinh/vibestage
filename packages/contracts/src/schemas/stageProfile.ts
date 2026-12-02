@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { StageBlockStatusSchema } from '../enums/stageBlockStatus.js';
 import { StageGridSpanSchema } from '../enums/stageGridSpan.js';
 import { STAGE_PROFILE_STATUS, StageProfileStatusSchema } from '../enums/stageProfileStatus.js';
-import { SceneStatusSchema } from './scenePreset.js';
+import { SceneParameterValueMapSchema } from './sceneParams.js';
+import { ScenePresetTierSchema, SceneStatusSchema } from './scenePreset.js';
 
 // Khối cảnh đầu vào khi chủ sở hữu lưu hoặc công bố StageProfile (SPEC-007).
 export const StageBlockInputSchema = z.object({
@@ -78,3 +79,36 @@ export const MyStageProfileResponseSchema = z.object({
 });
 
 export type MyStageProfileResponse = z.infer<typeof MyStageProfileResponseSchema>;
+
+// DTO khối cảnh công khai trên trang /stages/:handle (SPEC-008, BR-041 — không chứa PII).
+export const PublicStageBlockDtoSchema = z.object({
+  id: z.string().min(1),
+  sceneId: z.string().min(1),
+  title: z.string().min(1),
+  presetId: z.string().min(1),
+  presetSlug: z.string().min(1),
+  presetTier: ScenePresetTierSchema,
+  schemaVersion: z.number().int().min(1),
+  parameters: SceneParameterValueMapSchema,
+  allowRemix: z.boolean(),
+  gridSpan: StageGridSpanSchema,
+  orderIndex: z.number().int().min(0),
+  targetUrl: z.string().nullable(),
+  posterUrl: z.string().nullable(),
+  posterWidth: z.number().int().positive().nullable(),
+  posterHeight: z.number().int().positive().nullable(),
+});
+
+export type PublicStageBlockDto = z.infer<typeof PublicStageBlockDtoSchema>;
+
+// Phản hồi GET /api/v1/stage-profiles/public/:handle (SPEC-008, BR-031, BR-041 — tuyệt đối không chứa ownerId/email).
+export const PublicStageViewDtoSchema = z.object({
+  handle: z.string().min(1),
+  displayName: z.string().min(1),
+  bio: z.string().nullable(),
+  showFooterBadge: z.boolean(),
+  ogPosterUrl: z.string().nullable(),
+  blocks: z.array(PublicStageBlockDtoSchema),
+});
+
+export type PublicStageViewDto = z.infer<typeof PublicStageViewDtoSchema>;

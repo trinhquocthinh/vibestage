@@ -3662,6 +3662,236 @@
           }
         }
       }
+    },
+    "/api/v1/stage-profiles/public/{handle}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "handle",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public stage profile view without PII and filtered to published blocks/scenes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "handle": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "displayName": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "bio": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "showFooterBadge": {
+                      "type": "boolean"
+                    },
+                    "ogPosterUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "blocks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "sceneId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "presetId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "presetSlug": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "presetTier": {
+                            "type": "string",
+                            "enum": ["free", "pro"]
+                          },
+                          "schemaVersion": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "parameters": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "boolean"
+                                }
+                              ]
+                            }
+                          },
+                          "allowRemix": {
+                            "type": "boolean"
+                          },
+                          "gridSpan": {
+                            "type": "string",
+                            "enum": ["1x1", "2x1", "2x2"]
+                          },
+                          "orderIndex": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "targetUrl": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "posterUrl": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "posterWidth": {
+                            "type": "integer",
+                            "nullable": true,
+                            "minimum": 0,
+                            "exclusiveMinimum": true
+                          },
+                          "posterHeight": {
+                            "type": "integer",
+                            "nullable": true,
+                            "minimum": 0,
+                            "exclusiveMinimum": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "sceneId",
+                          "title",
+                          "presetId",
+                          "presetSlug",
+                          "presetTier",
+                          "schemaVersion",
+                          "parameters",
+                          "allowRemix",
+                          "gridSpan",
+                          "orderIndex",
+                          "targetUrl",
+                          "posterUrl",
+                          "posterWidth",
+                          "posterHeight"
+                        ]
+                      }
+                    }
+                  },
+                  "required": ["handle", "displayName", "bio", "showFooterBadge", "ogPosterUrl", "blocks"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Standard API error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Standard API error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Standard API error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
