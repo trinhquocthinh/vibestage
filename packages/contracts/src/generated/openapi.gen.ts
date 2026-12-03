@@ -319,6 +319,7 @@ export interface paths {
                 avatarUrl: string | null;
                 redirectAfterLogin: string;
               } | null;
+              proIntentRecorded?: boolean;
             };
           };
         };

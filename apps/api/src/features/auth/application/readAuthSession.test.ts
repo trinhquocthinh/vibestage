@@ -52,6 +52,28 @@ describe('readAuthSession (E3-S1-T2a)', () => {
     expect(out).toEqual({ authenticated: true, user, pendingRegistration: null });
   });
 
+  it('trả proIntentRecorded=true khi người dùng đã từng ghi nhận pro_intent_clicked (F-28)', async () => {
+    const deps = makeRepos();
+    const user = {
+      id: 'usr_pro_intent',
+      email: 'minh@studio.example',
+      displayName: 'Minh',
+      avatarUrl: null,
+      subscriptionPlan: 'free' as const,
+      preferredLocale: 'en' as const,
+      createdAt: '2026-11-30T00:00:00.000Z',
+    };
+    deps.registrationRepository.findSessionUserProfile = vi.fn().mockResolvedValue(user);
+    deps.registrationRepository.hasProIntentClick = vi.fn().mockResolvedValue(true);
+
+    const out = await readAuthSession(
+      { rawSessionToken: 'raw_tok', rawPendingCookie: null, sessionSecret: SECRET },
+      deps,
+    );
+    expect(deps.registrationRepository.hasProIntentClick).toHaveBeenCalledWith('usr_pro_intent');
+    expect(out).toEqual({ authenticated: true, user, pendingRegistration: null, proIntentRecorded: true });
+  });
+
   it('trả pendingRegistration khi chưa đăng nhập nhưng giữ cookie vs_pending_oauth hợp lệ không bị chặn', async () => {
     const deps = makeRepos();
     const pendingCookie = await signSignedToken(

@@ -6,6 +6,7 @@ export type AppRoute =
   | { readonly kind: 'builder' }
   | { readonly kind: 'public_stage'; readonly handle: string }
   | { readonly kind: 'admin_moderation' }
+  | { readonly kind: 'settings' }
   | { readonly kind: 'login' }
   | { readonly kind: 'onboarding_terms' }
   | { readonly kind: 'status' };
@@ -32,6 +33,9 @@ export function parseAppRoute(rawPathname: string): AppRoute {
   }
   if (pathname === '/admin/moderation' || pathname.startsWith('/admin/moderation/')) {
     return { kind: 'admin_moderation' };
+  }
+  if (pathname === '/settings' || pathname.startsWith('/settings/')) {
+    return { kind: 'settings' };
   }
   if (pathname === '/login' || pathname.startsWith('/login/')) {
     return { kind: 'login' };

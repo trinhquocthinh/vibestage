@@ -6,6 +6,7 @@ export const EN_COMMON_MESSAGES = {
   navPresets: 'Presets',
   navStudio: 'Studio',
   navStageBuilder: 'Stage Builder',
+  navSettings: 'Settings',
   navSystemStatus: 'System Status',
   signIn: 'Sign in',
   signOut: 'Sign out',

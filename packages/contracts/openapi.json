@@ -441,6 +441,9 @@
                         }
                       },
                       "required": ["provider", "email", "displayName", "avatarUrl", "redirectAfterLogin"]
+                    },
+                    "proIntentRecorded": {
+                      "type": "boolean"
                     }
                   },
                   "required": ["authenticated", "user", "pendingRegistration"]

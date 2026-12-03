@@ -76,6 +76,7 @@ export interface RegistrationRepositoryPort {
   findFirstMeasurementRef(measurementId: string): Promise<string | null>;
   findUserProfileById(userId: string): Promise<UserProfileDto | null>;
   findSessionUserProfile(tokenHash: string, now: Date): Promise<UserProfileDto | null>;
+  hasProIntentClick?(userId: string): Promise<boolean>;
   createAccountWithSessionAtomically(
     input: AtomicAccountCreationInput,
   ): Promise<{ readonly user: UserProfileDto; readonly promotedScene: SceneRecord | null }>;

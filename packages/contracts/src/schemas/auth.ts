@@ -81,6 +81,7 @@ export const AuthSessionResponseSchema = z.object({
   authenticated: z.boolean(),
   user: UserProfileDtoSchema.nullable(),
   pendingRegistration: PendingRegistrationSummarySchema.nullable(),
+  proIntentRecorded: z.boolean().optional(),
 });
 
 export type AuthSessionResponseDto = z.infer<typeof AuthSessionResponseSchema>;

@@ -205,4 +205,30 @@ describe('Account Export JSON & Permanent Delete Integration (E5-S2-T1, TC-039, 
     ).not.toBeNull();
     expect(await env.MEDIA_BUCKET.get(userB.posterKey)).not.toBeNull();
   });
+
+  it('F-28: bấm Upgrade to Pro gửi pro_intent_clicked 2 lần chỉ lưu 1 bản ghi/tài khoản và /api/v1/auth/session trả proIntentRecorded=true', async () => {
+    const member = await seedUserWithAssets('e5s2_pro_intent', 'pro-intent-user');
+    const before = (await (
+      await SELF.fetch(`${ORIGIN}/api/v1/auth/session`, { headers: { cookie: member.cookie } })
+    ).json()) as { proIntentRecorded?: boolean };
+    expect(before.proIntentRecorded).toBeUndefined();
+
+    const payload = {
+      events: [{ name: 'pro_intent_clicked', occurredAtMs: Date.now(), props: { ref: 'settings' } }],
+    };
+    expect((await sendJson('/api/v1/events', 'POST', payload, member.cookie)).status).toBe(202);
+    expect((await sendJson('/api/v1/events', 'POST', payload, member.cookie)).status).toBe(202);
+
+    const row = await env.DB.prepare(
+      "SELECT COUNT(*) AS cnt FROM product_events WHERE user_id = ? AND name = 'pro_intent_clicked'",
+    )
+      .bind(member.userId)
+      .first<{ cnt: number }>();
+    expect(row?.cnt).toBe(1);
+
+    const after = (await (
+      await SELF.fetch(`${ORIGIN}/api/v1/auth/session`, { headers: { cookie: member.cookie } })
+    ).json()) as { proIntentRecorded?: boolean };
+    expect(after.proIntentRecorded).toBe(true);
+  });
 });

@@ -6,6 +6,7 @@ export const BUILDER_NAV_ITEMS = [
   ['/', 'navPresets'],
   ['/studio', 'navStudio'],
   ['/builder', 'navStageBuilder'],
+  ['/settings', 'navSettings'],
 ] as const;
 
 export const BUILDER_STEP_KEYS = ['emptyStep1', 'emptyStep2', 'emptyStep3'] as const;

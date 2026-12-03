@@ -26,7 +26,15 @@ export async function readAuthSession(
     const tokenHash = await hashSessionToken(input.rawSessionToken);
     const user = await deps.registrationRepository.findSessionUserProfile(tokenHash, new Date(nowMs));
     if (user) {
-      return { authenticated: true, user, pendingRegistration: null };
+      const proIntentRecorded = deps.registrationRepository.hasProIntentClick
+        ? await deps.registrationRepository.hasProIntentClick(user.id)
+        : false;
+      return {
+        authenticated: true,
+        user,
+        pendingRegistration: null,
+        ...(proIntentRecorded ? { proIntentRecorded: true } : {}),
+      };
     }
   }
 

@@ -6,12 +6,14 @@ import type {
 import {
   isSafeOAuthAuthorizeUrl,
   resolveAuthErrorBanner,
+  resolveGuestBackToStudioPath,
   resolvePostAuthStudioPath,
   type AuthErrorBanner,
   type ParsedTransientSceneDraft,
 } from '../domain/authOnboardingPolicy.js';
 import { AuthClientError, type AuthApiPort, type DraftSessionStoragePort } from './ports/authPorts.js';
 
+export { resolveGuestBackToStudioPath };
 export type TransientSceneDraftSnapshot = ParsedTransientSceneDraft;
 export type { AuthErrorBanner };
 

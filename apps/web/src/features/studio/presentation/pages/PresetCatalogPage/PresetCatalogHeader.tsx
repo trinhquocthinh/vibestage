@@ -1,6 +1,19 @@
 import { handleSpaLinkClick, navigateToAppRoute } from '@web/shared/routing/appRoute.js';
 import './PresetCatalogHeader.css';
 
+const CATALOG_LINKS: ReadonlyArray<{
+  readonly href: string;
+  readonly label: string;
+  readonly testId?: string;
+  readonly active?: boolean;
+}> = [
+  { href: '/', label: 'Presets', active: true },
+  { href: '/studio', label: 'Studio' },
+  { href: '/builder', label: 'Stage Builder', testId: 'catalog-builder-link' },
+  { href: '/settings', label: 'Settings', testId: 'catalog-settings-link' },
+  { href: '/status', label: 'System Status' },
+];
+
 export function PresetCatalogHeader() {
   return (
     <header className="vs-catalog-header">
@@ -12,36 +25,18 @@ export function PresetCatalogHeader() {
           <span>VibeStage</span>
         </a>
         <nav className="vs-catalog-header__nav" aria-label="Primary navigation">
-          <a
-            className="vs-catalog-header__link vs-catalog-header__link--active"
-            href="/"
-            aria-current="page"
-            onClick={(e) => handleSpaLinkClick(e, '/')}
-          >
-            Presets
-          </a>
-          <a
-            className="vs-catalog-header__link"
-            href="/studio"
-            onClick={(e) => handleSpaLinkClick(e, '/studio')}
-          >
-            Studio
-          </a>
-          <a
-            className="vs-catalog-header__link"
-            href="/builder"
-            data-testid="catalog-builder-link"
-            onClick={(e) => handleSpaLinkClick(e, '/builder')}
-          >
-            Stage Builder
-          </a>
-          <a
-            className="vs-catalog-header__link"
-            href="/status"
-            onClick={(e) => handleSpaLinkClick(e, '/status')}
-          >
-            System Status
-          </a>
+          {CATALOG_LINKS.map((item) => (
+            <a
+              key={item.href}
+              className={`vs-catalog-header__link${item.active ? ' vs-catalog-header__link--active' : ''}`}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              data-testid={item.testId}
+              onClick={(e) => handleSpaLinkClick(e, item.href)}
+            >
+              {item.label}
+            </a>
+          ))}
         </nav>
       </div>
       <div className="vs-catalog-header__right">

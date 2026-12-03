@@ -210,6 +210,15 @@ export function createDrizzleRegistrationRepository(dbBinding: D1Database): Regi
       return rows[0] ? mapUserProfile(rows[0]) : null;
     },
     findSessionUserProfile: (tokenHash, now) => querySessionProfile(db, tokenHash, now),
+    async hasProIntentClick(userId) {
+      const row = await dbBinding
+        .prepare(
+          "SELECT 1 AS found FROM product_events WHERE user_id = ?1 AND name = 'pro_intent_clicked' LIMIT 1",
+        )
+        .bind(userId)
+        .first<{ found: number }>();
+      return row !== null;
+    },
     createAccountWithSessionAtomically: (input) => persistRegistrationBatch(dbBinding, input),
   };
 }

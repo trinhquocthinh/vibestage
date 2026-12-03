@@ -52,6 +52,11 @@ const AdminModerationPage = lazy(() =>
     }),
   ),
 );
+const SettingsPage = lazy(() =>
+  import('../features/account/presentation/pages/SettingsPage/SettingsPage.js').then((m) => ({
+    default: m.SettingsPage,
+  })),
+);
 
 function renderActiveRoute(route: AppRoute, search: string) {
   switch (route.kind) {
@@ -59,6 +64,8 @@ function renderActiveRoute(route: AppRoute, search: string) {
       return <SystemStatusPage />;
     case 'admin_moderation':
       return <AdminModerationPage search={search} />;
+    case 'settings':
+      return <SettingsPage search={search} />;
     case 'login':
       return <LoginPage search={search} />;
     case 'onboarding_terms':
