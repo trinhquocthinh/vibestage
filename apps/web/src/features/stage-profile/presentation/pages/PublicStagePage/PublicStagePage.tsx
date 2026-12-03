@@ -48,7 +48,7 @@ function PublicStageSidebar({ profile, theme, locale, onThemeChange }: StageView
   const tCommon = createWebTranslator(EN_COMMON_MESSAGES, locale);
 
   return (
-    <aside className="vs-pub-side" aria-label={tStage('creatorProfileAriaLabel')}>
+    <section className="vs-pub-side" aria-label={tStage('creatorProfileAriaLabel')}>
       <div className="vs-pub-avatar" aria-hidden="true" data-testid="public-stage-monogram">
         {buildInitialsMonogram(profile.displayName, profile.handle)}
       </div>
@@ -90,7 +90,7 @@ function PublicStageSidebar({ profile, theme, locale, onThemeChange }: StageView
           <span>{tCommon('madeWithVibeStage')}</span>
         </a>
       ) : null}
-    </aside>
+    </section>
   );
 }
 
@@ -179,11 +179,11 @@ function PublicStageStatusCard(p: {
 function PublicStageLoadingSkeleton({ label }: { readonly label: string }) {
   return (
     <main className="vs-pub-shell" aria-busy="true" data-testid="public-stage-loading">
-      <aside className="vs-pub-side">
+      <div className="vs-pub-side" aria-hidden="true">
         {SKELETON_SIDE_MODS.map((m) => (
           <div key={m || 'base'} className={`vs-pub-sk${m ? ` vs-pub-sk${m}` : ''}`} />
         ))}
-      </aside>
+      </div>
       <section className="vs-pub-grid" aria-label={label}>
         {SKELETON_TILE_SPANS.map((span, i) => (
           <div key={`${span}-${i}`} className={`vs-pub-sk vs-pub-tile vs-pub-tile--${span}`} />

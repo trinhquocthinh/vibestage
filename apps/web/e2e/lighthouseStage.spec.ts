@@ -168,7 +168,7 @@ test('NFR-1: tổng JS gzip ban đầu của /stages/:handle nhỏ hơn 90 KB v�
   expect(html).not.toMatch(/rel="modulepreload"[^>]+(?:three|scene-engine|zod|dist-)/i);
 });
 
-test('TC-054: Lighthouse Mobile 4G trên /stages/:handle đạt Performance >= 90, LCP < 1.8s, CLS < 0.05 và 0 request ngoài', async ({
+test('TC-054 & NFR-6: Lighthouse Mobile 4G trên /stages/:handle đạt Performance >= 90, Accessibility >= 95, LCP < 1.8s, CLS < 0.05 và 0 request ngoài', async ({
   page,
   baseURL,
 }) => {
@@ -194,7 +194,7 @@ test('TC-054: Lighthouse Mobile 4G trên /stages/:handle đạt Performance >= 9
   try {
     const result = await lighthouse(stageUrl, {
       port: debugPort,
-      onlyCategories: ['performance'],
+      onlyCategories: ['performance', 'accessibility'],
       output: 'json',
       logLevel: 'error',
     });
@@ -203,6 +203,7 @@ test('TC-054: Lighthouse Mobile 4G trên /stages/:handle đạt Performance >= 9
     expect(lhr.configSettings.formFactor).toBe('mobile');
 
     const perfScore = lhr.categories.performance?.score ?? 0;
+    const a11yScore = lhr.categories.accessibility?.score ?? 0;
     const lcpMs = lhr.audits['largest-contentful-paint']?.numericValue ?? Number.POSITIVE_INFINITY;
     const cls = lhr.audits['cumulative-layout-shift']?.numericValue ?? Number.POSITIVE_INFINITY;
     const tbtMs = lhr.audits['total-blocking-time']?.numericValue ?? Number.POSITIVE_INFINITY;
@@ -221,10 +222,11 @@ test('TC-054: Lighthouse Mobile 4G trên /stages/:handle đạt Performance >= 9
       });
 
     console.log(
-      `[TC-054] perf=${Math.round(perfScore * 100)} lcpMs=${Math.round(lcpMs)} cls=${cls.toFixed(4)} tbtMs=${Math.round(tbtMs)} external=${externalRequests.length}`,
+      `[TC-054] perf=${Math.round(perfScore * 100)} a11y=${Math.round(a11yScore * 100)} lcpMs=${Math.round(lcpMs)} cls=${cls.toFixed(4)} tbtMs=${Math.round(tbtMs)} external=${externalRequests.length}`,
     );
 
     expect(perfScore).toBeGreaterThanOrEqual(0.9);
+    expect(a11yScore).toBeGreaterThanOrEqual(0.95);
     expect(lcpMs).toBeLessThan(1800);
     expect(cls).toBeLessThan(0.05);
     expect(externalRequests).toEqual([]);

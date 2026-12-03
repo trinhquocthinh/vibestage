@@ -197,7 +197,7 @@ export function StudioControlsPanel({
   const hasValidationErrors = Boolean(titleError) || Object.keys(fieldErrors).length > 0;
 
   return (
-    <aside className="vs-controls" aria-label="Scene Parameter Controls">
+    <section className="vs-controls" aria-label="Scene Parameter Controls">
       <SceneTitleSection title={title} titleError={titleError} onTitleChange={onTitleChange} />
 
       {parameterGroups.map((group) => (
@@ -229,6 +229,6 @@ export function StudioControlsPanel({
       />
 
       {publishedScene ? <PublishedPosterCard scene={publishedScene} /> : null}
-    </aside>
+    </section>
   );
 }

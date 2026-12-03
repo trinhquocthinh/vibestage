@@ -41,20 +41,27 @@ interface ExportModalProps {
 const SUPPORTS_NATIVE_MODAL =
   typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function';
 
-function ExportSocialKitBody(props: {
+interface ExportSocialKitBodyProps {
   readonly presetId: string;
   readonly presetName: string;
   readonly exporterState: SocialExporterState;
   readonly isExporting: boolean;
   readonly draft: ExportModalDraft;
-}) {
+}
+
+function ExportSocialKitBody(props: ExportSocialKitBodyProps) {
   const { draft, exporterState, isExporting, presetId, presetName } = props;
   const handleJoinProWaitlist = () => {
     draft.setWaitlistJoined(true);
     trackEvent(PRODUCT_EVENT_NAME.PRO_INTENT_CLICKED, { presetId });
   };
   return (
-    <div className="vs-export-social-grid" role="tabpanel" aria-label="Social Kit settings">
+    <div
+      id="vs-export-panel-social"
+      className="vs-export-social-grid"
+      role="tabpanel"
+      aria-labelledby="vs-export-tab-social"
+    >
       <div className="vs-export-col-left">
         <ExportSocialKitSettings
           mode={draft.mode}

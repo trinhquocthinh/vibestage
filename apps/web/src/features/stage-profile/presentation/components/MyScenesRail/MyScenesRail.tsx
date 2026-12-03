@@ -200,7 +200,7 @@ export function MyScenesRail(p: MyScenesRailProps) {
   const activeIds = new Set(p.ready.draft.blocks.map((b) => b.sceneId));
   const locked = p.ready.profile?.status === 'suspended';
   return (
-    <aside
+    <section
       id="stage-my-scenes-rail"
       tabIndex={-1}
       className="vs-stage-card vs-rail"
@@ -242,6 +242,6 @@ export function MyScenesRail(p: MyScenesRailProps) {
           ))}
         </ul>
       )}
-    </aside>
+    </section>
   );
 }

@@ -82,8 +82,10 @@ export function ExportModalTabs(props: {
     <div className="vs-export-tabs" role="tablist" aria-label="Export formats">
       <button
         ref={socialTabRef}
+        id="vs-export-tab-social"
         type="button"
         role="tab"
+        aria-controls="vs-export-panel-social"
         data-autofocus={props.activeTab === 'social' ? 'true' : undefined}
         aria-selected={props.activeTab === 'social'}
         tabIndex={props.activeTab === 'social' ? 0 : -1}
@@ -99,8 +101,10 @@ export function ExportModalTabs(props: {
       </button>
       <button
         ref={webCodeTabRef}
+        id="vs-export-tab-webcode"
         type="button"
         role="tab"
+        aria-controls="vs-export-panel-webcode"
         data-autofocus={props.activeTab === 'web_code' ? 'true' : undefined}
         aria-selected={props.activeTab === 'web_code'}
         tabIndex={props.activeTab === 'web_code' ? 0 : -1}
@@ -167,9 +171,10 @@ export function ExportErrorAlert(props: {
 export function WebCodeComingSoonPanel({ onBackToSocial }: { readonly onBackToSocial: () => void }) {
   return (
     <section
+      id="vs-export-panel-webcode"
       className="vs-export-webcode"
       role="tabpanel"
-      aria-label="Web Code Coming Soon"
+      aria-labelledby="vs-export-tab-webcode"
       data-testid="export-webcode-panel"
     >
       <span className="vs-export-coming-pill">Coming Soon · v1.1</span>
@@ -204,6 +209,7 @@ export function ExportModalFooter(props: {
       <div
         className="vs-export-progress-track"
         role="progressbar"
+        aria-labelledby="vs-export-progress-label"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={props.percent}
@@ -212,7 +218,11 @@ export function ExportModalFooter(props: {
         <div className="vs-export-progress-fill" style={{ width: `${props.percent}%` }} />
       </div>
       <div className="vs-export-footer__row">
-        <span className="vs-export-progress-label" data-testid="export-progress-label">
+        <span
+          id="vs-export-progress-label"
+          className="vs-export-progress-label"
+          data-testid="export-progress-label"
+        >
           {props.label}
         </span>
         <div className="vs-export-footer__actions">

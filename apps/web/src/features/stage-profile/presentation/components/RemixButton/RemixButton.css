@@ -60,7 +60,7 @@
   font: 500 0.75rem/1.35 var(--font-sans);
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .vs-remix-btn {
     min-height: 44px;
     min-width: 44px;

@@ -183,6 +183,7 @@ export function LazySceneTile(props: LazySceneTileProps) {
   const { block, isHero, isActive, prefersReducedMotion, webglPort, onTileRef, onPrefer, onContextLost } =
     props;
   const tStage = createWebTranslator(EN_STAGE_MESSAGES, props.locale);
+  const hasPoster = Boolean(resolveSafePosterUrl(block.posterUrl));
   const shouldMount = isActive && !prefersReducedMotion;
   const { overlayRef, handleRef, isLive } = useActiveWebglMount({
     shouldMount,
@@ -216,8 +217,9 @@ export function LazySceneTile(props: LazySceneTileProps) {
           <div
             ref={overlayRef}
             className={`vs-tile-canvas${isLive ? ' vs-tile-canvas--live' : ''}`}
-            role="img"
-            aria-label={block.title}
+            aria-hidden={hasPoster || undefined}
+            role={hasPoster ? undefined : 'img'}
+            aria-label={hasPoster ? undefined : block.title}
             data-testid={`public-stage-canvas-${block.sceneId}`}
           />
         ) : null}
