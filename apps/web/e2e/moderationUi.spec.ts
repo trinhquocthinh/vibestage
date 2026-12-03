@@ -51,6 +51,8 @@ function makeAdminReport(overrides: Partial<AdminAbuseReportItemDto> = {}): Admi
     resolvedAt: null,
     targetLabel: 'phish-demo',
     targetStatus: 'published',
+    targetOwnerId: 'usr_e2e_1',
+    targetOwnerAccountStatus: 'active',
     slaDeadlineAt,
     ...overrides,
   };

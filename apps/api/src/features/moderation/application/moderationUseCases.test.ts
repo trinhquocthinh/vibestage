@@ -142,6 +142,8 @@ describe('moderation application use cases (E5-S1-T2a, TC-036, TC-037)', () => {
         resolvedAt: null,
         targetLabel: 'creator-one',
         targetStatus: 'published',
+        targetOwnerId: 'usr_1',
+        targetOwnerAccountStatus: 'active',
       },
     ]);
 

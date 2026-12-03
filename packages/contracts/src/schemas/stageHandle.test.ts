@@ -110,4 +110,15 @@ describe('validateStageHandle (SPEC-007, BR-028, TC-020, TC-021)', () => {
       }
     }
   });
+
+  it('từ chối mọi handle bắt đầu bằng tiền tố hệ thống revoked- mà vẫn giữ đúng 24 từ khóa dự trữ (BR-053, TC-072)', () => {
+    expect(RESERVED_STAGE_HANDLES.size).toBe(24);
+    for (const handle of ['revoked-nike', 'REVOKED-stripe', 'revoked-ab12cd34']) {
+      const result = validateStageHandle(handle);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errorCode).toBe(ERROR_CODE.ERR_HANDLE_RESERVED_OR_TAKEN);
+      }
+    }
+  });
 });

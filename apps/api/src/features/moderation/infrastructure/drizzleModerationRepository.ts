@@ -31,6 +31,8 @@ interface AbuseReportRow {
 interface AdminAbuseReportRow extends AbuseReportRow {
   readonly target_label: string | null;
   readonly target_status: string | null;
+  readonly target_owner_id: string | null;
+  readonly target_owner_account_status: string | null;
 }
 
 const RATE_LIMIT_UPSERT_SQL = `INSERT INTO rate_limit_buckets (bucket_key, window_start_epoch, hit_count)
@@ -57,10 +59,13 @@ const LIST_REPORTS_BASE_SQL = `SELECT ${SELECT_REPORT_COLUMNS},
     WHEN r.target_type = 'stage_profile' THEN sp.status
     WHEN r.target_type = 'scene' THEN sc.status
     ELSE NULL
-  END AS target_status
+  END AS target_status,
+  COALESCE(sp.owner_id, sc.owner_id) AS target_owner_id,
+  u.account_status AS target_owner_account_status
 FROM abuse_reports r
 LEFT JOIN stage_profiles sp ON r.target_type = 'stage_profile' AND sp.id = r.target_id
 LEFT JOIN scenes sc ON r.target_type = 'scene' AND sc.id = r.target_id
+LEFT JOIN users u ON u.id = COALESCE(sp.owner_id, sc.owner_id)
 WHERE r.status = ?1`;
 
 const SELECT_REPORT_BY_ID_SQL = `SELECT ${SELECT_REPORT_COLUMNS} FROM abuse_reports r WHERE r.id = ?1 LIMIT 1`;
@@ -169,6 +174,8 @@ async function queryAdminAbuseReports(
     ...mapReportRow(row),
     targetLabel: row.target_label,
     targetStatus: row.target_status,
+    targetOwnerId: row.target_owner_id,
+    targetOwnerAccountStatus: row.target_owner_account_status,
   }));
 }
 

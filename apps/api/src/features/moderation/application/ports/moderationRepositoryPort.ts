@@ -29,6 +29,8 @@ export interface CreateAbuseReportRecordInput {
 export interface AdminAbuseReportRecord extends AbuseReportDto {
   readonly targetLabel: string | null;
   readonly targetStatus: string | null;
+  readonly targetOwnerId: string | null;
+  readonly targetOwnerAccountStatus: string | null;
 }
 
 export interface ResolveAbuseReportAtomicInput {

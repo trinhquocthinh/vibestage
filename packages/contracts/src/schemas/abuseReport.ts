@@ -40,6 +40,8 @@ export type AbuseReportDto = z.infer<typeof AbuseReportDtoSchema>;
 export const AdminAbuseReportItemSchema = AbuseReportDtoSchema.extend({
   targetLabel: z.string().nullable(),
   targetStatus: z.string().nullable(),
+  targetOwnerId: z.string().nullable(),
+  targetOwnerAccountStatus: z.string().nullable(),
   slaDeadlineAt: z.string(),
 });
 
