@@ -1,21 +1,25 @@
 import { EN_MODERATION_MESSAGES, type InterfaceLocale } from '@vibestage/contracts/i18n';
 import { createWebTranslator } from '@web/shared/i18n/webI18n.js';
 import { MAX_RESOLUTION_NOTE_LENGTH } from '../../../application/orchestrateAdminModeration.js';
+import { canRevokeReportHandle, canSuspendReportAccount } from '../../../application/orchestrateAdminOps.js';
 import type { AdminAbuseReportView, ModerationDecision } from '../../../application/ports/moderationPort.js';
+import type { AdminDetailAction } from '../../../application/useAdminModeration.js';
 import './AdminModerationDetailPanel.css';
+import { AdminOwnerActions } from './AdminOwnerActions.js';
 
 interface AdminModerationDetailPanelProps {
   readonly report: AdminAbuseReportView | null;
   readonly locale: InterfaceLocale;
   readonly resolutionNote: string;
-  readonly submittingDecision: ModerationDecision | null;
+  readonly submittingAction: AdminDetailAction | null;
   readonly feedback: { readonly kind: 'success' | 'error'; readonly message: string } | null;
   readonly onNoteChange: (next: string) => void;
   readonly onResolve: (decision: ModerationDecision) => void;
+  readonly onSuspendAccount: () => void;
+  readonly onRevokeHandle: () => void;
 }
 
 const formatUtcTimestamp = (iso: string | null) => (iso ? `${iso.slice(0, 16).replace('T', ' ')} UTC` : '—');
-
 const formatTargetHeading = (r: AdminAbuseReportView) =>
   r.targetType === 'stage_profile' && r.targetLabel ? `@${r.targetLabel}` : (r.targetLabel ?? r.targetId);
 
@@ -71,11 +75,15 @@ function ReportMetadataGrid(p: { readonly report: AdminAbuseReportView; readonly
   );
 }
 
-function ResolutionActionForm(p: Omit<AdminModerationDetailPanelProps, 'report'>) {
+function NoteInputField(p: {
+  readonly locale: InterfaceLocale;
+  readonly resolutionNote: string;
+  readonly busy: boolean;
+  readonly onNoteChange: (next: string) => void;
+}) {
   const t = createWebTranslator(EN_MODERATION_MESSAGES, p.locale);
-  const busy = p.submittingDecision !== null;
   return (
-    <div className="vs-mod-form">
+    <>
       <div className="vs-mod-field-hd">
         <label className="vs-mod-lbl" htmlFor="admin-resolution-note">
           {t('resolutionNoteLabel')}
@@ -91,10 +99,32 @@ function ResolutionActionForm(p: Omit<AdminModerationDetailPanelProps, 'report'>
         maxLength={MAX_RESOLUTION_NOTE_LENGTH}
         placeholder={t('resolutionNotePlaceholder')}
         value={p.resolutionNote}
-        disabled={busy}
+        disabled={p.busy}
         data-testid="admin-resolution-note-input"
         onChange={(e) => p.onNoteChange(e.target.value)}
       />
+    </>
+  );
+}
+
+function ResolutionActionForm(
+  p: Omit<AdminModerationDetailPanelProps, 'report'> & { readonly report: AdminAbuseReportView },
+) {
+  const t = createWebTranslator(EN_MODERATION_MESSAGES, p.locale);
+  const busy = p.submittingAction !== null;
+  const isOpen = p.report.status === 'open';
+  const showNoteBox = isOpen || canSuspendReportAccount(p.report) || canRevokeReportHandle(p.report);
+
+  return (
+    <div className="vs-mod-form">
+      {showNoteBox ? (
+        <NoteInputField
+          locale={p.locale}
+          resolutionNote={p.resolutionNote}
+          busy={busy}
+          onNoteChange={p.onNoteChange}
+        />
+      ) : null}
       {p.feedback ? (
         <div
           className={`vs-mod-feedback vs-mod-feedback--${p.feedback.kind}`}
@@ -104,31 +134,41 @@ function ResolutionActionForm(p: Omit<AdminModerationDetailPanelProps, 'report'>
           {p.feedback.message}
         </div>
       ) : null}
-      <div className="vs-mod-actions">
-        <button
-          type="button"
-          className="vs-mod-btn vs-mod-btn--danger"
-          disabled={busy}
-          data-testid="admin-suspend-btn"
-          onClick={() => p.onResolve('suspend')}
-        >
-          {p.submittingDecision === 'suspend' ? t('suspendingButton') : t('suspendButton')}
-        </button>
-        <button
-          type="button"
-          className="vs-mod-btn"
-          disabled={busy}
-          data-testid="admin-dismiss-btn"
-          onClick={() => p.onResolve('dismiss')}
-        >
-          {p.submittingDecision === 'dismiss' ? t('dismissingButton') : t('dismissButton')}
-        </button>
-      </div>
+      {isOpen ? (
+        <div className="vs-mod-actions">
+          <button
+            type="button"
+            className="vs-mod-btn vs-mod-btn--danger"
+            disabled={busy}
+            data-testid="admin-suspend-btn"
+            onClick={() => p.onResolve('suspend')}
+          >
+            {p.submittingAction === 'suspend' ? t('suspendingButton') : t('suspendButton')}
+          </button>
+          <button
+            type="button"
+            className="vs-mod-btn"
+            disabled={busy}
+            data-testid="admin-dismiss-btn"
+            onClick={() => p.onResolve('dismiss')}
+          >
+            {p.submittingAction === 'dismiss' ? t('dismissingButton') : t('dismissButton')}
+          </button>
+        </div>
+      ) : null}
+      <AdminOwnerActions
+        report={p.report}
+        locale={p.locale}
+        busy={busy}
+        submittingAction={p.submittingAction}
+        onSuspendAccount={p.onSuspendAccount}
+        onRevokeHandle={p.onRevokeHandle}
+      />
     </div>
   );
 }
 
-// Panel chi tiết báo cáo & form quyết định Suspend/Dismiss bên phải bố cục Split Workbench S9.
+// Panel chi tiết báo cáo & thao tác Suspend/Dismiss, Suspend Account và Revoke Handle bên phải Split Workbench S9.
 export function AdminModerationDetailPanel(p: AdminModerationDetailPanelProps) {
   const t = createWebTranslator(EN_MODERATION_MESSAGES, p.locale);
   if (!p.report) {
@@ -165,18 +205,18 @@ export function AdminModerationDetailPanel(p: AdminModerationDetailPanelProps) {
         ) : null}
       </div>
       <ReportMetadataGrid report={p.report} locale={p.locale} />
-      {p.report.status === 'open' ? (
-        <ResolutionActionForm
-          locale={p.locale}
-          resolutionNote={p.resolutionNote}
-          submittingDecision={p.submittingDecision}
-          feedback={p.feedback}
-          onNoteChange={p.onNoteChange}
-          onResolve={p.onResolve}
-        />
-      ) : (
-        <ResolvedSummary report={p.report} locale={p.locale} />
-      )}
+      {p.report.status !== 'open' ? <ResolvedSummary report={p.report} locale={p.locale} /> : null}
+      <ResolutionActionForm
+        report={p.report}
+        locale={p.locale}
+        resolutionNote={p.resolutionNote}
+        submittingAction={p.submittingAction}
+        feedback={p.feedback}
+        onNoteChange={p.onNoteChange}
+        onResolve={p.onResolve}
+        onSuspendAccount={p.onSuspendAccount}
+        onRevokeHandle={p.onRevokeHandle}
+      />
     </section>
   );
 }

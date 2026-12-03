@@ -30,7 +30,7 @@ export interface ModerationResolutionOutcome {
 }
 
 // Nhận diện lỗi xác thực/phân quyền Cloudflare Access 401/403 để chuyển màn hình 403 tối giản không lộ dữ liệu.
-function isAdminAuthDeniedError(error: unknown): error is ModerationApiError {
+export function isAdminAuthDeniedError(error: unknown): error is ModerationApiError {
   if (!(error instanceof ModerationApiError)) return false;
   return (
     error.httpStatus === 401 ||

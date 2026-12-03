@@ -236,7 +236,7 @@
   .vs-mod-table :is(th, td) {
     padding: 10px 10px;
   }
-  .vs-mod-table :is(th, td):nth-child(4) {
+  .vs-mod-table:not(.vs-ops-table) :is(th, td):nth-child(4) {
     display: none;
   }
 }

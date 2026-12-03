@@ -1,33 +1,51 @@
-import { EN_MODERATION_MESSAGES, type InterfaceLocale } from '@vibestage/contracts/i18n';
+import {
+  EN_ADMIN_OPS_MESSAGES,
+  EN_MODERATION_MESSAGES,
+  type AdminOpsMessageKey,
+  type InterfaceLocale,
+} from '@vibestage/contracts/i18n';
+import { useState } from 'react';
 import { createWebTranslator, resolveActiveWebLocale } from '@web/shared/i18n/webI18n.js';
 import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
 import type { AdminModerationViewState } from '../../../application/orchestrateAdminModeration.js';
-import type { ModerationApiPort, ModerationReportStatus } from '../../../application/ports/moderationPort.js';
+import type { AdminSectionTab } from '../../../application/orchestrateAdminOps.js';
+import type { AdminOpsApiPort } from '../../../application/ports/adminOpsPort.js';
+import type { ModerationApiPort } from '../../../application/ports/moderationPort.js';
 import { useAdminModeration } from '../../../application/useAdminModeration.js';
+import { useAdminOpsPanel } from '../../../application/useAdminOpsPanel.js';
+import { createHttpAdminOpsAdapter } from '../../../infrastructure/httpAdminOpsAdapter.js';
 import { createHttpModerationAdapter } from '../../../infrastructure/httpModerationAdapter.js';
-import { AdminModerationDetailPanel } from './AdminModerationDetailPanel.js';
+import { AdminAuditLogPanel } from './AdminAuditLogPanel.js';
 import './AdminModerationPage.css';
-import { AdminModerationQueueTable } from './AdminModerationQueueTable.js';
+import { AdminQueueSection } from './AdminQueueSection.js';
+import { AdminQuotaPoliciesPanel } from './AdminQuotaPoliciesPanel.js';
+import { AdminWeeklyFunnelPanel } from './AdminWeeklyFunnelPanel.js';
 
 const DEFAULT_PORT = createHttpModerationAdapter();
-const SKELETON_ROWS = [0, 1, 2, 3, 4] as const;
-const STATUS_TABS: ReadonlyArray<
-  readonly [ModerationReportStatus, 'tabOpen' | 'tabSuspended' | 'tabDismissed']
-> = [
-  ['open', 'tabOpen'],
-  ['actioned_suspended', 'tabSuspended'],
-  ['dismissed', 'tabDismissed'],
+const DEFAULT_OPS_PORT = createHttpAdminOpsAdapter();
+
+const SECTION_TABS: ReadonlyArray<readonly [AdminSectionTab, AdminOpsMessageKey]> = [
+  ['queue', 'tabAbuseQueue'],
+  ['quotas', 'tabQuotaPolicies'],
+  ['funnel', 'tabWeeklyFunnel'],
+  ['audit', 'tabAuditLog'],
 ];
 
 interface AdminModerationPageProps {
   readonly search?: string;
   readonly port?: ModerationApiPort;
+  readonly opsPort?: AdminOpsApiPort;
   readonly initialState?: AdminModerationViewState;
   readonly nowMs?: number;
 }
 
-function AdminTopbar({ locale }: { readonly locale: InterfaceLocale }) {
-  const t = createWebTranslator(EN_MODERATION_MESSAGES, locale);
+function AdminTopbar(p: {
+  readonly locale: InterfaceLocale;
+  readonly activeTab: AdminSectionTab;
+  readonly onSelectTab: (next: AdminSectionTab) => void;
+}) {
+  const t = createWebTranslator(EN_MODERATION_MESSAGES, p.locale);
+  const tOps = createWebTranslator(EN_ADMIN_OPS_MESSAGES, p.locale);
   return (
     <header className="vs-mod-topbar">
       <div className="vs-mod-topbar__in">
@@ -36,6 +54,20 @@ function AdminTopbar({ locale }: { readonly locale: InterfaceLocale }) {
           <span className="vs-mod-brand__name">VibeStage</span>
           <span className="vs-mod-pill">{t('pageEyebrow')}</span>
         </div>
+        <nav className="vs-mod-nav" aria-label={tOps('navAriaLabel')}>
+          {SECTION_TABS.map(([tab, key]) => (
+            <button
+              key={tab}
+              type="button"
+              aria-current={p.activeTab === tab ? 'page' : undefined}
+              className={`vs-mod-nav-tab${p.activeTab === tab ? ' vs-mod-nav-tab--on' : ''}`}
+              data-testid={`admin-nav-tab-${tab}`}
+              onClick={() => p.onSelectTab(tab)}
+            >
+              {tOps(key)}
+            </button>
+          ))}
+        </nav>
         <a className="vs-mod-back" href="/" onClick={(e) => handleSpaLinkClick(e, '/')}>
           {t('backHomeLink')}
         </a>
@@ -62,146 +94,44 @@ function AdminForbiddenView(p: { readonly code: string; readonly locale: Interfa
   );
 }
 
-function AdminQueueHeader(p: {
-  readonly locale: InterfaceLocale;
-  readonly statusFilter: ModerationReportStatus;
-  readonly loading: boolean;
-  readonly onFilter: (next: ModerationReportStatus) => void;
-  readonly onRefresh: () => void;
-}) {
-  const t = createWebTranslator(EN_MODERATION_MESSAGES, p.locale);
-  return (
-    <div className="vs-mod-header">
-      <div>
-        <h1 className="vs-mod-title">{t('pageTitle')}</h1>
-        <p className="vs-mod-muted">{t('pageSubtitle')}</p>
-      </div>
-      <div className="vs-mod-controls">
-        <div className="vs-mod-tabs" role="group" aria-label={t('filterAriaLabel')}>
-          {STATUS_TABS.map(([status, key]) => (
-            <button
-              key={status}
-              type="button"
-              aria-pressed={p.statusFilter === status}
-              className={`vs-mod-tab${p.statusFilter === status ? ' vs-mod-tab--on' : ''}`}
-              data-testid={`admin-filter-${status}`}
-              onClick={() => p.onFilter(status)}
-            >
-              {t(key)}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="vs-mod-btn"
-          disabled={p.loading}
-          data-testid="admin-refresh-btn"
-          onClick={p.onRefresh}
-        >
-          {p.loading ? t('refreshingButton') : t('refreshButton')}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function AdminNonReadyState(p: {
-  readonly locale: InterfaceLocale;
-  readonly viewState: AdminModerationViewState;
-  readonly statusFilter: ModerationReportStatus;
-  readonly onRefresh: () => void;
-}) {
-  const t = createWebTranslator(EN_MODERATION_MESSAGES, p.locale);
-  if (p.viewState.status === 'loading') {
-    return (
-      <div
-        className="vs-mod-skeleton"
-        aria-busy="true"
-        aria-label={t('loadingAriaLabel')}
-        data-testid="admin-moderation-loading"
-      >
-        {SKELETON_ROWS.map((idx) => (
-          <div key={idx} className="vs-mod-skeleton__row" data-testid="admin-moderation-skeleton-row" />
-        ))}
-      </div>
-    );
-  }
-  if (p.viewState.status === 'error') {
-    return (
-      <section className="vs-mod-state-card" role="alert" data-testid="admin-moderation-error">
-        <h2 className="vs-mod-state-title">{t('loadErrorTitle')}</h2>
-        <p className="vs-mod-muted">{p.viewState.message}</p>
-        <button type="button" className="vs-mod-btn vs-mod-btn--accent" onClick={p.onRefresh}>
-          {t('retryButton')}
-        </button>
-      </section>
-    );
-  }
-  return (
-    <section className="vs-mod-empty" data-testid="admin-moderation-empty">
-      <span className="vs-mod-empty__dot" aria-hidden="true" />
-      <h2 className="vs-mod-state-title">
-        {p.statusFilter === 'open' ? t('emptyOpenTitle') : t('emptyResolvedTitle')}
-      </h2>
-      <p className="vs-mod-muted">
-        {p.statusFilter === 'open' ? t('emptyOpenDescription') : t('emptyResolvedDescription')}
-      </p>
-    </section>
-  );
-}
-
-// Màn hình S9 Kiểm duyệt Quản trị (/admin/moderation): Split Workbench theo Stitch S9, chỉ hiển thị dữ liệu thật E5-S1-T2.
+// Màn hình S9 Bảng Quản trị (/admin/moderation): 4 tab Abuse Queue, Quota Policies, Weekly Funnel, Audit Log (E5-S1-T3b).
 export function AdminModerationPage({
   search = '',
   port = DEFAULT_PORT,
+  opsPort = DEFAULT_OPS_PORT,
   initialState,
   nowMs,
 }: AdminModerationPageProps) {
   const locale = resolveActiveWebLocale(search);
-  const state = useAdminModeration(port, locale, initialState, nowMs);
+  const [opsForbiddenCode, setOpsForbiddenCode] = useState<string | null>(null);
+  const ops = useAdminOpsPanel(opsPort, locale, setOpsForbiddenCode);
+  const state = useAdminModeration(port, opsPort, locale, initialState, nowMs, ops.invalidateAudit);
 
-  if (state.viewState.status === 'forbidden') {
-    return <AdminForbiddenView code={state.viewState.code} locale={locale} />;
+  const deniedCode =
+    opsForbiddenCode ?? (state.viewState.status === 'forbidden' ? state.viewState.code : null);
+  if (deniedCode) {
+    return <AdminForbiddenView code={deniedCode} locale={locale} />;
   }
 
-  const hasItems = state.viewState.status === 'ready' && state.viewState.items.length > 0;
   return (
     <div className="vs-mod-page" data-theme="dark" data-testid="admin-moderation-page">
-      <AdminTopbar locale={locale} />
+      <AdminTopbar locale={locale} activeTab={ops.activeTab} onSelectTab={ops.selectTab} />
       <main className="vs-mod-main">
-        <AdminQueueHeader
-          locale={locale}
-          statusFilter={state.statusFilter}
-          loading={state.viewState.status === 'loading'}
-          onFilter={state.setStatusFilter}
-          onRefresh={state.refresh}
-        />
-        {hasItems && state.viewState.status === 'ready' ? (
-          <div className="vs-mod-workbench">
-            <AdminModerationQueueTable
-              items={state.viewState.items}
-              selectedId={state.selectedReport?.id ?? null}
-              locale={locale}
-              nowMs={state.nowMs}
-              onSelect={state.selectReport}
-            />
-            <AdminModerationDetailPanel
-              report={state.selectedReport}
-              locale={locale}
-              resolutionNote={state.resolutionNote}
-              submittingDecision={state.submittingDecision}
-              feedback={state.feedback}
-              onNoteChange={state.setResolutionNote}
-              onResolve={(decision) => void state.resolveSelected(decision)}
-            />
-          </div>
-        ) : (
-          <AdminNonReadyState
+        {ops.activeTab === 'queue' ? (
+          <AdminQueueSection locale={locale} state={state} />
+        ) : ops.activeTab === 'quotas' ? (
+          <AdminQuotaPoliciesPanel
             locale={locale}
-            viewState={state.viewState}
-            statusFilter={state.statusFilter}
-            onRefresh={state.refresh}
+            state={ops.quotasState}
+            savingPlan={ops.savingPlan}
+            feedbackByPlan={ops.feedbackByPlan}
+            onRefresh={ops.refreshQuotas}
+            onSave={(plan, draft, original) => void ops.savePolicy(plan, draft, original)}
           />
+        ) : ops.activeTab === 'funnel' ? (
+          <AdminWeeklyFunnelPanel locale={locale} state={ops.funnelState} onRefresh={ops.refreshFunnel} />
+        ) : (
+          <AdminAuditLogPanel locale={locale} state={ops.auditState} onRefresh={ops.refreshAudit} />
         )}
       </main>
     </div>

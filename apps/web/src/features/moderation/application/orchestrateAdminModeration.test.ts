@@ -25,6 +25,8 @@ function makeReport(overrides: Partial<AdminAbuseReportView> = {}): AdminAbuseRe
     resolvedAt: null,
     targetLabel: 'phish-creator',
     targetStatus: 'published',
+    targetOwnerId: 'usr_01',
+    targetOwnerAccountStatus: 'active',
     slaDeadlineAt: '2026-12-04T08:00:00.000Z',
     ...overrides,
   };

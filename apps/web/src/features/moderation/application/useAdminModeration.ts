@@ -5,12 +5,16 @@ import {
   submitModerationResolution,
   type AdminModerationViewState,
 } from './orchestrateAdminModeration.js';
+import { executeRevokeReportHandle, executeSuspendReportAccount } from './orchestrateAdminOps.js';
+import type { AdminOpsApiPort } from './ports/adminOpsPort.js';
 import type {
+  AdminAbuseReportView,
   ModerationApiPort,
   ModerationDecision,
   ModerationReportStatus,
 } from './ports/moderationPort.js';
 
+export type AdminDetailAction = ModerationDecision | 'suspend_account' | 'revoke_handle';
 type FeedbackBanner = { readonly kind: 'success' | 'error'; readonly message: string } | null;
 
 function pickSelectedId(next: AdminModerationViewState, prev: string | null): string | null {
@@ -51,88 +55,96 @@ function useModerationQueueLoader(
   return { viewState, setViewState, selectedId, setSelectedId, nowMs: nowMsOverride ?? nowMs };
 }
 
-function useModerationResolutionDraft(
-  port: ModerationApiPort,
-  locale: InterfaceLocale,
-  selectedId: string | null,
-  onForbidden: (code: string) => void,
-  onSuccessReload: () => void,
-) {
+type DraftActionDeps = {
+  readonly port: ModerationApiPort;
+  readonly opsPort: AdminOpsApiPort;
+  readonly locale: InterfaceLocale;
+  readonly selectedReport: AdminAbuseReportView | null;
+  readonly onForbidden: (code: string) => void;
+  readonly onSuccessReload: () => void;
+};
+
+function useModerationActionDraft(d: DraftActionDeps) {
   const [resolutionNote, setResolutionNote] = useState('');
-  const [submittingDecision, setSubmittingDecision] = useState<ModerationDecision | null>(null);
+  const [submittingAction, setSubmittingAction] = useState<AdminDetailAction | null>(null);
   const [feedback, setFeedback] = useState<FeedbackBanner>(null);
 
-  const resetDraft = () => {
-    setResolutionNote('');
+  const runAction = async (
+    action: AdminDetailAction,
+    exec: () => Promise<{ readonly ok: boolean; readonly message: string; readonly forbiddenCode?: string }>,
+  ) => {
+    if (submittingAction) return;
+    setSubmittingAction(action);
     setFeedback(null);
-  };
-
-  const resolveSelected = async (decision: ModerationDecision) => {
-    if (!selectedId || submittingDecision) return;
-    setSubmittingDecision(decision);
-    setFeedback(null);
-    const out = await submitModerationResolution(
-      { reportId: selectedId, decision, resolutionNote },
-      port,
-      locale,
-    );
-    setSubmittingDecision(null);
-    if (out.forbiddenCode) return onForbidden(out.forbiddenCode);
+    const out = await exec();
+    setSubmittingAction(null);
+    if (out.forbiddenCode) return d.onForbidden(out.forbiddenCode);
     if (!out.ok) return setFeedback({ kind: 'error', message: out.message });
     setResolutionNote('');
     setFeedback({ kind: 'success', message: out.message });
-    onSuccessReload();
+    d.onSuccessReload();
   };
 
+  const r = d.selectedReport;
   return {
     resolutionNote,
     setResolutionNote,
-    submittingDecision,
+    submittingAction,
     feedback,
     setFeedback,
-    resetDraft,
-    resolveSelected,
+    resetDraft: () => {
+      setResolutionNote('');
+      setFeedback(null);
+    },
+    resolveSelected: (decision: ModerationDecision) =>
+      r
+        ? runAction(decision, () =>
+            submitModerationResolution({ reportId: r.id, decision, resolutionNote }, d.port, d.locale),
+          )
+        : Promise.resolve(),
+    suspendSelectedAccount: () =>
+      r?.targetOwnerId
+        ? runAction('suspend_account', () =>
+            executeSuspendReportAccount(r.targetOwnerId!, resolutionNote, d.opsPort, d.locale),
+          )
+        : Promise.resolve(),
+    revokeSelectedHandle: () =>
+      r?.targetType === 'stage_profile'
+        ? runAction('revoke_handle', () =>
+            executeRevokeReportHandle(r.targetId, resolutionNote, d.opsPort, d.locale),
+          )
+        : Promise.resolve(),
   };
 }
 
-// Hook điều phối trạng thái hàng đợi kiểm duyệt S9: lọc trạng thái, chọn mục & gửi quyết định.
+// Hook điều phối trạng thái hàng đợi kiểm duyệt S9: lọc trạng thái, chọn mục, quyết định Suspend/Dismiss & khóa tài khoản/thu hồi handle.
 export function useAdminModeration(
   port: ModerationApiPort,
+  opsPort: AdminOpsApiPort,
   locale: InterfaceLocale,
   initialState?: AdminModerationViewState,
   nowMsOverride?: number,
+  onMutationSuccess?: () => void,
 ) {
   const [statusFilter, setStatusFilterState] = useState<ModerationReportStatus>('open');
   const [reloadNonce, setReloadNonce] = useState(0);
   const q = useModerationQueueLoader(port, locale, statusFilter, reloadNonce, initialState, nowMsOverride);
-  const draft = useModerationResolutionDraft(
-    port,
-    locale,
-    q.selectedId,
-    (code) => q.setViewState({ status: 'forbidden', code }),
-    () => setReloadNonce((n) => n + 1),
-  );
-
-  const setStatusFilter = (next: ModerationReportStatus) => {
-    if (next === statusFilter) return;
-    draft.resetDraft();
-    q.setViewState({ status: 'loading' });
-    setStatusFilterState(next);
-    setReloadNonce((n) => n + 1);
-  };
-  const selectReport = (reportId: string) => {
-    q.setSelectedId(reportId);
-    draft.resetDraft();
-  };
-  const refresh = () => {
-    draft.setFeedback(null);
-    q.setViewState({ status: 'loading' });
-    setReloadNonce((n) => n + 1);
-  };
   const selectedReport =
     q.viewState.status === 'ready'
       ? (q.viewState.items.find((i) => i.id === q.selectedId) ?? q.viewState.items[0] ?? null)
       : null;
+  const markForbidden = (code: string) => q.setViewState({ status: 'forbidden', code });
+  const draft = useModerationActionDraft({
+    port,
+    opsPort,
+    locale,
+    selectedReport,
+    onForbidden: markForbidden,
+    onSuccessReload: () => {
+      setReloadNonce((n) => n + 1);
+      onMutationSuccess?.();
+    },
+  });
 
   return {
     statusFilter,
@@ -140,12 +152,27 @@ export function useAdminModeration(
     selectedReport,
     nowMs: q.nowMs,
     resolutionNote: draft.resolutionNote,
-    submittingDecision: draft.submittingDecision,
+    submittingAction: draft.submittingAction,
     feedback: draft.feedback,
-    setStatusFilter,
-    selectReport,
+    setStatusFilter: (next: ModerationReportStatus) => {
+      if (next === statusFilter) return;
+      draft.resetDraft();
+      q.setViewState({ status: 'loading' });
+      setStatusFilterState(next);
+      setReloadNonce((n) => n + 1);
+    },
+    selectReport: (reportId: string) => {
+      q.setSelectedId(reportId);
+      draft.resetDraft();
+    },
     setResolutionNote: draft.setResolutionNote,
-    refresh,
+    refresh: () => {
+      draft.setFeedback(null);
+      q.setViewState({ status: 'loading' });
+      setReloadNonce((n) => n + 1);
+    },
     resolveSelected: draft.resolveSelected,
+    suspendSelectedAccount: draft.suspendSelectedAccount,
+    revokeSelectedHandle: draft.revokeSelectedHandle,
   };
 }

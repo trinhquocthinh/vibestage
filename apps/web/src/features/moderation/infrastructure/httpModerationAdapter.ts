@@ -102,11 +102,26 @@ function parseAdminAbuseReportItem(raw: unknown): AdminAbuseReportView {
   const record = raw as Record<string, unknown>;
   const targetLabel = asNullableString(record.targetLabel);
   const targetStatus = asNullableString(record.targetStatus);
+  const targetOwnerId = asNullableString(record.targetOwnerId);
+  const targetOwnerAccountStatus = asNullableString(record.targetOwnerAccountStatus);
   const slaDeadlineAt = asString(record.slaDeadlineAt);
-  if (targetLabel === undefined || targetStatus === undefined || !slaDeadlineAt) {
+  if (
+    targetLabel === undefined ||
+    targetStatus === undefined ||
+    targetOwnerId === undefined ||
+    targetOwnerAccountStatus === undefined ||
+    !slaDeadlineAt
+  ) {
     throw new ModerationApiError('ERR_INTERNAL', 500, 'Unexpected admin moderation item payload.');
   }
-  return { ...base, targetLabel, targetStatus, slaDeadlineAt };
+  return {
+    ...base,
+    targetLabel,
+    targetStatus,
+    targetOwnerId,
+    targetOwnerAccountStatus,
+    slaDeadlineAt,
+  };
 }
 
 // Adapter HTTP 0-Zod cho gửi báo cáo vi phạm (S5) và hàng đợi kiểm duyệt Admin (S9).

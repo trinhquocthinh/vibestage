@@ -6,6 +6,7 @@ export {
   type InterpolationParams,
   type NamespaceTranslatorOptions,
 } from './createTranslator.js';
+export { EN_ADMIN_OPS_MESSAGES, type AdminOpsMessageKey } from './en/adminOps.js';
 export { EN_BUILDER_MESSAGES, type BuilderMessageKey } from './en/builder.js';
 export { EN_COMMON_MESSAGES, type CommonMessageKey } from './en/common.js';
 export { EN_ERROR_MESSAGES } from './en/errors.js';

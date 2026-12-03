@@ -16,11 +16,13 @@ const SAMPLE_REPORT: AdminAbuseReportView = {
   resolvedAt: null,
   targetLabel: 'phish-studio',
   targetStatus: 'published',
+  targetOwnerId: 'usr_101',
+  targetOwnerAccountStatus: 'active',
   slaDeadlineAt: '2026-12-04T08:00:00.000Z',
 };
 
 describe('AdminModerationPage (S9, DC §5 S9, SPEC-013, SPEC-019)', () => {
-  it('hiển thị đủ bảng hàng đợi SLA 24h, chi tiết báo cáo, liên kết /stages/:handle và nút Suspend/Dismiss khi có dữ liệu', () => {
+  it('hiển thị đủ topbar 4 tab, bảng hàng đợi SLA 24h, liên kết /stages/:handle và nút Suspend/Dismiss/Suspend Account/Revoke Handle', () => {
     const html = renderToStaticMarkup(
       <AdminModerationPage
         initialState={{ status: 'ready', items: [SAMPLE_REPORT] }}
@@ -28,16 +30,19 @@ describe('AdminModerationPage (S9, DC §5 S9, SPEC-013, SPEC-019)', () => {
       />,
     );
 
+    expect(html).toContain('Abuse Queue');
+    expect(html).toContain('Quota Policies');
+    expect(html).toContain('Weekly Funnel');
+    expect(html).toContain('Audit Log');
     expect(html).toContain('Abuse Report Queue');
     expect(html).toContain('phish-studio');
     expect(html).toContain('Contains spoofed checkout link.');
     expect(html).toContain('href="/stages/phish-studio"');
     expect(html).toContain('Suspend Target');
     expect(html).toContain('Dismiss Report');
+    expect(html).toContain('Suspend Account');
+    expect(html).toContain('Revoke Handle');
     expect(html).toContain('20h 00m left');
-    // Không vẽ số giả hay tab chưa có dữ liệu thật của E5-S1-T3.
-    expect(html).not.toContain('Weekly Funnel');
-    expect(html).not.toContain('Quota Policies');
   });
 
   it('hiển thị trạng thái rỗng sạch khi 0 open reports', () => {

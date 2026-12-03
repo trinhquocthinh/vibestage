@@ -20,6 +20,8 @@ export interface AbuseReportView {
 export interface AdminAbuseReportView extends AbuseReportView {
   readonly targetLabel: string | null;
   readonly targetStatus: string | null;
+  readonly targetOwnerId: string | null;
+  readonly targetOwnerAccountStatus: string | null;
   readonly slaDeadlineAt: string;
 }
 
