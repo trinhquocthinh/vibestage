@@ -1,5 +1,8 @@
 import { ERROR_CODE, type PublicStageViewDto } from '@vibestage/contracts';
 import { createApiApp } from './app.js';
+import { cleanupExpiredState } from './features/billing/application/cleanupExpiredState.js';
+import { createDrizzleStateCleanupRepository } from './features/billing/infrastructure/drizzleStateCleanupRepository.js';
+import { createR2OrphanCleanup } from './features/billing/infrastructure/r2OrphanCleanup.js';
 import { getPublicStageProfile } from './features/stage-profiles/application/getPublicStageProfile.js';
 import { createDrizzlePublicStageProfileRepository } from './features/stage-profiles/infrastructure/drizzlePublicStageProfileRepository.js';
 import {
@@ -95,6 +98,10 @@ async function handlePublicStageNamespace(request: Request, url: URL, env: Env):
   return buildStageHtmlResponse(request.method, injectStageOgIntoHtml(baseHtml, profile, url.origin), env);
 }
 
+interface ScheduledEnv extends Env {
+  readonly PUBLIC_BETA_OPENED_AT?: string;
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -117,5 +124,31 @@ export default {
     }
 
     return apiApp.fetch(request, env, ctx);
+  },
+
+  async scheduled(controller: ScheduledController, env: ScheduledEnv, ctx: ExecutionContext): Promise<void> {
+    const work = (async () => {
+      try {
+        const summary = await cleanupExpiredState({
+          now: new Date(controller.scheduledTime),
+          ...(env.PUBLIC_BETA_OPENED_AT ? { publicBetaOpenedAtIso: env.PUBLIC_BETA_OPENED_AT } : {}),
+          repo: createDrizzleStateCleanupRepository(env.DB),
+          storage: createR2OrphanCleanup(env.MEDIA_BUCKET),
+        });
+        console.info(JSON.stringify({ event: 'cron.cleanup_completed', ...summary }));
+      } catch (error: unknown) {
+        console.error(
+          JSON.stringify({
+            level: 'error',
+            event: 'cron.cleanup_failed',
+            cron: controller.cron,
+            errorMessage: error instanceof Error ? error.message : 'Unknown cron error',
+          }),
+        );
+        throw error;
+      }
+    })();
+    ctx.waitUntil(work);
+    await work;
   },
 };
