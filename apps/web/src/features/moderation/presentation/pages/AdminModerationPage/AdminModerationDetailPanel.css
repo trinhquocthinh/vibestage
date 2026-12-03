@@ -1,0 +1,134 @@
+/* Panel Inspector chi tiết báo cáo & nút Suspend/Dismiss bên phải Split Workbench S9. */
+.vs-mod-inspector {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface-1);
+  display: grid;
+  gap: 16px;
+}
+.vs-mod-ins-hd,
+.vs-mod-details-box,
+.vs-mod-form {
+  display: grid;
+  gap: 8px;
+}
+.vs-mod-ins-title {
+  margin: 0;
+  font: 700 1.1875rem/1.3 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.vs-mod-stage-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--color-accent-text);
+  font: 600 0.875rem/1.2 var(--font-sans);
+}
+:is(.vs-mod-meta, .vs-mod-resolved) {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+:is(.vs-mod-meta, .vs-mod-resolved) dt {
+  color: var(--color-text-secondary);
+  font: 500 0.75rem/1.2 var(--font-sans);
+  margin-bottom: 3px;
+}
+:is(.vs-mod-meta, .vs-mod-resolved) dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.vs-mod-resolved__full {
+  grid-column: 1 / -1;
+}
+.vs-mod-details-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+}
+.vs-mod-lbl {
+  font: 600 0.8125rem/1.3 var(--font-sans);
+}
+.vs-mod-details-text {
+  margin: 0;
+  font: 400 0.875rem/1.55 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.vs-mod-field-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vs-mod-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-primary);
+  font: 400 0.875rem/1.5 var(--font-sans);
+  resize: vertical;
+}
+.vs-mod-feedback {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  font: 500 0.8125rem/1.4 var(--font-sans);
+}
+.vs-mod-feedback--error {
+  border-color: var(--color-danger-text);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+.vs-mod-feedback--success {
+  border-color: var(--color-success-text);
+  color: var(--color-success-text);
+}
+.vs-mod-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.vs-mod-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-primary);
+  font: 600 0.875rem/1 var(--font-sans);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.vs-mod-btn--danger {
+  border-color: var(--color-danger-text);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+.vs-mod-btn--accent {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: 700;
+}
+.vs-mod-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (max-width: 639px) {
+  .vs-mod-actions {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,164 @@
+/* Kiểu giao diện Dark Obsidian Studio cho Topbar 4 tab & 3 panel vận hành mở rộng S9 (Quota Policies, Weekly Funnel, Audit Log). */
+.vs-mod-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 4px;
+}
+.vs-mod-nav-tab {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: 600 0.875rem/1 var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vs-mod-nav-tab:hover {
+  color: var(--color-text-primary);
+}
+.vs-mod-nav-tab--on {
+  color: var(--color-text-primary);
+  border-bottom-color: var(--color-accent);
+}
+.vs-ops-section {
+  display: grid;
+  gap: 20px;
+}
+.vs-ops-notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+  color: var(--color-text-secondary);
+  font: 400 0.8125rem/1.45 var(--font-sans);
+}
+.vs-ops-quota-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.vs-ops-card {
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+  display: grid;
+  gap: 14px;
+}
+.vs-ops-card__hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.vs-ops-card__title {
+  margin: 0;
+  font: 700 1.0625rem/1.25 var(--font-display);
+}
+.vs-ops-fields {
+  display: grid;
+  gap: 10px;
+}
+.vs-ops-field {
+  display: grid;
+  gap: 4px;
+}
+.vs-ops-field label {
+  color: var(--color-text-secondary);
+  font: 500 0.75rem/1.25 var(--font-sans);
+}
+.vs-ops-input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-primary);
+  font: 500 0.875rem/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.vs-ops-input--text {
+  font-family: var(--font-sans);
+}
+.vs-ops-input--invalid {
+  border-color: var(--color-danger-text);
+}
+.vs-ops-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.vs-ops-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.vs-ops-kpi {
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+  display: grid;
+  gap: 6px;
+}
+.vs-ops-kpi__label {
+  color: var(--color-text-secondary);
+  font: 600 0.75rem/1.2 var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.vs-ops-kpi__val {
+  font: 700 1.75rem/1.15 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.vs-ops-num {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vs-ops-wrap-cell {
+  min-width: 180px;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.vs-ops-owner-box {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  gap: 10px;
+}
+.vs-ops-owner-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+@media (max-width: 1023px) {
+  .vs-ops-quota-grid,
+  .vs-ops-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 639px) {
+  .vs-mod-nav {
+    width: 100%;
+  }
+  .vs-mod-nav-tab {
+    padding: 0 10px;
+    font-size: 0.8125rem;
+  }
+}

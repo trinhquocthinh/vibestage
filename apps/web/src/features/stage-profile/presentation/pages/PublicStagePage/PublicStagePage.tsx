@@ -2,7 +2,7 @@ import { EN_COMMON_MESSAGES, EN_STAGE_MESSAGES, type InterfaceLocale } from '@vi
 import { PRODUCT_EVENT_NAME, type PublicStageViewDto } from '@vibestage/contracts/public';
 import { createWebTranslator, resolveActiveWebLocale } from '@web/shared/i18n/webI18n.js';
 import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildInitialsMonogram,
   loadPublicStageProfile,
@@ -14,13 +14,17 @@ import { createHttpPublicStageAdapter } from '../../../infrastructure/httpPublic
 import { createStageWebglTileAdapter } from '../../../infrastructure/stageWebglTileAdapter.js';
 import { LazySceneTile } from '../../components/LazySceneTile/LazySceneTile.js';
 import './PublicStagePage.css';
+import { PublicStageLoadingSkeleton, PublicStageStatusCard } from './PublicStageStateViews.js';
 
 const PUBLIC_STAGE_PORT = createHttpPublicStageAdapter();
 const STAGE_WEBGL_PORT = createStageWebglTileAdapter();
 const FOOTER_BADGE_HREF = '/?ref=footer';
 
-const SKELETON_SIDE_MODS = ['--av', '--h1', '', '--bio'] as const;
-const SKELETON_TILE_SPANS = ['2x1', '1x1', '1x1'] as const;
+const LazyReportAbuseDialog = lazy(() =>
+  import('@web/features/moderation/presentation/components/ReportAbuseDialog/ReportAbuseDialog.js').then(
+    (m) => ({ default: m.ReportAbuseDialog }),
+  ),
+);
 
 type StageTheme = 'light' | 'dark';
 
@@ -43,22 +47,21 @@ function trackFooterBadgeClick(): void {
   });
 }
 
-function PublicStageSidebar({ profile, theme, locale, onThemeChange }: StageViewProps) {
-  const tStage = createWebTranslator(EN_STAGE_MESSAGES, locale);
-  const tCommon = createWebTranslator(EN_COMMON_MESSAGES, locale);
-
+function PublicStageSidebar(p: StageViewProps & { readonly onOpenReport: () => void }) {
+  const tStage = createWebTranslator(EN_STAGE_MESSAGES, p.locale);
+  const tCommon = createWebTranslator(EN_COMMON_MESSAGES, p.locale);
   return (
     <section className="vs-pub-side" aria-label={tStage('creatorProfileAriaLabel')}>
       <div className="vs-pub-avatar" aria-hidden="true" data-testid="public-stage-monogram">
-        {buildInitialsMonogram(profile.displayName, profile.handle)}
+        {buildInitialsMonogram(p.profile.displayName, p.profile.handle)}
       </div>
       <h1 className="vs-pub-name" data-testid="public-stage-name">
-        {profile.displayName}
+        {p.profile.displayName}
       </h1>
       <p className="vs-pub-handle" data-testid="public-stage-handle">
-        @{profile.handle}
+        @{p.profile.handle}
       </p>
-      {profile.bio ? <p className="vs-pub-bio">{profile.bio}</p> : null}
+      {p.profile.bio ? <p className="vs-pub-bio">{p.profile.bio}</p> : null}
       <div className="vs-pub-theme" role="group" aria-label={tStage('appearanceAriaLabel')}>
         <span className="vs-pub-theme__lbl">{tStage('appearanceLabel')}</span>
         <div className="vs-pub-theme__seg">
@@ -66,43 +69,55 @@ function PublicStageSidebar({ profile, theme, locale, onThemeChange }: StageView
             <button
               key={mode}
               type="button"
-              className={`vs-pub-theme__btn${theme === mode ? ' vs-pub-theme__btn--on' : ''}`}
-              aria-pressed={theme === mode}
+              className={`vs-pub-theme__btn${p.theme === mode ? ' vs-pub-theme__btn--on' : ''}`}
+              aria-pressed={p.theme === mode}
               data-testid={`public-stage-theme-${mode}`}
-              onClick={() => onThemeChange(mode)}
+              onClick={() => p.onThemeChange(mode)}
             >
               {mode === 'light' ? tStage('themeLight') : tStage('themeDark')}
             </button>
           ))}
         </div>
       </div>
-      {profile.showFooterBadge ? (
-        <a
-          className="vs-pub-badge"
-          href={FOOTER_BADGE_HREF}
-          data-testid="public-stage-footer-badge"
-          onClick={(e) => {
-            trackFooterBadgeClick();
-            handleSpaLinkClick(e, FOOTER_BADGE_HREF);
-          }}
+      <div className="vs-pub-footer">
+        {p.profile.showFooterBadge ? (
+          <a
+            className="vs-pub-badge"
+            href={FOOTER_BADGE_HREF}
+            data-testid="public-stage-footer-badge"
+            onClick={(e) => {
+              trackFooterBadgeClick();
+              handleSpaLinkClick(e, FOOTER_BADGE_HREF);
+            }}
+          >
+            <span className="vs-pub-badge__dot" aria-hidden="true" />
+            <span>{tCommon('madeWithVibeStage')}</span>
+          </a>
+        ) : null}
+        <button
+          type="button"
+          className="vs-pub-report"
+          aria-label={tStage('reportAriaLabel', { handle: p.profile.handle })}
+          data-testid="public-stage-report-btn"
+          onClick={p.onOpenReport}
         >
-          <span className="vs-pub-badge__dot" aria-hidden="true" />
-          <span>{tCommon('madeWithVibeStage')}</span>
-        </a>
-      ) : null}
+          {tStage('reportButton')}
+        </button>
+      </div>
     </section>
   );
 }
 
 function PublicStageReadyView(p: StageViewProps & { readonly search: string }) {
   const tStage = createWebTranslator(EN_STAGE_MESSAGES, p.locale);
+  const [reportOpen, setReportOpen] = useState(false);
   const blockIds = useMemo(() => p.profile.blocks.map((b) => b.id), [p.profile.blocks]);
   const hydration = usePublicStageHydration(blockIds, STAGE_WEBGL_PORT);
   const remix = usePublicStageRemix(p.profile, p.search, PUBLIC_STAGE_PORT, p.locale);
 
   return (
     <main className="vs-pub-shell">
-      <PublicStageSidebar {...p} />
+      <PublicStageSidebar {...p} onOpenReport={() => setReportOpen(true)} />
       <section
         className="vs-pub-grid"
         aria-label={tStage('showcaseAriaLabel')}
@@ -127,73 +142,21 @@ function PublicStageReadyView(p: StageViewProps & { readonly search: string }) {
           />
         ))}
       </section>
+      {reportOpen ? (
+        <Suspense fallback={null}>
+          <LazyReportAbuseDialog
+            isOpen
+            targetHandle={p.profile.handle}
+            locale={p.locale}
+            onClose={() => setReportOpen(false)}
+          />
+        </Suspense>
+      ) : null}
     </main>
   );
 }
 
-function PublicStageStatusCard(p: {
-  readonly state: Extract<PublicStageLoadState, { readonly status: 'not_found' | 'error' }>;
-  readonly locale: InterfaceLocale;
-  readonly onRetry: () => void;
-}) {
-  const tStage = createWebTranslator(EN_STAGE_MESSAGES, p.locale);
-  const tCommon = createWebTranslator(EN_COMMON_MESSAGES, p.locale);
-  const nf = p.state.status === 'not_found';
-  return (
-    <main className="vs-pub-center">
-      <section
-        className="vs-pub-status"
-        role={nf ? undefined : 'alert'}
-        data-testid={nf ? 'public-stage-not-found' : 'public-stage-error'}
-      >
-        <div className="vs-pub-status__copy">
-          <span className="vs-pub-status__code">
-            {nf ? tStage('stageUnavailableCode', { code: p.state.code }) : tStage('connectionErrorBadge')}
-          </span>
-          <h1 className="vs-pub-status__title">
-            {nf ? tStage('stageUnavailableTitle') : tStage('loadErrorTitle')}
-          </h1>
-          <p className="vs-pub-status__desc">
-            {nf ? tStage('stageUnavailableDescription') : p.state.message}
-          </p>
-        </div>
-        {nf ? (
-          <a
-            className="vs-pub-cta"
-            href="/"
-            data-testid="public-stage-explore-link"
-            onClick={(e) => handleSpaLinkClick(e, '/')}
-          >
-            {tStage('exploreVibeStageCta')}
-          </a>
-        ) : (
-          <button type="button" className="vs-pub-cta" onClick={p.onRetry}>
-            {tCommon('tryAgain')}
-          </button>
-        )}
-      </section>
-    </main>
-  );
-}
-
-function PublicStageLoadingSkeleton({ label }: { readonly label: string }) {
-  return (
-    <main className="vs-pub-shell" aria-busy="true" data-testid="public-stage-loading">
-      <div className="vs-pub-side" aria-hidden="true">
-        {SKELETON_SIDE_MODS.map((m) => (
-          <div key={m || 'base'} className={`vs-pub-sk${m ? ` vs-pub-sk${m}` : ''}`} />
-        ))}
-      </div>
-      <section className="vs-pub-grid" aria-label={label}>
-        {SKELETON_TILE_SPANS.map((span, i) => (
-          <div key={`${span}-${i}`} className={`vs-pub-sk vs-pub-tile vs-pub-tile--${span}`} />
-        ))}
-      </section>
-    </main>
-  );
-}
-
-// Màn hình S5 Hồ sơ Công khai (/stages/:handle): mặc định Light #FAFAFA, Lazy WebGL Pool (<= 1), nhãn BR-031 & luồng Remix.
+// Màn hình S5 Hồ sơ Công khai (/stages/:handle): Light #FAFAFA mặc định, WebGL Pool (<= 1), nhãn BR-031, Remix & lazy Report.
 export function PublicStagePage({ handle, search = '', initialState }: PublicStagePageProps) {
   const locale = resolveActiveWebLocale(search);
   const localeRef = useRef(locale);
@@ -222,8 +185,6 @@ export function PublicStagePage({ handle, search = '', initialState }: PublicSta
     };
   }, [handle, initialState, reloadNonce, requestKey]);
 
-  const retry = () => setReloadNonce((n) => n + 1);
-
   return (
     <div className="vs-pub-page" data-theme={theme} data-testid="public-stage-page">
       {activeState.status === 'loading' ? (
@@ -239,7 +200,11 @@ export function PublicStagePage({ handle, search = '', initialState }: PublicSta
         />
       ) : null}
       {activeState.status === 'not_found' || activeState.status === 'error' ? (
-        <PublicStageStatusCard state={activeState} locale={locale} onRetry={retry} />
+        <PublicStageStatusCard
+          state={activeState}
+          locale={locale}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+        />
       ) : null}
     </div>
   );

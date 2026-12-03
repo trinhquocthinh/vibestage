@@ -105,6 +105,12 @@
   background: var(--color-text-primary);
   color: var(--color-bg);
 }
+.vs-pub-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
 .vs-pub-badge {
   justify-self: start;
   padding: 0 14px;
@@ -112,6 +118,17 @@
   background: var(--color-surface-1);
   color: var(--color-text-primary);
   gap: 8px;
+}
+.vs-pub-report {
+  padding: 0 10px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: 500 0.8125rem/1 var(--font-sans);
+}
+.vs-pub-report:hover {
+  color: var(--color-text-primary);
+  background: var(--color-surface-2);
 }
 .vs-pub-badge__dot {
   width: 8px;

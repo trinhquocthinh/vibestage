@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
-import { buildStudioPresetPath, navigateToAppRoute } from '@web/shared/routing/appRoute.js';
+import {
+  buildStudioPresetPath,
+  handleSpaLinkClick,
+  navigateToAppRoute,
+} from '@web/shared/routing/appRoute.js';
 import { SegmentedControl, type SegmentedOption } from '@web/shared/ui/SegmentedControl.js';
 import type { PresetCatalogItem } from '../../../application/orchestrateStudioActions.js';
 import {
@@ -20,6 +24,13 @@ const TIER_OPTIONS: readonly SegmentedOption<CatalogTierFilter>[] = [
 ];
 
 const SKELETON_SLOTS = [1, 2, 3, 4, 5, 6] as const;
+const CATALOG_LEGAL_LINKS = [
+  ['/legal', 'Legal Center'],
+  ['/legal/terms', 'Terms'],
+  ['/legal/privacy', 'Privacy'],
+  ['/legal/license', 'License'],
+  ['/legal/dmca', 'DMCA'],
+] as const;
 
 interface PresetCatalogPageProps {
   readonly initialSnapshot?: PresetCatalogSnapshot | undefined;
@@ -143,6 +154,25 @@ function CatalogFilterBar(props: {
   );
 }
 
+function CatalogLegalFooter() {
+  return (
+    <footer className="vs-catalog-footer">
+      <nav className="vs-catalog-footer__nav" aria-label="Legal and trust links">
+        {CATALOG_LEGAL_LINKS.map(([href, label]) => (
+          <a
+            key={href}
+            href={href}
+            className="vs-catalog-footer__link"
+            onClick={(e) => handleSpaLinkClick(e, href)}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+    </footer>
+  );
+}
+
 export function PresetCatalogPage({ initialSnapshot }: PresetCatalogPageProps) {
   const apiPort = useMemo(() => createHttpStudioApiAdapter(), []);
   const catalog = usePresetCatalog(apiPort, initialSnapshot);
@@ -189,6 +219,7 @@ export function PresetCatalogPage({ initialSnapshot }: PresetCatalogPageProps) {
           onRetry={catalog.onRetry}
         />
       </main>
+      <CatalogLegalFooter />
     </div>
   );
 }

@@ -69,8 +69,8 @@ export function validateStageHandle(rawHandle: string): StageHandleValidationRes
     );
   }
 
-  if (RESERVED_STAGE_HANDLES.has(normalized)) {
-    return rejectStageHandle('Định danh hồ sơ trùng với từ khóa hệ thống dự trữ.');
+  if (RESERVED_STAGE_HANDLES.has(normalized) || normalized.startsWith('revoked-')) {
+    return rejectStageHandle('Định danh hồ sơ trùng với từ khóa hoặc tiền tố hệ thống dự trữ.');
   }
 
   return { ok: true, handle: normalized };

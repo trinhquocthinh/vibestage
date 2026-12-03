@@ -3,6 +3,7 @@ import {
   isSafeOAuthAuthorizeUrl,
   parseTransientDraftPayload,
   resolveAuthErrorBanner,
+  resolveGuestBackToStudioPath,
   resolvePostAuthStudioPath,
 } from './authOnboardingPolicy.js';
 
@@ -16,6 +17,14 @@ describe('authOnboardingPolicy (E3-S1-T2b, SPEC-003, DC §5 S7)', () => {
     expect(resolvePostAuthStudioPath('/\\evil.example', null)).toBe('/studio');
     expect(resolvePostAuthStudioPath('/login?next=/studio', '3d-tilt-card')).toBe('/studio/3d-tilt-card');
     expect(resolvePostAuthStudioPath('/onboarding/terms', null)).toBe('/studio');
+  });
+
+  it('đẩy nút Back to Studio trên /login về /studio khi next là /settings hoặc /builder để tránh vòng lặp redirect', () => {
+    expect(resolveGuestBackToStudioPath('/settings')).toBe('/studio');
+    expect(resolveGuestBackToStudioPath('/settings?lang=vi')).toBe('/studio');
+    expect(resolveGuestBackToStudioPath('/builder')).toBe('/studio');
+    expect(resolveGuestBackToStudioPath('/builder?tab=blocks')).toBe('/studio');
+    expect(resolveGuestBackToStudioPath('/studio/3d-tilt-card')).toBe('/studio/3d-tilt-card');
   });
 
   it('phân tích transientDraft hợp lệ trong TTL 24h và loại bỏ JSON hỏng, quá hạn hoặc sai kiểu', () => {

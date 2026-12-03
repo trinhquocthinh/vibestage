@@ -45,11 +45,34 @@ const SystemStatusPage = lazy(() =>
     default: m.SystemStatusPage,
   })),
 );
+const AdminModerationPage = lazy(() =>
+  import('../features/moderation/presentation/pages/AdminModerationPage/AdminModerationPage.js').then(
+    (m) => ({
+      default: m.AdminModerationPage,
+    }),
+  ),
+);
+const SettingsPage = lazy(() =>
+  import('../features/account/presentation/pages/SettingsPage/SettingsPage.js').then((m) => ({
+    default: m.SettingsPage,
+  })),
+);
+const LegalPages = lazy(() =>
+  import('../shared/pages/LegalPages/LegalPages.js').then((m) => ({
+    default: m.LegalPages,
+  })),
+);
 
 function renderActiveRoute(route: AppRoute, search: string) {
   switch (route.kind) {
     case 'status':
       return <SystemStatusPage />;
+    case 'admin_moderation':
+      return <AdminModerationPage search={search} />;
+    case 'settings':
+      return <SettingsPage search={search} />;
+    case 'legal':
+      return <LegalPages slug={route.slug} />;
     case 'login':
       return <LoginPage search={search} />;
     case 'onboarding_terms':

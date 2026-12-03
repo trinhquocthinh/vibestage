@@ -30,6 +30,9 @@
       "bucket_name": "vibestage-sit-media",
     },
   ],
+  "triggers": {
+    "crons": ["0 2 * * *"],
+  },
   "env": {
     "sit": {
       "name": "vibestage-sit",
@@ -63,6 +66,9 @@
           "bucket_name": "vibestage-sit-media",
         },
       ],
+      "triggers": {
+        "crons": ["0 2 * * *"],
+      },
     },
     "prod": {
       "name": "vibestage-prod",
@@ -96,6 +102,9 @@
           "bucket_name": "vibestage-prod-media",
         },
       ],
+      "triggers": {
+        "crons": ["0 2 * * *"],
+      },
     },
   },
 }

@@ -140,6 +140,18 @@ export function resolvePostAuthStudioPath(
   return trimmed;
 }
 
+// Tránh vòng lặp khi khách chưa đăng nhập bấm "← Back to Studio" trên /login nếu đích sau đăng nhập là trang bảo vệ.
+export function resolveGuestBackToStudioPath(redirectPath: string): string {
+  const isProtected =
+    redirectPath === '/settings' ||
+    redirectPath.startsWith('/settings?') ||
+    redirectPath.startsWith('/settings/') ||
+    redirectPath === '/builder' ||
+    redirectPath.startsWith('/builder?') ||
+    redirectPath.startsWith('/builder/');
+  return isProtected ? '/studio' : redirectPath;
+}
+
 // Chỉ cho phép URL ủy quyền OAuth dùng HTTPS hoặc HTTP cục bộ (chặn javascript:/data: DOM-XSS).
 export function isSafeOAuthAuthorizeUrl(rawUrl: string): boolean {
   try {

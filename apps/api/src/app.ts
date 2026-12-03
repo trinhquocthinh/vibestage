@@ -1,13 +1,18 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { ERROR_CODE } from '@vibestage/contracts';
 import { registerAnalyticsRoutes } from './features/analytics/presentation/analyticsRoutes.js';
+import { createCfAccessJwtVerifier } from './features/auth/infrastructure/cfAccessJwtVerifier.js';
+import { registerAccountRoutes } from './features/auth/presentation/accountRoutes.js';
 import { registerAuthRoutes } from './features/auth/presentation/authRoutes.js';
 import { registerHealthRoutes, type ApiBindings } from './features/health/presentation/healthRoutes.js';
+import { registerAdminOpsRoutes } from './features/moderation/presentation/adminOpsRoutes.js';
+import { registerModerationRoutes } from './features/moderation/presentation/moderationRoutes.js';
 import { registerMediaRoutes } from './features/scenes/presentation/mediaRoutes.js';
 import { registerSceneRoutes } from './features/scenes/presentation/sceneRoutes.js';
 import { registerSocialExportRoutes } from './features/social-exports/presentation/socialExportRoutes.js';
 import { registerStageProfileRoutes } from './features/stage-profiles/presentation/stageProfileRoutes.js';
 import { registerDevSeedSessionRoute } from './shared/auth/registerDevSeedSessionRoute.js';
+import { createAdminAuthMiddleware } from './shared/middleware/adminAuth.js';
 import { createCsrfOriginGuard } from './shared/middleware/csrfOriginGuard.js';
 import { apiErrorHandler } from './shared/middleware/errorHandler.js';
 import { registerRequestBodyLimits } from './shared/middleware/requestBodyLimit.js';
@@ -43,10 +48,14 @@ export function createApiApp(): OpenAPIHono<ApiBindings> {
 
   app.use('/api/*', createCsrfOriginGuard());
   registerRequestBodyLimits(app);
+  app.use('/api/v1/admin/*', createAdminAuthMiddleware(createCfAccessJwtVerifier()));
 
   registerHealthRoutes(app);
   registerAuthRoutes(app);
+  registerAccountRoutes(app);
   registerAnalyticsRoutes(app);
+  registerModerationRoutes(app);
+  registerAdminOpsRoutes(app);
   registerSceneRoutes(app);
   registerMediaRoutes(app);
   registerSocialExportRoutes(app);

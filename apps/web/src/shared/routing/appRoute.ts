@@ -5,6 +5,9 @@ export type AppRoute =
   | { readonly kind: 'studio'; readonly presetRef: string | null; readonly sceneId: string | null }
   | { readonly kind: 'builder' }
   | { readonly kind: 'public_stage'; readonly handle: string }
+  | { readonly kind: 'admin_moderation' }
+  | { readonly kind: 'settings' }
+  | { readonly kind: 'legal'; readonly slug: string | null }
   | { readonly kind: 'login' }
   | { readonly kind: 'onboarding_terms' }
   | { readonly kind: 'status' };
@@ -24,10 +27,29 @@ function safeDecodeSegment(segment: string): string {
   }
 }
 
+function parseLegalRoute(pathname: string): AppRoute | null {
+  if (pathname === '/legal') return { kind: 'legal', slug: null };
+  if (pathname.startsWith('/legal/')) {
+    const rest = pathname.slice('/legal/'.length);
+    return { kind: 'legal', slug: rest.length > 0 ? safeDecodeSegment(rest).toLowerCase() : null };
+  }
+  if (pathname === '/terms') return { kind: 'legal', slug: 'terms' };
+  if (pathname === '/privacy') return { kind: 'legal', slug: 'privacy' };
+  return null;
+}
+
 export function parseAppRoute(rawPathname: string): AppRoute {
   const pathname = normalizePathname(rawPathname);
+  const legalRoute = parseLegalRoute(pathname);
+  if (legalRoute) return legalRoute;
   if (pathname === '/status' || pathname.startsWith('/status/')) {
     return { kind: 'status' };
+  }
+  if (pathname === '/admin/moderation' || pathname.startsWith('/admin/moderation/')) {
+    return { kind: 'admin_moderation' };
+  }
+  if (pathname === '/settings' || pathname.startsWith('/settings/')) {
+    return { kind: 'settings' };
   }
   if (pathname === '/login' || pathname.startsWith('/login/')) {
     return { kind: 'login' };

@@ -2,6 +2,7 @@ import { OAUTH_PROVIDER, type OAuthProvider } from '@vibestage/contracts';
 import { useCallback } from 'react';
 import {
   loadLoginScreenState,
+  resolveGuestBackToStudioPath,
   startProviderOAuthFlow,
   type LoginScreenViewState,
 } from '../../../application/orchestrateAuthOnboarding.js';
@@ -121,7 +122,9 @@ export function LoginPage({ search, initialViewState }: LoginPageProps) {
 
   return (
     <AuthPageShell
-      backToPath={viewState.kind === 'ready' ? viewState.redirectPath : '/studio'}
+      backToPath={
+        viewState.kind === 'ready' ? resolveGuestBackToStudioPath(viewState.redirectPath) : '/studio'
+      }
       isReady={viewState.kind === 'ready'}
       loadingText="Checking authentication session..."
     >

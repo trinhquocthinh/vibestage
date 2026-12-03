@@ -81,6 +81,14 @@ export function StudioHeader({
         >
           Stage Builder
         </a>
+        <a
+          className="vs-studio-status-link"
+          href="/settings"
+          data-testid="studio-settings-link"
+          onClick={(e) => handleSpaLinkClick(e, '/settings')}
+        >
+          Settings
+        </a>
         <a className="vs-studio-status-link" href="/status" onClick={(e) => handleSpaLinkClick(e, '/status')}>
           System Status
         </a>

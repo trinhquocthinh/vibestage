@@ -1,0 +1,186 @@
+/* Trang Cài đặt Tài khoản S8 (/settings) — Khung trang, thanh điều hướng, nút, thông báo & trạng thái tải. */
+.vs-set-page {
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+.vs-set-page :is(button, a, input):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.vs-set-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--color-surface-1);
+  border-bottom: 1px solid var(--color-border);
+}
+.vs-set-topbar__in {
+  max-width: 1200px;
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 6px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.vs-set-brand,
+.vs-set-nav,
+.vs-set-top-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.vs-set-brand {
+  text-decoration: none;
+  color: var(--color-text-primary);
+  font: 700 1rem/1.2 var(--font-display);
+}
+.vs-set-brand__mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--color-accent);
+}
+.vs-set-nav-link {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  font: 500 0.875rem/1 var(--font-sans);
+}
+.vs-set-nav-link:hover,
+.vs-set-nav-link--on {
+  color: var(--color-text-primary);
+}
+.vs-set-nav-link--on {
+  border-bottom-color: var(--color-accent);
+  font-weight: 600;
+}
+.vs-set-initials-pill {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 0.75rem/1 var(--font-mono);
+}
+.vs-set-main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 36px 24px 64px;
+  display: grid;
+  gap: 20px;
+}
+.vs-set-title {
+  margin: 0 0 6px;
+  font: 700 1.75rem/1.2 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.vs-set-muted {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: 400 0.875rem/1.5 var(--font-sans);
+}
+.vs-set-mono {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.vs-set-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-primary);
+  font: 600 0.875rem/1 var(--font-sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.vs-set-btn--accent {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: 700;
+}
+.vs-set-btn--danger {
+  border-color: var(--color-danger-text);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+.vs-set-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.vs-set-banner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  font: 500 0.8125rem/1.45 var(--font-sans);
+}
+.vs-set-banner--success {
+  border-color: var(--color-success-text);
+  color: var(--color-success-text);
+}
+.vs-set-banner--error {
+  border-color: var(--color-danger-text);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+.vs-set-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.vs-set-skeleton {
+  height: 148px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+}
+.vs-set-footer {
+  padding-top: 8px;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+.vs-set-footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.vs-set-footer__link {
+  min-height: 44px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.vs-set-footer__link:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+}
+@media (max-width: 639px) {
+  .vs-set-topbar__in,
+  .vs-set-main {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
