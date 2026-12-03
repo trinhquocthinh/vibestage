@@ -1,3 +1,4 @@
+import { copyTextSafely } from '@web/shared/browser/browserEnvironment.js';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { BUILDER_PROFILE_STATUS_KEY, getBuilderI18n } from '../../../application/builderI18n.js';
 import {
@@ -41,10 +42,9 @@ function FormActions(
   }, [copied]);
   const onCopy = () => {
     if (!p.liveHref) return;
-    void navigator.clipboard
-      ?.writeText(`${window.location.origin}${p.liveHref}`)
-      .then(() => setCopied(true))
-      .catch(() => undefined);
+    void copyTextSafely(`${window.location.origin}${p.liveHref}`).then((ok) => {
+      if (ok) setCopied(true);
+    });
   };
   return (
     <div className="vs-stage-row">

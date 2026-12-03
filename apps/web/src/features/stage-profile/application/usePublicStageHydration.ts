@@ -1,9 +1,13 @@
+import {
+  isWebGLSupported,
+  readPrefersReducedMotion,
+  subscribeReducedMotionChange,
+} from '@web/shared/browser/browserEnvironment.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { selectActiveStageBlockId } from '../domain/publicStagePolicy.js';
 import type { PublicStageWebGLPort } from './ports/publicStagePort.js';
 
 const IO_THRESHOLDS = [0, 0.2, 0.25, 0.5, 0.75, 1];
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const HYDRATION_GESTURE_EVENTS = [
   'pointerdown',
   'pointermove',
@@ -12,11 +16,6 @@ const HYDRATION_GESTURE_EVENTS = [
   'scroll',
   'keydown',
 ] as const;
-
-function readPrefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
-}
 
 // Chỉ mở khóa tải WebGL sau tương tác đầu tiên của người dùng để bảo vệ LCP/TBT Mobile 4G (TC-054, NFR-1).
 function useInteractionHydrationGate(disabled: boolean) {
@@ -43,17 +42,11 @@ function useInteractionHydrationGate(disabled: boolean) {
 function useReducedMotionPreference(webglPort?: PublicStageWebGLPort): boolean {
   const [reduced, setReduced] = useState<boolean>(readPrefersReducedMotion);
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia(REDUCED_MOTION_QUERY);
-    if (media.matches) webglPort?.disposeAll();
-    const onChange = (event: { readonly matches: boolean }) => {
-      setReduced(event.matches);
-      if (event.matches) webglPort?.disposeAll();
-    };
-    media.addEventListener?.('change', onChange);
-    return () => {
-      media.removeEventListener?.('change', onChange);
-    };
+    if (readPrefersReducedMotion()) webglPort?.disposeAll();
+    return subscribeReducedMotionChange((matches) => {
+      setReduced(matches);
+      if (matches) webglPort?.disposeAll();
+    });
   }, [webglPort]);
   return reduced;
 }
@@ -111,7 +104,10 @@ function useTileVisibilityRatios(webglPort?: PublicStageWebGLPort) {
 // Hook điều phối Lazy WebGL Hydration (<= 1 khối active) theo IntersectionObserver, tương tác đầu & prefers-reduced-motion (TC-024, TC-025, TC-054).
 export function usePublicStageHydration(blockIds: readonly string[], webglPort?: PublicStageWebGLPort) {
   const prefersReducedMotion = useReducedMotionPreference(webglPort);
-  const { unlocked, unlockNow } = useInteractionHydrationGate(prefersReducedMotion);
+  const [webglUnavailable, setWebglUnavailable] = useState<boolean>(
+    () => !isWebGLSupported() || Boolean(webglPort?.isUnavailable?.()),
+  );
+  const { unlocked, unlockNow } = useInteractionHydrationGate(prefersReducedMotion || webglUnavailable);
   const { visibleRatios, registerTileRef } = useTileVisibilityRatios(webglPort);
   const [preferredBlockId, setPreferredBlockId] = useState<string | null>(null);
   const [contextLostIds, setContextLostIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -124,18 +120,25 @@ export function usePublicStageHydration(blockIds: readonly string[], webglPort?:
     [unlockNow],
   );
 
-  const markContextLost = useCallback((blockId: string) => {
-    setContextLostIds((prev) => {
-      if (prev.has(blockId)) return prev;
-      const next = new Set(prev);
-      next.add(blockId);
-      return next;
-    });
-  }, []);
+  const markContextLost = useCallback(
+    (blockId: string) => {
+      if (webglPort?.isUnavailable?.()) {
+        setWebglUnavailable(true);
+        return;
+      }
+      setContextLostIds((prev) => {
+        if (prev.has(blockId)) return prev;
+        const next = new Set(prev);
+        next.add(blockId);
+        return next;
+      });
+    },
+    [webglPort],
+  );
 
   const activeBlockId = useMemo(
     () =>
-      unlocked
+      unlocked && !webglUnavailable
         ? selectActiveStageBlockId({
             blockIds,
             visibleRatios,
@@ -144,7 +147,15 @@ export function usePublicStageHydration(blockIds: readonly string[], webglPort?:
             contextLostBlockIds: contextLostIds,
           })
         : null,
-    [unlocked, blockIds, visibleRatios, preferredBlockId, prefersReducedMotion, contextLostIds],
+    [
+      unlocked,
+      webglUnavailable,
+      blockIds,
+      visibleRatios,
+      preferredBlockId,
+      prefersReducedMotion,
+      contextLostIds,
+    ],
   );
 
   return { activeBlockId, prefersReducedMotion, registerTileRef, preferBlock, markContextLost };

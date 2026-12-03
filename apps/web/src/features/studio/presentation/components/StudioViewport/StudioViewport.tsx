@@ -1,3 +1,8 @@
+import {
+  isWebGLSupported,
+  readPrefersReducedMotion,
+  subscribeReducedMotionChange,
+} from '@web/shared/browser/browserEnvironment.js';
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import type { StudioParamValue } from '../../../application/orchestrateStudioActions.js';
 import type { MountedStudioScene, StudioScenePort } from '../../../application/ports/studioScenePort.js';
@@ -16,12 +21,6 @@ interface StudioViewportProps {
   readonly scenePort: StudioScenePort;
   readonly publishedPosterUrl: string | null;
   readonly onSceneHandleChange: (handle: MountedStudioScene | null) => void;
-}
-
-function readReducedMotionPreference(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    : false;
 }
 
 function attachViewportObservers(
@@ -45,16 +44,11 @@ function attachViewportObservers(
         })
       : null;
   observer?.observe(host);
-  const mediaQuery =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)')
-      : null;
-  const handleMotionChange = (event: MediaQueryListEvent) => handle.setReducedMotion(event.matches);
-  mediaQuery?.addEventListener('change', handleMotionChange);
+  const unsubscribeMotion = subscribeReducedMotionChange((matches) => handle.setReducedMotion(matches));
   return () => {
     canvas?.removeEventListener('webglcontextlost', handleLost);
     observer?.disconnect();
-    mediaQuery?.removeEventListener('change', handleMotionChange);
+    unsubscribeMotion();
   };
 }
 
@@ -67,11 +61,17 @@ async function mountSceneWithFallback(args: {
   readonly onMounted: (mounted: MountedStudioScene, detach: () => void) => void;
   readonly onFallback: (reason: string) => void;
 }): Promise<void> {
+  if (!isWebGLSupported()) {
+    if (!args.isCancelled()) {
+      args.onFallback('WebGL is unavailable on this device. Running in static preview mode.');
+    }
+    return;
+  }
   try {
     const mounted = await args.scenePort.mount(args.host, {
       presetId: args.presetId,
       initialParams: { ...args.initialParams },
-      reducedMotion: readReducedMotionPreference(),
+      reducedMotion: readPrefersReducedMotion(),
     });
     if (args.isCancelled()) {
       mounted.dispose();
@@ -181,7 +181,7 @@ export function StudioViewport(props: StudioViewportProps) {
   const tilt = useTiltSensorToggle(props.presetId, handleRef);
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!handleRef.current || readReducedMotionPreference()) return;
+    if (!handleRef.current || readPrefersReducedMotion()) return;
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     handleRef.current.setPointerTilt(

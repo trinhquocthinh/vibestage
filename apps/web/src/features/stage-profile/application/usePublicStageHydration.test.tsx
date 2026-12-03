@@ -76,7 +76,7 @@ vi.mock('react', () => ({
 
 import { usePublicStageHydration } from './usePublicStageHydration.js';
 
-function createFakeBrowserEnv(initialReducedMotion: boolean) {
+function createFakeBrowserEnv(initialReducedMotion: boolean, withWebGL = true) {
   let reducedMatches = initialReducedMotion;
   const mediaListeners = new Set<(event: { matches: boolean }) => void>();
   let ioCallback: ((entries: readonly { target: Element; intersectionRatio: number }[]) => void) | null =
@@ -101,6 +101,7 @@ function createFakeBrowserEnv(initialReducedMotion: boolean) {
 
   const windowListeners = new Map<string, Set<() => void>>();
   const fakeWindow = {
+    ...(withWebGL ? { WebGLRenderingContext: function WebGLRenderingContext() {} } : {}),
     matchMedia: vi.fn(() => ({
       get matches() {
         return reducedMatches;
@@ -211,5 +212,37 @@ describe('usePublicStageHydration (SPEC-008, BR-030, TC-024, TC-025)', () => {
 
     env.triggerIntersection([{ target: el1, intersectionRatio: 0.75 }]);
     expect(hookHarness.getStateUpdates()).toBe(updatesAfterFirst);
+  });
+
+  it('tắt hẳn WebGL toàn trang khi thiếu WebGLRenderingContext hoặc adapter báo isUnavailable() để không retry tile #2', () => {
+    const noGlEnv = createFakeBrowserEnv(false, false);
+    const el1 = { id: 'el1' } as unknown as HTMLElement;
+    const el2 = { id: 'el2' } as unknown as HTMLElement;
+    hookHarness.render(() => usePublicStageHydration(['b1', 'b2'])).registerTileRef('b1', el1);
+    noGlEnv.triggerIntersection([{ target: el1, intersectionRatio: 0.9 }]);
+    noGlEnv.triggerUserGesture('scroll');
+    expect(hookHarness.render(() => usePublicStageHydration(['b1', 'b2'])).activeBlockId).toBeNull();
+
+    hookHarness.reset();
+    const env = createFakeBrowserEnv(false, true);
+    let unavailable = false;
+    const port: PublicStageWebGLPort = {
+      mountTile: vi.fn(async () => null),
+      disposeAll: vi.fn(),
+      isUnavailable: () => unavailable,
+    };
+    const r1 = hookHarness.render(() => usePublicStageHydration(['b1', 'b2'], port));
+    r1.registerTileRef('b1', el1);
+    r1.registerTileRef('b2', el2);
+    env.triggerIntersection([
+      { target: el1, intersectionRatio: 0.9 },
+      { target: el2, intersectionRatio: 0.8 },
+    ]);
+    env.triggerUserGesture('scroll');
+    const r2 = hookHarness.render(() => usePublicStageHydration(['b1', 'b2'], port));
+    expect(r2.activeBlockId).toBe('b1');
+    unavailable = true;
+    r2.markContextLost('b1');
+    expect(hookHarness.render(() => usePublicStageHydration(['b1', 'b2'], port)).activeBlockId).toBeNull();
   });
 });

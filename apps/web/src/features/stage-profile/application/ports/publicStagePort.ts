@@ -42,4 +42,5 @@ export interface MountPublicStageTileInput {
 export interface PublicStageWebGLPort {
   mountTile(input: MountPublicStageTileInput): Promise<PublicStageWebGLHandle | null>;
   disposeAll(): void;
+  isUnavailable?(): boolean;
 }

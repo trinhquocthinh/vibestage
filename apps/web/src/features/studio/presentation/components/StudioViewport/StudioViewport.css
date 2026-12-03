@@ -185,6 +185,11 @@
     top: 8px;
     right: 8px;
   }
+
+  .vs-viewport__fallback {
+    padding: 56px 16px 44px;
+    overflow-y: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
