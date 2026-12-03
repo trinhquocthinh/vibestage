@@ -1,6 +1,7 @@
 import { createRoute, type OpenAPIHono } from '@hono/zod-openapi';
 import { ErrorEnvelopeSchema, HealthResponseSchema } from '@vibestage/contracts';
 import type { AuthenticatedActor } from '@api/shared/auth/resolveAuthenticatedActor.js';
+import type { AdminIdentity } from '@api/shared/middleware/adminAuth.js';
 import { checkHealth } from '../application/checkHealth.js';
 import { createD1HealthProbe } from '../infrastructure/d1HealthProbe.js';
 
@@ -8,6 +9,7 @@ export type ApiBindings = {
   Bindings: Env;
   Variables: {
     actor?: AuthenticatedActor;
+    admin?: AdminIdentity;
   };
 };
 

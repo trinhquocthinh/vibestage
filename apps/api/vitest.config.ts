@@ -18,12 +18,14 @@ export default defineConfig(async () => {
           bindings: {
             TEST_MIGRATIONS: migrations,
             SERVER_QUOTA_SALT: 'test-only-miniflare-quota-salt-64-hex-0123456789abcdef0123456789abcdef',
+            ADMIN_EMAILS: 'admin@vibestage.test',
           },
         },
       }),
     ],
     test: {
       include: ['tests/**/*.itest.ts'],
+      exclude: ['**/._*'],
     },
   };
 });
