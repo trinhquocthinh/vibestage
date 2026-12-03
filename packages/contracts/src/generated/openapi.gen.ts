@@ -670,6 +670,377 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/abuse-reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            targetType: 'stage_profile' | 'scene';
+            targetId: string;
+            /** @enum {string} */
+            reason: 'phishing' | 'copyright' | 'illegal_content' | 'impersonation';
+            details?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Created public abuse report in open status */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              id: string;
+              /** @enum {string} */
+              targetType: 'stage_profile' | 'scene';
+              targetId: string;
+              /** @enum {string} */
+              reason: 'phishing' | 'copyright' | 'illegal_content' | 'impersonation';
+              details: string | null;
+              /** @enum {string} */
+              status: 'open' | 'actioned_suspended' | 'dismissed';
+              resolutionNote: string | null;
+              resolvedByAdminEmail: string | null;
+              createdAt: string;
+              resolvedAt: string | null;
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/abuse-reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          status?: 'open' | 'actioned_suspended' | 'dismissed';
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Admin moderation queue sorted by 24h SLA deadline */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: {
+                id: string;
+                /** @enum {string} */
+                targetType: 'stage_profile' | 'scene';
+                targetId: string;
+                /** @enum {string} */
+                reason: 'phishing' | 'copyright' | 'illegal_content' | 'impersonation';
+                details: string | null;
+                /** @enum {string} */
+                status: 'open' | 'actioned_suspended' | 'dismissed';
+                resolutionNote: string | null;
+                resolvedByAdminEmail: string | null;
+                createdAt: string;
+                resolvedAt: string | null;
+                targetLabel: string | null;
+                targetStatus: string | null;
+                slaDeadlineAt: string;
+              }[];
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/abuse-reports/{reportId}/resolve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          reportId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            decision: 'suspend' | 'dismiss';
+            resolutionNote: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Resolved abuse report with optional immediate target suspension */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              id: string;
+              /** @enum {string} */
+              targetType: 'stage_profile' | 'scene';
+              targetId: string;
+              /** @enum {string} */
+              reason: 'phishing' | 'copyright' | 'illegal_content' | 'impersonation';
+              details: string | null;
+              /** @enum {string} */
+              status: 'open' | 'actioned_suspended' | 'dismissed';
+              resolutionNote: string | null;
+              resolvedByAdminEmail: string | null;
+              createdAt: string;
+              resolvedAt: string | null;
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/scene-presets': {
     parameters: {
       query?: never;

@@ -4,6 +4,7 @@ import { registerAnalyticsRoutes } from './features/analytics/presentation/analy
 import { createCfAccessJwtVerifier } from './features/auth/infrastructure/cfAccessJwtVerifier.js';
 import { registerAuthRoutes } from './features/auth/presentation/authRoutes.js';
 import { registerHealthRoutes, type ApiBindings } from './features/health/presentation/healthRoutes.js';
+import { registerModerationRoutes } from './features/moderation/presentation/moderationRoutes.js';
 import { registerMediaRoutes } from './features/scenes/presentation/mediaRoutes.js';
 import { registerSceneRoutes } from './features/scenes/presentation/sceneRoutes.js';
 import { registerSocialExportRoutes } from './features/social-exports/presentation/socialExportRoutes.js';
@@ -50,6 +51,7 @@ export function createApiApp(): OpenAPIHono<ApiBindings> {
   registerHealthRoutes(app);
   registerAuthRoutes(app);
   registerAnalyticsRoutes(app);
+  registerModerationRoutes(app);
   registerSceneRoutes(app);
   registerMediaRoutes(app);
   registerSocialExportRoutes(app);

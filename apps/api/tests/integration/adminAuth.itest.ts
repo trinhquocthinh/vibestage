@@ -165,13 +165,13 @@ describe('Admin Cloudflare Access Middleware Integration (E5-S1-T1, TC-052, TC-0
   it('admin hợp lệ với Cf-Access-Jwt-Assertion RS256 và email trong ADMIN_EMAILS đi qua adminAuth và gắn c.var.admin', async () => {
     const jwt = await signAccessJwt(privateKey, 'Admin@VibeStage.Test');
 
-    // Trên worker thật, route /api/v1/admin/abuse-reports được cài ở E5-S1-T2 nên qua được middleware sẽ gặp 404 ERR_NOT_FOUND.
+    // Route /api/v1/admin/abuse-reports đã được cài ở E5-S1-T2a nên admin hợp lệ nhận 200 { items }.
     const workerRes = await SELF.fetch(`${ORIGIN}/api/v1/admin/abuse-reports`, {
       headers: { 'Cf-Access-Jwt-Assertion': jwt },
     });
-    expect(workerRes.status).toBe(404);
+    expect(workerRes.status).toBe(200);
     expect(workerRes.headers.get('cache-control')).toBe('no-store');
-    expect(((await workerRes.json()) as { error: { code: string } }).error.code).toBe('ERR_NOT_FOUND');
+    expect(Array.isArray(((await workerRes.json()) as { items?: unknown[] }).items)).toBe(true);
 
     // Kiểm tra trực tiếp c.var.admin được gắn email chuẩn hóa khi đi qua middleware với env Miniflare thật.
     const probeApp = new OpenAPIHono<ApiBindings>();
