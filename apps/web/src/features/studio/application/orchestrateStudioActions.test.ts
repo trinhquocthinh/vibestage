@@ -86,8 +86,10 @@ const PUBLISHED: SceneDto = {
 const mockApi = (overrides: Partial<StudioApiPort> = {}): StudioApiPort => ({
   listPresets: vi.fn(async () => [PRESET]),
   getSessionUser: vi.fn(async () => USER),
+  getSceneById: vi.fn(async () => PUBLISHED),
   createDraftScene: vi.fn(async () => DRAFT),
   publishSceneWithPoster: vi.fn(async () => PUBLISHED),
+  unpublishScene: vi.fn(async () => DRAFT),
   ...overrides,
 });
 

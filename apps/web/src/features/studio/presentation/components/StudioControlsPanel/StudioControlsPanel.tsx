@@ -1,3 +1,4 @@
+import { handleSpaLinkClick } from '@web/shared/routing/appRoute.js';
 import type {
   PublishedSceneSnapshot,
   StudioParamGroup,
@@ -13,6 +14,7 @@ interface StudioControlsPanelProps {
   readonly draftInputs: Readonly<Record<string, StudioParamValue>>;
   readonly fieldErrors: Readonly<Record<string, string>>;
   readonly isPublishing: boolean;
+  readonly isUnpublishing?: boolean | undefined;
   readonly publishError: string | null;
   readonly handoffNotice: string | null;
   readonly publishedScene: PublishedSceneSnapshot | null;
@@ -20,6 +22,7 @@ interface StudioControlsPanelProps {
   readonly onParameterChange: (paramKey: string, rawValue: StudioParamValue) => void;
   readonly onOpenExport: () => void;
   readonly onPublish: () => void;
+  readonly onUnpublishScene?: (() => void) | undefined;
 }
 
 function SceneTitleSection({
@@ -59,6 +62,13 @@ function SceneTitleSection({
   );
 }
 
+const SCENE_CARD_TITLE: Record<PublishedSceneSnapshot['status'], string> = {
+  published: 'Published R2 Poster',
+  draft: 'Saved Scene Draft',
+  archived_by_downgrade: 'Archived Scene',
+  suspended: 'Suspended Scene',
+};
+
 function PublishedPosterCard({ scene }: { readonly scene: PublishedSceneSnapshot }) {
   return (
     <section
@@ -68,9 +78,14 @@ function PublishedPosterCard({ scene }: { readonly scene: PublishedSceneSnapshot
     >
       <div className="vs-poster-card__header">
         <h2 id="published-r2-poster-heading" className="vs-poster-card__title">
-          {scene.status === 'published' ? 'Published R2 Poster' : 'Saved Scene Draft'}
+          {SCENE_CARD_TITLE[scene.status]}
         </h2>
-        <span className="vs-poster-card__status">{scene.status.toUpperCase()}</span>
+        <span
+          className={`vs-poster-card__status vs-poster-card__status--${scene.status}`}
+          data-testid="studio-saved-scene-status"
+        >
+          {scene.status.toUpperCase()}
+        </span>
       </div>
       <dl className="vs-poster-card__meta">
         <div>
@@ -92,43 +107,49 @@ function PublishedPosterCard({ scene }: { readonly scene: PublishedSceneSnapshot
           </a>
         </>
       ) : null}
+      <a
+        className="vs-poster-card__link"
+        href="/builder"
+        data-testid="studio-manage-builder-link"
+        onClick={(e) => handleSpaLinkClick(e, '/builder')}
+      >
+        Manage in Stage Builder →
+      </a>
     </section>
   );
 }
 
-function StudioActionsFooter({
-  handoffNotice,
-  publishError,
-  isPublishing,
-  hasValidationErrors,
-  onOpenExport,
-  onPublish,
-}: {
+function StudioActionsFooter(p: {
   readonly handoffNotice: string | null;
   readonly publishError: string | null;
   readonly isPublishing: boolean;
+  readonly isUnpublishing: boolean;
+  readonly isSuspended: boolean;
+  readonly canRevertToDraft: boolean;
   readonly hasValidationErrors: boolean;
   readonly onOpenExport: () => void;
   readonly onPublish: () => void;
+  readonly onUnpublishScene?: (() => void) | undefined;
 }) {
+  const busy = p.isPublishing || p.isUnpublishing;
   return (
     <div className="vs-controls__actions">
-      {handoffNotice ? (
+      {p.handoffNotice ? (
         <p className="vs-handoff-warning" role="status" data-testid="studio-pro-draft-warning">
-          {handoffNotice}
+          {p.handoffNotice}
         </p>
       ) : null}
-      {publishError ? (
-        <p className="vs-publish-error" role="alert">
-          {publishError}
+      {p.publishError ? (
+        <p className="vs-publish-error" role="alert" data-testid="studio-publish-error">
+          {p.publishError}
         </p>
       ) : null}
       <button
         type="button"
         className="vs-btn-primary"
         data-testid="studio-open-export-btn"
-        disabled={hasValidationErrors}
-        onClick={onOpenExport}
+        disabled={p.hasValidationErrors}
+        onClick={p.onOpenExport}
       >
         Export Image
       </button>
@@ -136,11 +157,22 @@ function StudioActionsFooter({
         type="button"
         className="vs-btn-secondary"
         data-testid="studio-save-scene-btn"
-        disabled={isPublishing || hasValidationErrors}
-        onClick={onPublish}
+        disabled={busy || p.isSuspended || p.hasValidationErrors}
+        onClick={p.onPublish}
       >
-        {isPublishing ? 'Publishing Scene...' : 'Save & Publish Scene'}
+        {p.isPublishing ? 'Publishing Scene...' : 'Save & Publish Scene'}
       </button>
+      {p.canRevertToDraft && p.onUnpublishScene ? (
+        <button
+          type="button"
+          className="vs-btn-secondary"
+          data-testid="studio-unpublish-scene-btn"
+          disabled={busy}
+          onClick={p.onUnpublishScene}
+        >
+          {p.isUnpublishing ? 'Reverting to Draft...' : 'Revert to Draft'}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -152,6 +184,7 @@ export function StudioControlsPanel({
   draftInputs,
   fieldErrors,
   isPublishing,
+  isUnpublishing = false,
   publishError,
   handoffNotice,
   publishedScene,
@@ -159,11 +192,12 @@ export function StudioControlsPanel({
   onParameterChange,
   onOpenExport,
   onPublish,
+  onUnpublishScene,
 }: StudioControlsPanelProps) {
   const hasValidationErrors = Boolean(titleError) || Object.keys(fieldErrors).length > 0;
 
   return (
-    <aside className="vs-controls" aria-label="Scene Parameter Controls">
+    <section className="vs-controls" aria-label="Scene Parameter Controls">
       <SceneTitleSection title={title} titleError={titleError} onTitleChange={onTitleChange} />
 
       {parameterGroups.map((group) => (
@@ -185,12 +219,16 @@ export function StudioControlsPanel({
         handoffNotice={handoffNotice}
         publishError={publishError}
         isPublishing={isPublishing}
+        isUnpublishing={isUnpublishing}
+        isSuspended={publishedScene?.status === 'suspended'}
+        canRevertToDraft={publishedScene !== null && publishedScene.status === 'published'}
         hasValidationErrors={hasValidationErrors}
         onOpenExport={onOpenExport}
         onPublish={onPublish}
+        onUnpublishScene={onUnpublishScene}
       />
 
       {publishedScene ? <PublishedPosterCard scene={publishedScene} /> : null}
-    </aside>
+    </section>
   );
 }

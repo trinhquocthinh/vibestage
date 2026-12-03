@@ -1,7 +1,8 @@
 @import 'tailwindcss';
 
 /* Design Tokens chuẩn WCAG 2.2 AA (09-design-criteria.md §3). */
-:root {
+:root,
+[data-theme='light'] {
   --color-bg: #fafafa;
   --color-surface-1: #ffffff;
   --color-surface-2: #f4f4f5;

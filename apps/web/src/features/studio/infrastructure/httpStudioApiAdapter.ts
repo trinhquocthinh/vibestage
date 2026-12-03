@@ -55,6 +55,19 @@ async function fetchSessionUser(baseUrl: string): Promise<StudioSessionIdentity 
   }
 }
 
+async function requestSceneDto(url: string, init: RequestInit, fallbackError: string): Promise<SceneDto> {
+  const response = await fetch(url, { credentials: 'include', ...init });
+  const payload = await readJsonSafe(response);
+  if (!response.ok) {
+    throw parseApiError(payload, fallbackError, response.status);
+  }
+  const parsedScene = SceneDtoSchema.safeParse(payload);
+  if (!parsedScene.success) {
+    throw new StudioApiError('ERR_INTERNAL', 'Malformed scene payload returned by API.', response.status);
+  }
+  return parsedScene.data;
+}
+
 async function patchSceneWithPoster(baseUrl: string, input: PublishSceneWithPosterInput): Promise<SceneDto> {
   const formData = new FormData();
   formData.set('title', input.title);
@@ -64,21 +77,11 @@ async function patchSceneWithPoster(baseUrl: string, input: PublishSceneWithPost
     type: input.posterBlob.type || 'image/webp',
   });
   formData.set('poster', posterFile);
-
-  const response = await fetch(`${baseUrl}/api/v1/scenes/${encodeURIComponent(input.sceneId)}`, {
-    method: 'PATCH',
-    credentials: 'include',
-    body: formData,
-  });
-  const payload = await readJsonSafe(response);
-  if (!response.ok) {
-    throw parseApiError(payload, 'Failed to publish scene with ScenePoster.', response.status);
-  }
-  const parsedScene = SceneDtoSchema.safeParse(payload);
-  if (!parsedScene.success) {
-    throw new StudioApiError('ERR_INTERNAL', 'Malformed scene payload returned by API.', response.status);
-  }
-  return parsedScene.data;
+  return requestSceneDto(
+    `${baseUrl}/api/v1/scenes/${encodeURIComponent(input.sceneId)}`,
+    { method: 'PATCH', body: formData },
+    'Failed to publish scene with ScenePoster.',
+  );
 }
 
 async function postValidatedJson<TResponse>(
@@ -121,6 +124,13 @@ export function createHttpStudioApiAdapter(baseUrl = ''): StudioApiPort & Social
 
     getSessionUser: () => fetchSessionUser(baseUrl),
 
+    getSceneById: (sceneId: string) =>
+      requestSceneDto(
+        `${baseUrl}/api/v1/scenes/${encodeURIComponent(sceneId)}`,
+        { method: 'GET' },
+        'Failed to load scene details.',
+      ),
+
     async createDraftScene(input: CreateDraftSceneInput): Promise<SceneDto> {
       const { data, error, response } = await client.POST('/api/v1/scenes', {
         body: { presetId: input.presetId, title: input.title, parameters: input.parameters },
@@ -132,6 +142,17 @@ export function createHttpStudioApiAdapter(baseUrl = ''): StudioApiPort & Social
     },
 
     publishSceneWithPoster: (input: PublishSceneWithPosterInput) => patchSceneWithPoster(baseUrl, input),
+
+    unpublishScene: (sceneId: string) =>
+      requestSceneDto(
+        `${baseUrl}/api/v1/scenes/${encodeURIComponent(sceneId)}`,
+        {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ targetStatus: 'draft' }),
+        },
+        'Failed to revert scene to draft.',
+      ),
 
     authorizeSocialExport: (input: AuthorizeSocialExportBodyDto): Promise<AuthorizeSocialExportResponseDto> =>
       postValidatedJson(

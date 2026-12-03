@@ -36,10 +36,16 @@ function makeApiPort(overrides: Partial<StudioApiPort> = {}): StudioApiPort {
   return {
     listPresets: vi.fn(async () => SAMPLE_PRESETS),
     getSessionUser: vi.fn(async () => null),
+    getSceneById: vi.fn(async () => {
+      throw new Error('not called');
+    }),
     createDraftScene: vi.fn(async () => {
       throw new Error('not called');
     }),
     publishSceneWithPoster: vi.fn(async () => {
+      throw new Error('not called');
+    }),
+    unpublishScene: vi.fn(async () => {
       throw new Error('not called');
     }),
     ...overrides,

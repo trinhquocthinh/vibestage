@@ -27,6 +27,10 @@ function makeWebp(seed: number): Uint8Array {
   return b;
 }
 
+function getScene(sceneId: string, cookie?: string) {
+  return SELF.fetch(`${ORIGIN}/api/v1/scenes/${sceneId}`, cookie ? { headers: { cookie } } : undefined);
+}
+
 function sendJson(path: string, method: 'POST' | 'PATCH', body: unknown, cookie?: string) {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (cookie) headers.cookie = cookie;
@@ -105,23 +109,15 @@ describe('Scenes Save/Publish & Media R2 Integration (E1-S1-T2)', () => {
     expect(forged.status).toBe(201);
     expect(((await forged.json()) as { ownerId: string }).ownerId).toBe(memberA.userId);
 
+    const proPayload = { presetId: 'preset_pro_1', title: 'Pro', parameters: PARAMS };
     await expectErr(
-      await sendJson(
-        '/api/v1/scenes',
-        'POST',
-        { presetId: 'preset_pro_1', title: 'Pro', parameters: PARAMS },
-        memberA.cookie,
-      ),
+      await sendJson('/api/v1/scenes', 'POST', proPayload, memberA.cookie),
       403,
       'ERR_PRO_PLAN_REQUIRED',
     );
+    const depPayload = { presetId: 'preset_dep_1', title: 'Dep', parameters: PARAMS };
     await expectErr(
-      await sendJson(
-        '/api/v1/scenes',
-        'POST',
-        { presetId: 'preset_dep_1', title: 'Dep', parameters: PARAMS },
-        memberA.cookie,
-      ),
+      await sendJson('/api/v1/scenes', 'POST', depPayload, memberA.cookie),
       409,
       'ERR_PRESET_DEPRECATED',
     );
@@ -168,20 +164,46 @@ describe('Scenes Save/Publish & Media R2 Integration (E1-S1-T2)', () => {
     expect(pub1.status).toBe('published');
 
     const mediaRes = await SELF.fetch(`${ORIGIN}${pub1.poster.url}`);
-    expect(mediaRes.status).toBe(200);
-    expect(mediaRes.headers.get('content-type')).toBe('image/webp');
+    expect([mediaRes.status, mediaRes.headers.get('content-type')]).toEqual([200, 'image/webp']);
     expect(mediaRes.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
-    expect(mediaRes.headers.get('x-content-type-options')).toBe('nosniff');
-    expect(mediaRes.headers.get('content-security-policy')).toBe("default-src 'none'");
+    expect([
+      mediaRes.headers.get('x-content-type-options'),
+      mediaRes.headers.get('content-security-policy'),
+    ]).toEqual(['nosniff', "default-src 'none'"]);
     const etag = mediaRes.headers.get('etag') ?? '';
     expect(new Uint8Array(await mediaRes.arrayBuffer())).toEqual(webp1);
     expect(
       (await SELF.fetch(`${ORIGIN}${pub1.poster.url}`, { headers: { 'if-none-match': etag } })).status,
     ).toBe(304);
 
-    // TR-4 & TC-019: dọn R2 cũ; chặn traversal; chặn user khác & suspended.
+    // TR-4 & TC-019: dọn R2 cũ; thu hồi về draft không cần poster; chặn traversal; chặn user khác & suspended.
     expect((await patchPoster(created.id, memberA.cookie, 'Live 2', makeWebp(22))).status).toBe(200);
     expect(await env.MEDIA_BUCKET.get(pub1.poster.r2Key)).toBeNull();
+
+    // GET /api/v1/scenes/:sceneId (SPEC-006): 401 guest, 403 non-owner, 404 missing, 200 owner.
+    expect((await getScene(created.id)).status).toBe(401);
+    await expectErr(await getScene(created.id, memberB.cookie), 403, 'ERR_FORBIDDEN_NOT_OWNER');
+    await expectErr(await getScene('scn_does_not_exist', memberA.cookie), 404, 'ERR_SCENE_NOT_FOUND');
+    const getOwnRes = await getScene(created.id, memberA.cookie);
+    expect(getOwnRes.status).toBe(200);
+    const ownScene = (await getOwnRes.json()) as {
+      id: string;
+      status: string;
+      poster: { url: string } | null;
+    };
+    expect([ownScene.id, ownScene.status]).toEqual([created.id, 'published']);
+    expect(ownScene.poster?.url).toMatch(/^\/media\/posters\//);
+
+    // TC-019: PATCH { targetStatus: 'draft' } không cần poster trả status = 'draft'.
+    const unpubRes = await sendJson(
+      `/api/v1/scenes/${created.id}`,
+      'PATCH',
+      { targetStatus: 'draft' },
+      memberA.cookie,
+    );
+    expect(unpubRes.status).toBe(200);
+    expect(((await unpubRes.json()) as { status: string }).status).toBe('draft');
+
     expect((await createApiApp().fetch(new Request(`${ORIGIN}/media/../secret`), env)).status).toBe(404);
     expect((await SELF.fetch(`${ORIGIN}/media/posters/..%2fsecret`)).status).toBe(404);
     await expectErr(
@@ -199,14 +221,13 @@ describe('Scenes Save/Publish & Media R2 Integration (E1-S1-T2)', () => {
 
   it('chặn title toàn khoảng trắng (400) và poster vượt ngưỡng 5 MB (413) qua multipart', async () => {
     const member = await seedSession('guard_user', 'free');
-    const created = (await (
-      await sendJson(
-        '/api/v1/scenes',
-        'POST',
-        { presetId: 'preset_3d_tilt', title: 'Guard', parameters: PARAMS },
-        member.cookie,
-      )
-    ).json()) as { id: string };
+    const createdRes = await sendJson(
+      '/api/v1/scenes',
+      'POST',
+      { presetId: 'preset_3d_tilt', title: 'Guard', parameters: PARAMS },
+      member.cookie,
+    );
+    const created = (await createdRes.json()) as { id: string };
 
     const blankTitleForm = new FormData();
     blankTitleForm.set('title', '   ');
@@ -219,10 +240,8 @@ describe('Scenes Save/Publish & Media R2 Integration (E1-S1-T2)', () => {
       400,
       'ERR_BAD_REQUEST',
     );
-
-    const oversized = new Uint8Array(5_242_881);
     await expectErr(
-      await patchPoster(created.id, member.cookie, 'Too Big', oversized),
+      await patchPoster(created.id, member.cookie, 'Too Big', new Uint8Array(5_242_881)),
       413,
       'ERR_MEDIA_TOO_LARGE',
     );

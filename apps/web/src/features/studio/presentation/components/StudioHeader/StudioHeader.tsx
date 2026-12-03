@@ -73,6 +73,14 @@ export function StudioHeader({
         <span className="vs-studio-quota" data-testid="studio-header-quota">
           {remainingQuota}/{maxDailyQuota} exports today
         </span>
+        <a
+          className="vs-studio-status-link"
+          href="/builder"
+          data-testid="studio-builder-link"
+          onClick={(e) => handleSpaLinkClick(e, '/builder')}
+        >
+          Stage Builder
+        </a>
         <a className="vs-studio-status-link" href="/status" onClick={(e) => handleSpaLinkClick(e, '/status')}>
           System Status
         </a>

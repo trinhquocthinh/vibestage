@@ -28,6 +28,17 @@ export { SCENE_PRESET_TIER, type ScenePresetTier } from './enums/presetTier.js';
 export { SCENE_STATUS, type SceneStatus } from './enums/sceneStatus.js';
 export { SOCIAL_ASPECT_RATIO, type SocialAspectRatio } from './enums/socialAspectRatio.js';
 export { SOCIAL_EXPORT_SCALE, type SocialExportScale } from './enums/socialExportScale.js';
+export {
+  STAGE_BLOCK_STATUS,
+  StageBlockStatusSchema,
+  type StageBlockStatus,
+} from './enums/stageBlockStatus.js';
+export { STAGE_GRID_SPAN, StageGridSpanSchema, type StageGridSpan } from './enums/stageGridSpan.js';
+export {
+  STAGE_PROFILE_STATUS,
+  StageProfileStatusSchema,
+  type StageProfileStatus,
+} from './enums/stageProfileStatus.js';
 export { SUBSCRIPTION_PLAN, type SubscriptionPlan } from './enums/subscriptionPlan.js';
 export {
   MAX_PRODUCT_EVENT_BATCH_SIZE,
@@ -47,14 +58,24 @@ export {
   type HealthResponseDto,
 } from './schemas/health.js';
 export {
+  BLOCKED_TARGET_URL_DOMAINS,
+  MAX_SAFE_URL_LENGTH,
+  validateSafeUrl,
+  type SafeUrlValidationResult,
+} from './schemas/safeUrl.js';
+export {
   CornerSignatureModeSchema,
   CreateSceneBodySchema,
   MAX_SCENE_POSTER_BYTES,
+  RemixedSceneDraftDtoSchema,
+  RemixPublicSceneResponseSchema,
   SceneDtoSchema,
   ScenePosterDtoSchema,
   UpdateSceneJsonBodySchema,
   UpdateSceneTargetStatusSchema,
   type CreateSceneBodyDto,
+  type RemixedSceneDraftDto,
+  type RemixPublicSceneResponse,
   type SceneDto,
   type ScenePosterDto,
   type UpdateSceneJsonBodyDto,
@@ -129,3 +150,27 @@ export {
   type SocialExportSignatureInputDto,
   type SocialExportSlideInputDto,
 } from './schemas/socialExport.js';
+export {
+  RESERVED_STAGE_HANDLES,
+  STAGE_HANDLE_PATTERN,
+  validateStageHandle,
+  type StageHandleValidationResult,
+} from './schemas/stageHandle.js';
+export {
+  MyStageProfileResponseSchema,
+  MyStageProfileSceneItemSchema,
+  PublicStageBlockDtoSchema,
+  PublicStageViewDtoSchema,
+  StageBlockDtoSchema,
+  StageBlockInputSchema,
+  StageProfileDtoSchema,
+  UpsertStageProfileRequestSchema,
+  type MyStageProfileResponse,
+  type MyStageProfileSceneItem,
+  type PublicStageBlockDto,
+  type PublicStageViewDto,
+  type StageBlockDto,
+  type StageBlockInput,
+  type StageProfileDto,
+  type UpsertStageProfileRequest,
+} from './schemas/stageProfile.js';

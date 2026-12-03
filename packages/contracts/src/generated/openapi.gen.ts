@@ -967,7 +967,124 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          sceneId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Owned scene details */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              id: string;
+              ownerId: string;
+              presetId: string;
+              schemaVersion: number;
+              title: string;
+              parameters: {
+                [key: string]: string | number | boolean;
+              };
+              /** @enum {string} */
+              cornerSignatureMode: 'platform_badge' | 'custom_handle' | 'none';
+              customSignatureHandle: string | null;
+              allowRemix: boolean;
+              /** @enum {string} */
+              status: 'draft' | 'published' | 'archived_by_downgrade' | 'suspended';
+              remixCount: number;
+              poster: {
+                url: string;
+                r2Key: string;
+                contentHash: string;
+                width: number;
+                height: number;
+                updatedAt: string;
+              } | null;
+              createdAt: string;
+              updatedAt: string;
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
     put?: never;
     post?: never;
     delete?: never;
@@ -1139,6 +1256,168 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/api/v1/scenes/{sceneId}/remix': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          sceneId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Sanitized remix draft requiring Pro plan before saving */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              remixedSceneDraft: {
+                id: string | null;
+                presetId: string;
+                presetSlug: string;
+                /** @enum {string} */
+                presetTier: 'free' | 'pro';
+                schemaVersion: number;
+                title: string;
+                parameters: {
+                  [key: string]: string | number | boolean;
+                };
+                /** @enum {string} */
+                status: 'draft';
+              };
+              requiresProToSave: boolean;
+            };
+          };
+        };
+        /** @description Created and persisted remixed draft scene */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              remixedSceneDraft: {
+                id: string | null;
+                presetId: string;
+                presetSlug: string;
+                /** @enum {string} */
+                presetTier: 'free' | 'pro';
+                schemaVersion: number;
+                title: string;
+                parameters: {
+                  [key: string]: string | number | boolean;
+                };
+                /** @enum {string} */
+                status: 'draft';
+              };
+              requiresProToSave: boolean;
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/api/v1/social-exports/authorize': {
@@ -1407,6 +1686,419 @@ export interface paths {
         };
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/stage-profiles/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Authenticated owner stage profile, view counter, and owned scenes summary */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              profile: {
+                id: string;
+                ownerId: string;
+                handle: string;
+                displayName: string;
+                bio: string | null;
+                hideFooterBadge: boolean;
+                ogPosterR2Key: string | null;
+                ogPosterUrl: string | null;
+                /** @enum {string} */
+                status: 'draft' | 'published' | 'suspended';
+                viewCount: number;
+                blocks: {
+                  id: string;
+                  sceneId: string;
+                  /** @enum {string} */
+                  gridSpan: '1x1' | '2x1' | '2x2';
+                  orderIndex: number;
+                  targetUrl: string | null;
+                  /** @enum {string} */
+                  status: 'published' | 'archived_by_downgrade';
+                  createdAt: string;
+                }[];
+                createdAt: string;
+                updatedAt: string;
+              } | null;
+              profileViews: number;
+              scenes: {
+                sceneId: string;
+                title: string;
+                presetId: string;
+                /** @enum {string} */
+                status: 'draft' | 'published' | 'archived_by_downgrade' | 'suspended';
+                remixCount: number;
+                posterUrl: string | null;
+              }[];
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          'application/json': {
+            handle: string;
+            displayName: string;
+            bio?: string | null;
+            hideFooterBadge?: boolean;
+            /** @enum {string} */
+            targetStatus: 'draft' | 'published';
+            blocks: {
+              sceneId: string;
+              /** @enum {string} */
+              gridSpan: '1x1' | '2x1' | '2x2';
+              orderIndex: number;
+              targetUrl?: string | null;
+            }[];
+          };
+          'multipart/form-data': {
+            payload: string;
+            /** Format: binary */
+            ogPosterBlob?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Saved or published stage profile */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              id: string;
+              ownerId: string;
+              handle: string;
+              displayName: string;
+              bio: string | null;
+              hideFooterBadge: boolean;
+              ogPosterR2Key: string | null;
+              ogPosterUrl: string | null;
+              /** @enum {string} */
+              status: 'draft' | 'published' | 'suspended';
+              viewCount: number;
+              blocks: {
+                id: string;
+                sceneId: string;
+                /** @enum {string} */
+                gridSpan: '1x1' | '2x1' | '2x2';
+                orderIndex: number;
+                targetUrl: string | null;
+                /** @enum {string} */
+                status: 'published' | 'archived_by_downgrade';
+                createdAt: string;
+              }[];
+              createdAt: string;
+              updatedAt: string;
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        413: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/stage-profiles/public/{handle}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          handle: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Public stage profile view without PII and filtered to published blocks/scenes */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              handle: string;
+              displayName: string;
+              bio: string | null;
+              showFooterBadge: boolean;
+              ogPosterUrl: string | null;
+              blocks: {
+                id: string;
+                sceneId: string;
+                title: string;
+                presetId: string;
+                presetSlug: string;
+                /** @enum {string} */
+                presetTier: 'free' | 'pro';
+                schemaVersion: number;
+                parameters: {
+                  [key: string]: string | number | boolean;
+                };
+                allowRemix: boolean;
+                /** @enum {string} */
+                gridSpan: '1x1' | '2x1' | '2x2';
+                orderIndex: number;
+                targetUrl: string | null;
+                posterUrl: string | null;
+                posterWidth: number | null;
+                posterHeight: number | null;
+              }[];
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        500: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;

@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./canvas2d": {
+      "types": "./dist/canvas2d/renderStageOgImage.d.ts",
+      "import": "./dist/canvas2d/renderStageOgImage.js"
     }
   },
   "scripts": {

@@ -3,6 +3,8 @@
 export type AppRoute =
   | { readonly kind: 'catalog' }
   | { readonly kind: 'studio'; readonly presetRef: string | null; readonly sceneId: string | null }
+  | { readonly kind: 'builder' }
+  | { readonly kind: 'public_stage'; readonly handle: string }
   | { readonly kind: 'login' }
   | { readonly kind: 'onboarding_terms' }
   | { readonly kind: 'status' };
@@ -32,6 +34,19 @@ export function parseAppRoute(rawPathname: string): AppRoute {
   }
   if (pathname === '/onboarding/terms' || pathname.startsWith('/onboarding/terms/')) {
     return { kind: 'onboarding_terms' };
+  }
+  if (pathname === '/builder' || pathname.startsWith('/builder/')) {
+    return { kind: 'builder' };
+  }
+  if (pathname === '/stages') {
+    return { kind: 'public_stage', handle: '' };
+  }
+  if (pathname.startsWith('/stages/')) {
+    const rest = pathname.slice('/stages/'.length);
+    if (rest.length === 0 || rest.includes('/')) {
+      return { kind: 'public_stage', handle: '' };
+    }
+    return { kind: 'public_stage', handle: safeDecodeSegment(rest) };
   }
   if (pathname === '/studio') {
     return { kind: 'studio', presetRef: null, sceneId: null };

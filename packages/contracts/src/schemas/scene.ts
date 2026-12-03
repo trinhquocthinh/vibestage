@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { CORNER_SIGNATURE_MODE } from '../enums/cornerSignatureMode.js';
 import { SCENE_STATUS } from '../enums/sceneStatus.js';
 import { SceneParameterValueMapSchema } from './sceneParams.js';
-import { SceneStatusSchema } from './scenePreset.js';
+import { ScenePresetTierSchema, SceneStatusSchema } from './scenePreset.js';
 
 export const CornerSignatureModeSchema = z.enum([
   CORNER_SIGNATURE_MODE.PLATFORM_BADGE,
@@ -68,3 +68,25 @@ export const UpdateSceneJsonBodySchema = z.object({
 });
 
 export type UpdateSceneJsonBodyDto = z.infer<typeof UpdateSceneJsonBodySchema>;
+
+// Bản nháp Scene sinh ra sau khi nhân bản một cảnh công khai đã lọc dữ liệu riêng tư (SPEC-009, BR-034, BR-035).
+export const RemixedSceneDraftDtoSchema = z.object({
+  id: z.string().min(1).nullable(),
+  presetId: z.string().min(1),
+  presetSlug: z.string().min(1),
+  presetTier: ScenePresetTierSchema,
+  schemaVersion: z.number().int().min(1),
+  title: z.string().min(1).max(100),
+  parameters: SceneParameterValueMapSchema,
+  status: z.literal(SCENE_STATUS.DRAFT),
+});
+
+export type RemixedSceneDraftDto = z.infer<typeof RemixedSceneDraftDtoSchema>;
+
+// Phản hồi API POST /api/v1/scenes/{sceneId}/remix kèm cờ yêu cầu gói Pro khi lưu (SPEC-009, TC-027..TC-029).
+export const RemixPublicSceneResponseSchema = z.object({
+  remixedSceneDraft: RemixedSceneDraftDtoSchema,
+  requiresProToSave: z.boolean(),
+});
+
+export type RemixPublicSceneResponse = z.infer<typeof RemixPublicSceneResponseSchema>;
