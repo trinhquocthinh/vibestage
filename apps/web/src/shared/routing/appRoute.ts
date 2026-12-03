@@ -5,6 +5,7 @@ export type AppRoute =
   | { readonly kind: 'studio'; readonly presetRef: string | null; readonly sceneId: string | null }
   | { readonly kind: 'builder' }
   | { readonly kind: 'public_stage'; readonly handle: string }
+  | { readonly kind: 'admin_moderation' }
   | { readonly kind: 'login' }
   | { readonly kind: 'onboarding_terms' }
   | { readonly kind: 'status' };
@@ -28,6 +29,9 @@ export function parseAppRoute(rawPathname: string): AppRoute {
   const pathname = normalizePathname(rawPathname);
   if (pathname === '/status' || pathname.startsWith('/status/')) {
     return { kind: 'status' };
+  }
+  if (pathname === '/admin/moderation' || pathname.startsWith('/admin/moderation/')) {
+    return { kind: 'admin_moderation' };
   }
   if (pathname === '/login' || pathname.startsWith('/login/')) {
     return { kind: 'login' };

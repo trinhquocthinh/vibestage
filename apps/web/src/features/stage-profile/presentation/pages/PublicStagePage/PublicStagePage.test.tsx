@@ -78,6 +78,8 @@ describe('PublicStagePage (S5, SPEC-008, BR-031, TC-026)', () => {
     );
     expect(html).toContain('Minh Tran');
     expect(html).not.toContain('Made with VibeStage');
+    expect(html).toContain('data-testid="public-stage-report-btn"');
+    expect(html).toContain('aria-label="Report @minh-design"');
   });
 
   it('hiển thị màn 404 tối giản chuẩn ERR_STAGE_NOT_AVAILABLE khi not_found và màn lỗi khi error', () => {

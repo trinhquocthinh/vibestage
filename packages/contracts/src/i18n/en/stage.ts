@@ -20,6 +20,8 @@ export const EN_STAGE_MESSAGES = {
   connectionErrorBadge: 'CONNECTION ERROR',
   loadErrorTitle: 'Unable to load this stage',
   loadErrorFallback: 'Unable to load this stage right now. Please try again.',
+  reportButton: 'Report',
+  reportAriaLabel: 'Report @{handle}',
 } as const;
 
 export type StageMessageKey = keyof typeof EN_STAGE_MESSAGES;
