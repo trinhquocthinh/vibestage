@@ -57,6 +57,11 @@ const SettingsPage = lazy(() =>
     default: m.SettingsPage,
   })),
 );
+const LegalPages = lazy(() =>
+  import('../shared/pages/LegalPages/LegalPages.js').then((m) => ({
+    default: m.LegalPages,
+  })),
+);
 
 function renderActiveRoute(route: AppRoute, search: string) {
   switch (route.kind) {
@@ -66,6 +71,8 @@ function renderActiveRoute(route: AppRoute, search: string) {
       return <AdminModerationPage search={search} />;
     case 'settings':
       return <SettingsPage search={search} />;
+    case 'legal':
+      return <LegalPages slug={route.slug} />;
     case 'login':
       return <LoginPage search={search} />;
     case 'onboarding_terms':

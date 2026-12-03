@@ -80,7 +80,26 @@ function TermsPrivacyAndCheckbox({
           checked={acceptedTerms}
           onChange={(event) => onToggleTerms(event.target.checked)}
         />
-        <span>I agree to the Terms of Service and Privacy Policy</span>
+        <span>
+          I agree to the{' '}
+          <a
+            href="/legal/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: 'var(--color-accent-text)', textDecoration: 'underline' }}
+          >
+            Terms of Service
+          </a>{' '}
+          and{' '}
+          <a
+            href="/legal/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: 'var(--color-accent-text)', textDecoration: 'underline' }}
+          >
+            Privacy Policy
+          </a>
+        </span>
       </label>
     </>
   );

@@ -43,6 +43,18 @@ describe('appRoute', () => {
     expect(parseAppRoute('/stages')).toEqual({ kind: 'public_stage', handle: '' });
     expect(parseAppRoute('/stages/')).toEqual({ kind: 'public_stage', handle: '' });
     expect(parseAppRoute('/stages/a/b')).toEqual({ kind: 'public_stage', handle: '' });
+
+    expect(parseAppRoute('/legal')).toEqual({ kind: 'legal', slug: null });
+    expect(parseAppRoute('/legal/')).toEqual({ kind: 'legal', slug: null });
+    expect(parseAppRoute('/legal/terms')).toEqual({ kind: 'legal', slug: 'terms' });
+    expect(parseAppRoute('/terms')).toEqual({ kind: 'legal', slug: 'terms' });
+    expect(parseAppRoute('/legal/privacy')).toEqual({ kind: 'legal', slug: 'privacy' });
+    expect(parseAppRoute('/privacy/')).toEqual({ kind: 'legal', slug: 'privacy' });
+    expect(parseAppRoute('/legal/license')).toEqual({ kind: 'legal', slug: 'license' });
+    expect(parseAppRoute('/legal/dmca')).toEqual({ kind: 'legal', slug: 'dmca' });
+    expect(parseAppRoute('/legal/refund')).toEqual({ kind: 'legal', slug: 'refund' });
+    expect(parseAppRoute('/legal/unknown')).toEqual({ kind: 'legal', slug: 'unknown' });
+    expect(parseAppRoute('/legal/a/b')).toEqual({ kind: 'legal', slug: 'a/b' });
   });
 
   it('readCurrentLocationSearch trả chuỗi rỗng trên môi trường Node không có window', () => {

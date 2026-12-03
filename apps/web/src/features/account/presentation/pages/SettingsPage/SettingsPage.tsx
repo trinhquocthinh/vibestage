@@ -22,6 +22,14 @@ const TOP_LINKS = [
   ['/settings', 'navSettings'],
 ] as const;
 
+const FOOTER_LEGAL_LINKS = [
+  ['/legal/terms', 'Terms of Service'],
+  ['/legal/privacy', 'Privacy Policy'],
+  ['/legal/license', 'Export License'],
+  ['/legal/dmca', 'DMCA'],
+  ['/legal/refund', 'Refund & Grace'],
+] as const;
+
 interface SettingsPageProps {
   readonly search?: string;
   readonly port?: AccountSettingsPort;
@@ -156,7 +164,20 @@ export function SettingsPage({ search = '', port = DEFAULT_PORT, initialState }:
           <p className="vs-set-muted">{t('pageSubtitle')}</p>
         </div>
         <SettingsBody locale={locale} s={s} />
-        <footer className="vs-set-footer">{t('footerNote')}</footer>
+        <footer className="vs-set-footer">
+          <nav className="vs-set-footer__nav" aria-label="Legal links">
+            {FOOTER_LEGAL_LINKS.map(([href, label]) => (
+              <a
+                key={href}
+                href={href}
+                className="vs-set-footer__link"
+                onClick={(e) => handleSpaLinkClick(e, href)}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+        </footer>
       </main>
     </div>
   );

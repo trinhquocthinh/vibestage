@@ -161,6 +161,22 @@
   color: var(--color-text-secondary);
   font-size: 0.75rem;
 }
+.vs-set-footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.vs-set-footer__link {
+  min-height: 44px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.vs-set-footer__link:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+}
 @media (max-width: 639px) {
   .vs-set-topbar__in,
   .vs-set-main {
