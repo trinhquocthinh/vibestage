@@ -1,4 +1,12 @@
 export {
+  AccountDataExportSchema,
+  DeleteAccountBodySchema,
+  DeleteAccountResponseSchema,
+  type AccountDataExportDto,
+  type DeleteAccountBodyDto,
+  type DeleteAccountResponseDto,
+} from './schemas/account.js';
+export {
   ABUSE_REPORT_DECISION,
   AbuseReportDecisionSchema,
   type AbuseReportDecision,

@@ -921,6 +921,558 @@
         }
       }
     },
+    "/api/v1/accounts/me/export": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Personal account data export JSON attachment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exportedAt": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "account": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "email": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "displayName": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "subscriptionPlan": {
+                          "type": "string",
+                          "enum": ["free", "pro"]
+                        },
+                        "subscriptionExpiresAt": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "accountStatus": {
+                          "type": "string",
+                          "enum": ["active", "suspended"]
+                        },
+                        "signupSource": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "preferredLocale": {
+                          "type": "string",
+                          "enum": ["en", "vi"]
+                        },
+                        "termsAcceptedAt": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "email",
+                        "displayName",
+                        "avatarUrl",
+                        "subscriptionPlan",
+                        "subscriptionExpiresAt",
+                        "accountStatus",
+                        "signupSource",
+                        "preferredLocale",
+                        "termsAcceptedAt",
+                        "createdAt",
+                        "updatedAt"
+                      ]
+                    },
+                    "oauthProviders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": ["provider", "createdAt"]
+                      }
+                    },
+                    "stageProfile": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "handle": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "bio": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "status": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "viewCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "showFooterBadge": {
+                          "type": "boolean"
+                        },
+                        "ogPosterR2Key": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "blocks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "sceneId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "gridSpan": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "orderIndex": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "targetUrl": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "status": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "sceneId",
+                              "gridSpan",
+                              "orderIndex",
+                              "targetUrl",
+                              "status",
+                              "createdAt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "handle",
+                        "displayName",
+                        "bio",
+                        "status",
+                        "viewCount",
+                        "showFooterBadge",
+                        "ogPosterR2Key",
+                        "createdAt",
+                        "updatedAt",
+                        "blocks"
+                      ]
+                    },
+                    "scenes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "presetId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "schemaVersion": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "parametersJson": {
+                            "type": "string"
+                          },
+                          "cornerSignatureMode": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "customSignatureHandle": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "allowRemix": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "remixCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "posterR2Key": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "presetId",
+                          "schemaVersion",
+                          "title",
+                          "parametersJson",
+                          "cornerSignatureMode",
+                          "customSignatureHandle",
+                          "allowRemix",
+                          "status",
+                          "remixCount",
+                          "posterR2Key",
+                          "createdAt",
+                          "updatedAt"
+                        ]
+                      }
+                    },
+                    "mediaAssets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "r2Key": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "mimeType": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "byteSize": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "width": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": ["id", "r2Key", "mimeType", "byteSize", "width", "height", "createdAt"]
+                      }
+                    },
+                    "remixesCreated": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "sourceSceneId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "remixedSceneId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": ["id", "sourceSceneId", "remixedSceneId", "createdAt"]
+                      }
+                    }
+                  },
+                  "required": [
+                    "exportedAt",
+                    "account",
+                    "oauthProviders",
+                    "stageProfile",
+                    "scenes",
+                    "mediaAssets",
+                    "remixesCreated"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Standard API error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Standard API error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/me": {
+      "delete": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirmationText": {
+                    "type": "string"
+                  }
+                },
+                "required": ["confirmationText"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Account permanently deleted across D1 and R2",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean",
+                      "enum": [true]
+                    }
+                  },
+                  "required": ["deleted"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Standard API error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Standard API error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Standard API error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Standard API error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events": {
       "post": {
         "requestBody": {

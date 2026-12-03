@@ -549,6 +549,243 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/accounts/me/export': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Personal account data export JSON attachment */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              exportedAt: string;
+              account: {
+                id: string;
+                email: string;
+                displayName: string;
+                avatarUrl: string | null;
+                /** @enum {string} */
+                subscriptionPlan: 'free' | 'pro';
+                subscriptionExpiresAt: string | null;
+                /** @enum {string} */
+                accountStatus: 'active' | 'suspended';
+                signupSource: string | null;
+                /** @enum {string} */
+                preferredLocale: 'en' | 'vi';
+                termsAcceptedAt: string;
+                createdAt: string;
+                updatedAt: string;
+              };
+              oauthProviders: {
+                provider: string;
+                createdAt: string;
+              }[];
+              stageProfile: {
+                id: string;
+                handle: string;
+                displayName: string;
+                bio: string | null;
+                status: string;
+                viewCount: number;
+                showFooterBadge: boolean;
+                ogPosterR2Key: string | null;
+                createdAt: string;
+                updatedAt: string;
+                blocks: {
+                  id: string;
+                  sceneId: string;
+                  gridSpan: string;
+                  orderIndex: number;
+                  targetUrl: string | null;
+                  status: string;
+                  createdAt: string;
+                }[];
+              } | null;
+              scenes: {
+                id: string;
+                presetId: string;
+                schemaVersion: number;
+                title: string;
+                parametersJson: string;
+                cornerSignatureMode: string;
+                customSignatureHandle: string | null;
+                allowRemix: boolean;
+                status: string;
+                remixCount: number;
+                posterR2Key: string | null;
+                createdAt: string;
+                updatedAt: string;
+              }[];
+              mediaAssets: {
+                id: string;
+                r2Key: string;
+                mimeType: string;
+                byteSize: number;
+                width: number;
+                height: number;
+                createdAt: string;
+              }[];
+              remixesCreated: {
+                id: string;
+                sourceSceneId: string | null;
+                remixedSceneId: string;
+                createdAt: string;
+              }[];
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/accounts/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            confirmationText: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Account permanently deleted across D1 and R2 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              deleted: true;
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+        /** @description Standard API error envelope */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+              };
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/events': {
     parameters: {
       query?: never;
